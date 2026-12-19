@@ -296,6 +296,70 @@ export async function getInventoryHistory(): Promise<InventoryHistoryEntry[]> {
   return getMemoryStore().inventoryHistory;
 }
 
+/**
+ * Seeds the 6 sample SHG products and per-mess inventory rows into Supabase
+ * (safe to run multiple times — existing rows are untouched).
+ */
+export async function seedSampleInventory(): Promise<{
+  ok: boolean;
+  error?: string;
+  seeded: number;
+}> {
+  if (!isSupabaseConfigured) {
+    const store = getMemoryStore();
+    if (store.products.length === 0) {
+      store.products = structuredClone(INITIAL_PRODUCTS);
+      store.inventory = createSeedInventory();
+    }
+    return { ok: true, seeded: store.products.length };
+  }
+
+  const sb = getSupabaseAdminClient()!;
+  const prodRows = INITIAL_PRODUCTS.map((p) => ({
+    id: p.id,
+    name: p.name,
+    description: p.description,
+    category: p.category,
+    price: p.price,
+    artisan_group: p.artisan_group,
+    low_stock_threshold: p.low_stock_threshold,
+    active: p.active,
+  }));
+
+  const { error: prodError } = await sb
+    .from("products")
+    .upsert(prodRows, { onConflict: "id", ignoreDuplicates: true });
+
+  if (prodError) {
+    return {
+      ok: false,
+      seeded: 0,
+      error: `Products table error: ${prodError.message}. Make sure you ran supabase/schema.sql in Supabase SQL Editor first.`,
+    };
+  }
+
+  const invRows = createSeedInventory().map((i) => ({
+    product_id: i.product_id,
+    mess: i.mess,
+    total: i.total,
+    reserved: i.reserved,
+  }));
+
+  const { error: invError } = await sb
+    .from("inventory")
+    .upsert(invRows, { onConflict: "product_id,mess", ignoreDuplicates: true });
+
+  if (invError) {
+    return {
+      ok: false,
+      seeded: 0,
+      error: `Inventory table error: ${invError.message}. Make sure you ran supabase/schema.sql in Supabase SQL Editor first.`,
+    };
+  }
+
+  return { ok: true, seeded: prodRows.length };
+}
+
 export async function updateInventoryTotal(params: {
   productId: string;
   mess: MessName;

@@ -3,6 +3,7 @@ import { isAdminAuthenticated } from "@/lib/auth";
 import {
   getCatalog,
   getInventoryHistory,
+  seedSampleInventory,
   updateInventoryTotal,
 } from "@/lib/store";
 import { MESSES } from "@/lib/constants";
@@ -22,6 +23,20 @@ export async function GET() {
   ]);
 
   return NextResponse.json({ ...catalog, history });
+}
+
+export async function POST() {
+  const session = await isAdminAuthenticated();
+  if (!session.authenticated) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const result = await seedSampleInventory();
+  if (!result.ok) {
+    return NextResponse.json({ error: result.error }, { status: 400 });
+  }
+
+  return NextResponse.json({ ok: true, seeded: result.seeded });
 }
 
 export async function PATCH(req: NextRequest) {

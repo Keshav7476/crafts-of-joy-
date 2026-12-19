@@ -27,6 +27,7 @@ function InventoryContent() {
   const [products, setProducts] = useState<ProductWithStock[]>([]);
   const [history, setHistory] = useState<InventoryHistoryEntry[]>([]);
   const [loading, setLoading] = useState(true);
+  const [seeding, setSeeding] = useState(false);
   const [error, setError] = useState("");
 
   // Edit confirmation modal state
@@ -54,6 +55,24 @@ function InventoryContent() {
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  async function handleSeedSample() {
+    setSeeding(true);
+    setError("");
+    try {
+      const res = await fetch("/api/admin/inventory", { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Failed to load sample inventory.");
+        return;
+      }
+      await loadData();
+    } catch {
+      setError("Network error while loading sample inventory.");
+    } finally {
+      setSeeding(false);
+    }
+  }
 
   function openEditModal(product: ProductWithStock, mess: MessName) {
     const cell = product.stock[mess];
@@ -179,6 +198,27 @@ function InventoryContent() {
             </tr>
           </thead>
           <tbody className="divide-y divide-earth-100">
+            {products.length === 0 && !loading ? (
+              <tr>
+                <td colSpan={5} className="px-4 py-10 text-center">
+                  <p className="text-sm font-semibold text-earth-900">
+                    No inventory items found in the database yet.
+                  </p>
+                  <p className="mt-1 text-xs text-earth-600">
+                    Click below to insert 6 sample SHG products across A, C, and
+                    D Mess (or run <code>supabase/schema.sql</code> in Supabase).
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handleSeedSample}
+                    disabled={seeding}
+                    className="btn-primary mt-4 text-xs py-2"
+                  >
+                    {seeding ? "Adding Sample Items..." : "Load Sample Inventory (6 SKUs)"}
+                  </button>
+                </td>
+              </tr>
+            ) : null}
             {products.map((product) => {
               const aggTotal = MESSES.reduce(
                 (s, m) => s + product.stock[m].total,
