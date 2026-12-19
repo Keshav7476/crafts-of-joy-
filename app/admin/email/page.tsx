@@ -22,7 +22,7 @@ function EmailContent() {
   const [messFilter, setMessFilter] = useState<MessName | "ALL">("ALL");
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
-  const [resendConfigured, setResendConfigured] = useState(false);
+  const [smtpConfigured, setSmtpConfigured] = useState(false);
   const [loading, setLoading] = useState(true);
   const [sendingBatch, setSendingBatch] = useState(false);
   const [savingTemplate, setSavingTemplate] = useState(false);
@@ -41,7 +41,7 @@ function EmailContent() {
       setPendingOrders(data.pendingOrders || []);
       setSubject(data.template?.subject || "");
       setBody(data.template?.body || "");
-      setResendConfigured(Boolean(data.resendConfigured));
+      setSmtpConfigured(Boolean(data.smtpConfigured));
     } finally {
       setLoading(false);
     }
@@ -318,7 +318,7 @@ function EmailContent() {
               <p className="text-xs text-earth-600">
                 Recipients are placed in <strong>BCC</strong> in Gmail so nobody
                 can see anyone else&apos;s email or the sender&apos;s identity.
-                {resendConfigured ? "" : " (No API key needed!)"}
+                {smtpConfigured ? " (Gmail SMTP ready)" : " (No API key needed!)"}
               </p>
               <div className="flex flex-wrap items-center gap-2">
                 <button

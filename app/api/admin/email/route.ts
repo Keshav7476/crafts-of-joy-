@@ -11,7 +11,7 @@ import {
   updateEmailTemplate,
 } from "@/lib/store";
 import {
-  isResendConfigured,
+  isEmailConfigured,
   renderBatchEmailTemplate,
   sendBatchBccEmail,
   sendGiftEmail,
@@ -37,7 +37,7 @@ export async function GET() {
     logs,
     template,
     pendingOrders,
-    resendConfigured: isResendConfigured,
+    smtpConfigured: isEmailConfigured,
   });
 }
 
@@ -70,7 +70,7 @@ export async function POST(req: NextRequest) {
 
   const payload = await req.json();
 
-  // Mode 1: Mark End-of-Day Gmail BCC Packet as Sent (no Resend required)
+  // Mode 1: Mark End-of-Day Gmail BCC Packet as Sent (manual Gmail compose)
   if (payload.action === "mark_batch_sent") {
     const messFilter = (payload.mess || "ALL") as MessName | "ALL";
     const pending = await getPendingEmailOrders();
@@ -133,7 +133,7 @@ export async function POST(req: NextRequest) {
     });
   }
 
-  // Mode 2: Send End-of-Day BCC Batch Packet via Resend (optional)
+  // Mode 2: Send End-of-Day BCC Batch Packet via Gmail SMTP
   if (payload.action === "send_batch") {
     const messFilter = (payload.mess || "ALL") as MessName | "ALL";
     const pending = await getPendingEmailOrders();

@@ -33,7 +33,7 @@ A Next.js (App Router) website built from the *Crafts of Joy: Website Plan* PDF,
 
 ## Demo Mode (Works Immediately Without Env Vars)
 
-If Supabase/Resend/Google Sheets env vars are not set, the app runs automatically in **Demo Mode** with seeded sample products, stock, simulated `@goa.bits-pilani.ac.in` login, and in-memory orders/emails.
+If Supabase/Gmail SMTP/Google Sheets env vars are not set, the app runs automatically in **Demo Mode** with seeded sample products, stock, simulated `@goa.bits-pilani.ac.in` login, and in-memory orders/emails.
 - Default admin login in Demo Mode: `admin` / `coj2026admin`
 
 ## Deploy to Vercel (Step-by-Step)
@@ -50,9 +50,9 @@ If Supabase/Resend/Google Sheets env vars are not set, the app runs automaticall
      - `ADMIN_USERNAME`
      - `ADMIN_PASSWORD`
      - `ADMIN_SESSION_SECRET` (any long random string)
-   - **Resend (Email)**: Verify your sender domain in Resend, then set:
-     - `RESEND_API_KEY`
-     - `EMAIL_FROM`
+   - **Gmail SMTP (Email via Nodemailer)**: Enable 2-Step Verification on your Google account, create an App Password, then set:
+     - `GMAIL_USER` (e.g. `keshav.himself@gmail.com`)
+     - `GMAIL_APP_PASSWORD` (the 16-character App Password)
    - **Google Sheets (Live Orders Sheet)**: Create a Google Cloud service account with Sheets API enabled, share your sheet (tab name: `Orders`) with the service account email as Editor, and set:
      - `GOOGLE_SHEET_ID`
      - `GOOGLE_SERVICE_ACCOUNT_EMAIL`

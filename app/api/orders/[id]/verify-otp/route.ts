@@ -1,5 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { verifyOrderOtp } from "@/lib/store";
+import {
+  hasOrderConfirmationEmailSent,
+  logEmail,
+  verifyOrderOtp,
+} from "@/lib/store";
+import { renderOrderConfirmationEmail, sendGiftEmail } from "@/lib/email";
 import { syncOrderToGoogleSheet } from "@/lib/sheets";
 
 export const dynamic = "force-dynamic";
@@ -26,11 +31,47 @@ export async function POST(
 
   const order = result.order;
 
-  // Emails are queued for the end-of-day BCC batch packet sent from /admin/email.
-  // Self-gift orders collect on the spot at the stall, so no email is needed.
-  const emailStatus: "queued" | "skipped" = order.is_self_gift
+  // Send buyer order confirmation email via Gmail SMTP (idempotent & non-blocking).
+  // Any email failure is logged safely without losing or rolling back the order.
+  // Note: Anonymous recipient emails remain queued for the end-of-day BCC batch on /admin/email.
+  let emailStatus: "sent" | "failed" | "queued" | "skipped" = order.is_self_gift
     ? "skipped"
     : "queued";
+
+  try {
+    const alreadySent = await hasOrderConfirmationEmailSent(order.id);
+    if (!alreadySent && order.buyer_email) {
+      const { subject, body: emailBody } = renderOrderConfirmationEmail(order);
+      const sendRes = await sendGiftEmail({
+        to: order.buyer_email,
+        subject,
+        body: emailBody,
+      });
+
+      await logEmail({
+        order_id: order.id,
+        order_code: order.order_code,
+        recipient_email: order.buyer_email,
+        subject,
+        body: emailBody,
+        status: sendRes.ok ? "sent" : "failed",
+        error_message: sendRes.error || null,
+        mess_label: order.mess,
+      });
+
+      if (sendRes.ok && !sendRes.simulated) {
+        emailStatus = "sent";
+      } else if (!sendRes.ok) {
+        emailStatus = "failed";
+      }
+    }
+  } catch (err) {
+    console.error(
+      "[Order Confirmation Email Error] Order preserved:",
+      err instanceof Error ? err.message : "Unknown error"
+    );
+    emailStatus = "failed";
+  }
 
   // Sync confirmed order to Google Sheet (non-blocking)
   await syncOrderToGoogleSheet(order);

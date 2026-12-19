@@ -837,6 +837,28 @@ export async function getEmailLogById(id: string): Promise<EmailLog | null> {
 }
 
 /**
+ * Checks whether a buyer order confirmation email has already been sent
+ * for the given order ID (prevents duplicate sends on retries).
+ */
+export async function hasOrderConfirmationEmailSent(
+  orderId: string
+): Promise<boolean> {
+  if (isSupabaseConfigured) {
+    const sb = getSupabaseAdminClient()!;
+    const { data } = await sb
+      .from("email_logs")
+      .select("id")
+      .eq("order_id", orderId)
+      .eq("status", "sent")
+      .limit(1);
+    return Boolean(data && data.length > 0);
+  }
+  return getMemoryStore().emailLogs.some(
+    (e) => e.order_id === orderId && e.status === "sent"
+  );
+}
+
+/**
  * Returns confirmed (`Placed`), non-self-gift orders whose end-of-day
  * notification email has NOT been sent in a batch packet yet.
  */

@@ -1,11 +1,44 @@
-import { Resend } from "resend";
+import nodemailer, { Transporter } from "nodemailer";
+import { formatINR } from "./constants";
 import { EmailTemplate, Order } from "./types";
 
-const resendApiKey = process.env.RESEND_API_KEY || "";
-const emailFrom =
-  process.env.EMAIL_FROM || "Crafts of Joy <onboarding@resend.dev>";
+const gmailUser = (process.env.GMAIL_USER || "").trim();
+const gmailAppPassword = (process.env.GMAIL_APP_PASSWORD || "").replace(/\s+/g, "");
 
-export const isResendConfigured = Boolean(resendApiKey);
+export const isEmailConfigured = Boolean(gmailUser && gmailAppPassword);
+
+function getSenderAddress(): string {
+  return `Crafts of Joy <${gmailUser}>`;
+}
+
+function getTransporter(): Transporter {
+  return nodemailer.createTransport({
+    service: "gmail",
+    auth: {
+      user: gmailUser,
+      pass: gmailAppPassword,
+    },
+  });
+}
+
+function escapeHtml(text: string): string {
+  return text
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+function sanitizeErrorMessage(err: unknown): string {
+  const raw =
+    err instanceof Error ? err.message : "Failed to send email via Gmail SMTP";
+  // Ensure credentials are never echoed in logs or stored error messages
+  return raw
+    .replaceAll(gmailAppPassword || "__never__", "[REDACTED]")
+    .replaceAll(gmailUser || "__never__", "[REDACTED]")
+    .slice(0, 240);
+}
 
 export function renderEmailTemplate(
   template: EmailTemplate,
@@ -47,11 +80,53 @@ export function renderBatchEmailTemplate(
   };
 }
 
+/**
+ * Renders the buyer's order confirmation email using the existing Crafts of Joy
+ * order structure and styling. Preserves customer name, order ID, items,
+ * quantities, total amount, and delivery/collection details.
+ */
+export function renderOrderConfirmationEmail(order: Order): {
+  subject: string;
+  body: string;
+} {
+  const itemLines = order.items
+    .map(
+      (item) =>
+        `- ${item.name} × ${item.quantity} (${formatINR(item.price * item.quantity)})`
+    )
+    .join("\n");
+
+  const deliveryDetails = order.is_self_gift
+    ? `Self-Gift — Collect on the spot at ${order.mess}`
+    : `Anonymous Gift — Recipient will collect tomorrow from ${order.mess} (Hostel: ${order.recipient_hostel})`;
+
+  const subject = `Order Confirmed: ${order.order_code} — Crafts of Joy`;
+  const body = [
+    `Hi ${order.buyer_name},`,
+    "",
+    `Thank you for your order! Your Crafts of Joy order (${order.order_code}) has been confirmed.`,
+    "",
+    "Order Summary:",
+    `Order ID: ${order.order_code}`,
+    itemLines,
+    `Total Amount: ${formatINR(order.subtotal)} (to be deducted from your campus account — no online payment)`,
+    "",
+    "Delivery Details:",
+    deliveryDetails,
+    "",
+    order.is_self_gift
+      ? "Please show your order code or printed receipt at the stall to collect your items."
+      : "Your gift remains anonymous. The recipient will be notified via our end-of-day collection email.",
+  ].join("\n");
+
+  return { subject, body };
+}
+
 function buildEmailHtml(body: string): string {
   return `
     <div style="font-family: Georgia, serif; max-width: 560px; margin: 0 auto; padding: 32px; background: #fbf7f0; border: 1px solid #e7ddd1; border-radius: 12px; color: #2c1e16;">
       <h2 style="color: #c04520; margin-top: 0;">Crafts of Joy</h2>
-      <div style="font-family: system-ui, sans-serif; line-height: 1.6; white-space: pre-line;">${body}</div>
+      <div style="font-family: system-ui, sans-serif; line-height: 1.6; white-space: pre-line;">${escapeHtml(body)}</div>
       <hr style="border: none; border-top: 1px solid #e7ddd1; margin: 24px 0;" />
       <p style="font-family: system-ui, sans-serif; font-size: 12px; color: #7a5b47; margin: 0;">
         Handmade by SHG Women · BITS Pilani K.K. Birla Goa Campus
@@ -65,37 +140,38 @@ export async function sendGiftEmail(params: {
   subject: string;
   body: string;
 }): Promise<{ ok: boolean; error?: string; simulated?: boolean }> {
-  if (!isResendConfigured) {
-    // Graceful demo fallback when RESEND_API_KEY is not configured
-    console.log("[Email Demo Mode] Would send email:", params);
+  const to = params.to.trim().toLowerCase();
+  if (!to) {
+    return { ok: false, error: "Missing recipient email address." };
+  }
+
+  if (!isEmailConfigured) {
+    // Graceful demo fallback when Gmail SMTP env vars are not configured
+    console.log("[Email Demo Mode] Gmail SMTP not configured; skipped send.");
     return { ok: true, simulated: true };
   }
 
   try {
-    const resend = new Resend(resendApiKey);
-    const { error } = await resend.emails.send({
-      from: emailFrom,
-      to: params.to,
+    const transporter = getTransporter();
+    await transporter.sendMail({
+      from: getSenderAddress(),
+      to,
       subject: params.subject,
       text: params.body,
       html: buildEmailHtml(params.body),
     });
 
-    if (error) {
-      return { ok: false, error: error.message };
-    }
     return { ok: true };
   } catch (err) {
-    return {
-      ok: false,
-      error: err instanceof Error ? err.message : "Failed to send email",
-    };
+    const safeError = sanitizeErrorMessage(err);
+    console.error("[Gmail SMTP Error] Single email delivery failed:", safeError);
+    return { ok: false, error: safeError };
   }
 }
 
 /**
- * Sends a single anonymous batch email with all recipients in BCC.
- * The `to` address is set to the sender address so recipients cannot see each other.
+ * Sends a single anonymous batch email with all recipients in BCC via Gmail SMTP.
+ * The `to` address is set to GMAIL_USER so recipients cannot see each other.
  */
 export async function sendBatchBccEmail(params: {
   bcc: string[];
@@ -110,38 +186,28 @@ export async function sendBatchBccEmail(params: {
     return { ok: false, error: "No recipient emails in this batch." };
   }
 
-  if (!isResendConfigured) {
-    console.log("[Email Demo Mode] Would send BCC batch:", {
-      count: uniqueBcc.length,
-      bcc: uniqueBcc,
-      subject: params.subject,
-    });
+  if (!isEmailConfigured) {
+    console.log(
+      `[Email Demo Mode] Gmail SMTP not configured; skipped BCC batch (${uniqueBcc.length} recipients).`
+    );
     return { ok: true, simulated: true };
   }
 
-  // Extract plain address from `Name <email@domain>` for the `to` field
-  const emailMatch = emailFrom.match(/<([^>]+)>/);
-  const toAddress = emailMatch ? emailMatch[1] : emailFrom;
-
   try {
-    const resend = new Resend(resendApiKey);
-    const { error } = await resend.emails.send({
-      from: emailFrom,
-      to: toAddress,
+    const transporter = getTransporter();
+    await transporter.sendMail({
+      from: getSenderAddress(),
+      to: gmailUser,
       bcc: uniqueBcc,
       subject: params.subject,
       text: params.body,
       html: buildEmailHtml(params.body),
     });
 
-    if (error) {
-      return { ok: false, error: error.message };
-    }
     return { ok: true };
   } catch (err) {
-    return {
-      ok: false,
-      error: err instanceof Error ? err.message : "Failed to send batch email",
-    };
+    const safeError = sanitizeErrorMessage(err);
+    console.error("[Gmail SMTP Error] Batch BCC delivery failed:", safeError);
+    return { ok: false, error: safeError };
   }
 }
