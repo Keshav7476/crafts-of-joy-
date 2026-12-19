@@ -1,0 +1,135 @@
+import { NextRequest, NextResponse } from "next/server";
+import { createOrder } from "@/lib/store";
+import {
+  deriveEmailFromId,
+  isValidBitsEmail,
+  isValidPhone,
+  validateBuyerIdMatchesEmail,
+} from "@/lib/id-validator";
+import { HOSTELS, MESSES } from "@/lib/constants";
+import { MessName } from "@/lib/types";
+
+export const dynamic = "force-dynamic";
+
+export async function POST(req: NextRequest) {
+  try {
+    const body = await req.json();
+    const {
+      buyer_name,
+      buyer_email,
+      buyer_id,
+      buyer_phone,
+      mess,
+      is_self_gift,
+      recipient_name,
+      recipient_id,
+      recipient_hostel,
+      recipient_phone,
+      items,
+    } = body;
+
+    if (!buyer_name || !buyer_email || !buyer_id || !buyer_phone || !mess) {
+      return NextResponse.json(
+        { error: "Please fill in all buyer details and select a stall." },
+        { status: 400 }
+      );
+    }
+
+    if (!isValidBitsEmail(buyer_email)) {
+      return NextResponse.json(
+        { error: "Login is restricted to @goa.bits-pilani.ac.in accounts." },
+        { status: 400 }
+      );
+    }
+
+    const buyerIdCheck = validateBuyerIdMatchesEmail(buyer_id, buyer_email);
+    if (!buyerIdCheck.valid) {
+      return NextResponse.json({ error: "Invalid ID." }, { status: 400 });
+    }
+
+    if (!isValidPhone(buyer_phone)) {
+      return NextResponse.json(
+        { error: "Please enter a valid buyer phone number." },
+        { status: 400 }
+      );
+    }
+
+    if (!MESSES.includes(mess as MessName)) {
+      return NextResponse.json({ error: "Invalid mess/stall selected." }, { status: 400 });
+    }
+
+    let finalRecipientName = buyer_name.trim();
+    let finalRecipientId = buyerIdCheck.normalizedId;
+    let finalRecipientEmail = buyerIdCheck.email;
+    let finalRecipientHostel = mess;
+    let finalRecipientPhone = buyer_phone.trim();
+
+    if (!is_self_gift) {
+      if (!recipient_name || !recipient_id || !recipient_hostel || !recipient_phone) {
+        return NextResponse.json(
+          { error: "Please complete all recipient details or select 'Gift to myself'." },
+          { status: 400 }
+        );
+      }
+
+      const recIdCheck = deriveEmailFromId(recipient_id);
+      if (!recIdCheck.valid) {
+        return NextResponse.json(
+          { error: "Invalid recipient ID." },
+          { status: 400 }
+        );
+      }
+
+      if (!HOSTELS.includes(recipient_hostel)) {
+        return NextResponse.json(
+          { error: "Please select a valid recipient hostel." },
+          { status: 400 }
+        );
+      }
+
+      if (!isValidPhone(recipient_phone)) {
+        return NextResponse.json(
+          { error: "Please enter a valid recipient phone number." },
+          { status: 400 }
+        );
+      }
+
+      finalRecipientName = recipient_name.trim();
+      finalRecipientId = recIdCheck.normalizedId;
+      finalRecipientEmail = recIdCheck.email;
+      finalRecipientHostel = recipient_hostel;
+      finalRecipientPhone = recipient_phone.trim();
+    }
+
+    const result = await createOrder({
+      buyer_name: buyer_name.trim(),
+      buyer_email: buyer_email.trim().toLowerCase(),
+      buyer_id: buyerIdCheck.normalizedId,
+      buyer_phone: buyer_phone.trim(),
+      mess: mess as MessName,
+      is_self_gift: Boolean(is_self_gift),
+      recipient_name: finalRecipientName,
+      recipient_id: finalRecipientId,
+      recipient_email: finalRecipientEmail,
+      recipient_hostel: finalRecipientHostel,
+      recipient_phone: finalRecipientPhone,
+      items: Array.isArray(items) ? items : [],
+    });
+
+    if (!result.ok || !result.order) {
+      return NextResponse.json(
+        { error: result.error || "Unable to place order." },
+        { status: 400 }
+      );
+    }
+
+    // Never expose otp_code to the buyer response
+    const { otp_code: _omit, ...safeOrder } = result.order;
+    void _omit;
+
+    return NextResponse.json({ order: safeOrder }, { status: 201 });
+  } catch (err) {
+    console.error("[POST /api/orders]", err);
+    return NextResponse.json({ error: "Invalid request payload." }, { status: 400 });
+  }
+}

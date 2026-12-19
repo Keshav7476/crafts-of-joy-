@@ -1,0 +1,878 @@
+import crypto from "crypto";
+import {
+  DEFAULT_EMAIL_TEMPLATE,
+  DEFAULT_LOW_STOCK_THRESHOLD,
+  MESSES,
+  OTP_EXPIRY_MINUTES,
+} from "./constants";
+import {
+  EmailLog,
+  EmailTemplate,
+  InventoryHistoryEntry,
+  InventoryItem,
+  MessName,
+  Order,
+  OrderItem,
+  OrderStatus,
+  Product,
+  ProductWithStock,
+} from "./types";
+import { getSupabaseAdminClient, isSupabaseConfigured } from "./supabase";
+
+interface MemoryStore {
+  products: Product[];
+  inventory: InventoryItem[];
+  inventoryHistory: InventoryHistoryEntry[];
+  orders: Order[];
+  emailLogs: EmailLog[];
+  salesOpen: boolean;
+  emailTemplate: EmailTemplate;
+}
+
+const INITIAL_PRODUCTS: Product[] = [
+  {
+    id: "SKU-01",
+    name: "Hand-Painted Terracotta Diya Set",
+    description:
+      "Set of 6 intricately painted clay diyas crafted and finished by local SHG women artisans.",
+    category: "Home Decor",
+    price: 180,
+    artisan_group: "Sattari Mahila SHG",
+    low_stock_threshold: DEFAULT_LOW_STOCK_THRESHOLD,
+    active: true,
+  },
+  {
+    id: "SKU-02",
+    name: "Woven Bamboo Gift Basket",
+    description:
+      "Eco-friendly handwoven bamboo hamper lined with soft natural cotton fabric.",
+    category: "Baskets",
+    price: 320,
+    artisan_group: "Canacona Bamboo Collective",
+    low_stock_threshold: DEFAULT_LOW_STOCK_THRESHOLD,
+    active: true,
+  },
+  {
+    id: "SKU-03",
+    name: "Embroidered Cotton Tote Bag",
+    description:
+      "Durable unbleached cotton tote featuring hand-stitched traditional Goan motifs.",
+    category: "Accessories",
+    price: 250,
+    artisan_group: "Mapusa Craft Circle",
+    low_stock_threshold: DEFAULT_LOW_STOCK_THRESHOLD,
+    active: true,
+  },
+  {
+    id: "SKU-04",
+    name: "Beeswax Lavender Candle Jar",
+    description:
+      "Hand-poured natural beeswax candle scented with calming lavender essential oil.",
+    category: "Wellness",
+    price: 220,
+    artisan_group: "Ponda Women Artisans",
+    low_stock_threshold: DEFAULT_LOW_STOCK_THRESHOLD,
+    active: true,
+  },
+  {
+    id: "SKU-05",
+    name: "Handcrafted Jute Coaster Set",
+    description:
+      "Braided jute coasters (set of 4) finished with bright hand-wrapped thread borders.",
+    category: "Home Decor",
+    price: 150,
+    artisan_group: "Bicholim Self-Help Group",
+    low_stock_threshold: DEFAULT_LOW_STOCK_THRESHOLD,
+    active: true,
+  },
+  {
+    id: "SKU-06",
+    name: "Macrame Keychain & Bookmark Duo",
+    description:
+      "Boho cotton macrame keychain paired with a matching tasselled bookmark.",
+    category: "Gifts",
+    price: 120,
+    artisan_group: "Vasco Weaver Guild",
+    low_stock_threshold: DEFAULT_LOW_STOCK_THRESHOLD,
+    active: true,
+  },
+];
+
+function createSeedInventory(): InventoryItem[] {
+  const now = new Date().toISOString();
+  const stockMatrix: Record<string, Record<MessName, number>> = {
+    "SKU-01": { "A Mess": 30, "C Mess": 25, "D Mess": 30 },
+    "SKU-02": { "A Mess": 15, "C Mess": 20, "D Mess": 20 },
+    "SKU-03": { "A Mess": 20, "C Mess": 18, "D Mess": 15 },
+    "SKU-04": { "A Mess": 12, "C Mess": 4, "D Mess": 10 },
+    "SKU-05": { "A Mess": 25, "C Mess": 0, "D Mess": 22 },
+    "SKU-06": { "A Mess": 40, "C Mess": 35, "D Mess": 30 },
+  };
+  const rows: InventoryItem[] = [];
+  for (const product of INITIAL_PRODUCTS) {
+    for (const mess of MESSES) {
+      rows.push({
+        product_id: product.id,
+        mess,
+        total: stockMatrix[product.id][mess],
+        reserved: 0,
+        updated_at: now,
+      });
+    }
+  }
+  return rows;
+}
+
+const globalForStore = globalThis as unknown as { __cojStore?: MemoryStore };
+
+function getMemoryStore(): MemoryStore {
+  if (!globalForStore.__cojStore) {
+    globalForStore.__cojStore = {
+      products: structuredClone(INITIAL_PRODUCTS),
+      inventory: createSeedInventory(),
+      inventoryHistory: [
+        {
+          id: "hist-init-1",
+          product_id: "SKU-04",
+          product_name: "Beeswax Lavender Candle Jar",
+          mess: "C Mess",
+          changed_by: "admin",
+          old_value: 8,
+          new_value: 4,
+          reason: "Reallocated 4 units to Day 1 display table",
+          created_at: new Date(Date.now() - 1000 * 60 * 60 * 3).toISOString(),
+        },
+      ],
+      orders: [],
+      emailLogs: [],
+      salesOpen: true,
+      emailTemplate: structuredClone(DEFAULT_EMAIL_TEMPLATE),
+    };
+  }
+  return globalForStore.__cojStore;
+}
+
+function generateOrderCode(): string {
+  const num = Math.floor(10000 + Math.random() * 90000);
+  return `COJ-${num}`;
+}
+
+function generateOtp(): string {
+  return crypto.randomInt(100000, 999999).toString();
+}
+
+function buildProductsWithStock(
+  products: Product[],
+  inventory: InventoryItem[]
+): ProductWithStock[] {
+  return products.map((product) => {
+    const stock = {
+      "A Mess": { total: 0, reserved: 0, available: 0 },
+      "C Mess": { total: 0, reserved: 0, available: 0 },
+      "D Mess": { total: 0, reserved: 0, available: 0 },
+    };
+    for (const mess of MESSES) {
+      const entry = inventory.find(
+        (i) => i.product_id === product.id && i.mess === mess
+      );
+      const total = entry?.total ?? 0;
+      const reserved = entry?.reserved ?? 0;
+      stock[mess] = {
+        total,
+        reserved,
+        available: Math.max(0, total - reserved),
+      };
+    }
+    return { ...product, stock };
+  });
+}
+
+// ============================================================================
+// Public Catalog & Settings
+// ============================================================================
+
+export async function getCatalog(): Promise<{
+  products: ProductWithStock[];
+  salesOpen: boolean;
+  mode: "supabase" | "demo";
+}> {
+  if (isSupabaseConfigured) {
+    const sb = getSupabaseAdminClient()!;
+    const [prodRes, invRes, setRes] = await Promise.all([
+      sb.from("products").select("*").eq("active", true).order("id"),
+      sb.from("inventory").select("*"),
+      sb.from("settings").select("value").eq("key", "sales_open").maybeSingle(),
+    ]);
+    const products = (prodRes.data || []) as Product[];
+    const inventory = (invRes.data || []) as InventoryItem[];
+    const salesOpen =
+      typeof setRes.data?.value === "boolean" ? setRes.data.value : true;
+    return {
+      products: buildProductsWithStock(products, inventory),
+      salesOpen,
+      mode: "supabase",
+    };
+  }
+
+  const store = getMemoryStore();
+  return {
+    products: buildProductsWithStock(store.products, store.inventory),
+    salesOpen: store.salesOpen,
+    mode: "demo",
+  };
+}
+
+export async function getSalesOpen(): Promise<boolean> {
+  if (isSupabaseConfigured) {
+    const sb = getSupabaseAdminClient()!;
+    const { data } = await sb
+      .from("settings")
+      .select("value")
+      .eq("key", "sales_open")
+      .maybeSingle();
+    return typeof data?.value === "boolean" ? data.value : true;
+  }
+  return getMemoryStore().salesOpen;
+}
+
+export async function setSalesOpen(open: boolean): Promise<boolean> {
+  if (isSupabaseConfigured) {
+    const sb = getSupabaseAdminClient()!;
+    await sb
+      .from("settings")
+      .upsert({ key: "sales_open", value: open, updated_at: new Date().toISOString() });
+    return open;
+  }
+  getMemoryStore().salesOpen = open;
+  return open;
+}
+
+export async function getEmailTemplate(): Promise<EmailTemplate> {
+  if (isSupabaseConfigured) {
+    const sb = getSupabaseAdminClient()!;
+    const { data } = await sb
+      .from("settings")
+      .select("value")
+      .eq("key", "email_template")
+      .maybeSingle();
+    if (data?.value && typeof data.value === "object") {
+      return data.value as EmailTemplate;
+    }
+    return DEFAULT_EMAIL_TEMPLATE;
+  }
+  return getMemoryStore().emailTemplate;
+}
+
+export async function updateEmailTemplate(
+  template: EmailTemplate
+): Promise<EmailTemplate> {
+  if (isSupabaseConfigured) {
+    const sb = getSupabaseAdminClient()!;
+    await sb.from("settings").upsert({
+      key: "email_template",
+      value: template,
+      updated_at: new Date().toISOString(),
+    });
+    return template;
+  }
+  getMemoryStore().emailTemplate = template;
+  return template;
+}
+
+// ============================================================================
+// Inventory & History
+// ============================================================================
+
+export async function getInventoryHistory(): Promise<InventoryHistoryEntry[]> {
+  if (isSupabaseConfigured) {
+    const sb = getSupabaseAdminClient()!;
+    const { data } = await sb
+      .from("inventory_history")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(200);
+    return (data || []) as InventoryHistoryEntry[];
+  }
+  return getMemoryStore().inventoryHistory;
+}
+
+export async function updateInventoryTotal(params: {
+  productId: string;
+  mess: MessName;
+  newTotal: number;
+  changedBy: string;
+  reason?: string;
+}): Promise<{ ok: boolean; error?: string; entry?: InventoryHistoryEntry }> {
+  if (params.newTotal < 0 || !Number.isInteger(params.newTotal)) {
+    return { ok: false, error: "Quantity must be a non-negative whole number." };
+  }
+
+  if (isSupabaseConfigured) {
+    const sb = getSupabaseAdminClient()!;
+    const { data: inv } = await sb
+      .from("inventory")
+      .select("*")
+      .eq("product_id", params.productId)
+      .eq("mess", params.mess)
+      .maybeSingle();
+
+    if (!inv) {
+      return { ok: false, error: "Inventory record not found." };
+    }
+    if (params.newTotal < inv.reserved) {
+      return {
+        ok: false,
+        error: `Cannot set total below currently reserved quantity (${inv.reserved}).`,
+      };
+    }
+
+    const { data: product } = await sb
+      .from("products")
+      .select("name")
+      .eq("id", params.productId)
+      .maybeSingle();
+
+    await sb
+      .from("inventory")
+      .update({ total: params.newTotal, updated_at: new Date().toISOString() })
+      .eq("product_id", params.productId)
+      .eq("mess", params.mess);
+
+    const { data: histRow } = await sb
+      .from("inventory_history")
+      .insert({
+        product_id: params.productId,
+        product_name: product?.name || params.productId,
+        mess: params.mess,
+        changed_by: params.changedBy,
+        old_value: inv.total,
+        new_value: params.newTotal,
+        reason: params.reason || "",
+      })
+      .select()
+      .single();
+
+    return { ok: true, entry: histRow as InventoryHistoryEntry };
+  }
+
+  const store = getMemoryStore();
+  const inv = store.inventory.find(
+    (i) => i.product_id === params.productId && i.mess === params.mess
+  );
+  if (!inv) return { ok: false, error: "Inventory record not found." };
+  if (params.newTotal < inv.reserved) {
+    return {
+      ok: false,
+      error: `Cannot set total below currently reserved quantity (${inv.reserved}).`,
+    };
+  }
+  const product = store.products.find((p) => p.id === params.productId);
+  const oldValue = inv.total;
+  inv.total = params.newTotal;
+  inv.updated_at = new Date().toISOString();
+
+  const entry: InventoryHistoryEntry = {
+    id: crypto.randomUUID(),
+    product_id: params.productId,
+    product_name: product?.name || params.productId,
+    mess: params.mess,
+    changed_by: params.changedBy,
+    old_value: oldValue,
+    new_value: params.newTotal,
+    reason: params.reason || "",
+    created_at: new Date().toISOString(),
+  };
+  store.inventoryHistory.unshift(entry);
+  return { ok: true, entry };
+}
+
+// ============================================================================
+// Orders & OTP Lifecycle
+// ============================================================================
+
+export async function expirePendingOtps(): Promise<number> {
+  const nowIso = new Date().toISOString();
+  let expiredCount = 0;
+
+  if (isSupabaseConfigured) {
+    const sb = getSupabaseAdminClient()!;
+    const { data: expiredOrders } = await sb
+      .from("orders")
+      .select("*")
+      .eq("status", "Pending OTP")
+      .lt("otp_expires_at", nowIso);
+
+    for (const order of (expiredOrders || []) as Order[]) {
+      await cancelOrder(order.id);
+      expiredCount++;
+    }
+    return expiredCount;
+  }
+
+  const store = getMemoryStore();
+  for (const order of store.orders) {
+    if (order.status === "Pending OTP" && order.otp_expires_at < nowIso) {
+      await cancelOrder(order.id);
+      expiredCount++;
+    }
+  }
+  return expiredCount;
+}
+
+export async function createOrder(input: {
+  buyer_name: string;
+  buyer_email: string;
+  buyer_id: string;
+  buyer_phone: string;
+  mess: MessName;
+  is_self_gift: boolean;
+  recipient_name: string;
+  recipient_id: string;
+  recipient_email: string;
+  recipient_hostel: string;
+  recipient_phone: string;
+  items: { product_id: string; quantity: number }[];
+}): Promise<{ ok: boolean; error?: string; order?: Order }> {
+  await expirePendingOtps();
+
+  const salesOpen = await getSalesOpen();
+  if (!salesOpen) {
+    return { ok: false, error: "Sales are currently closed by the admin." };
+  }
+
+  const cleanItems = input.items.filter((i) => i.quantity > 0);
+  if (cleanItems.length === 0) {
+    return { ok: false, error: "Please select at least one product." };
+  }
+
+  const catalog = await getCatalog();
+  const orderItems: OrderItem[] = [];
+  let subtotal = 0;
+
+  for (const req of cleanItems) {
+    const prod = catalog.products.find((p) => p.id === req.product_id);
+    if (!prod) {
+      return { ok: false, error: `Unknown product: ${req.product_id}` };
+    }
+    const available = prod.stock[input.mess].available;
+    if (req.quantity > available) {
+      return {
+        ok: false,
+        error: `Only ${available} unit(s) of "${prod.name}" available at ${input.mess}.`,
+      };
+    }
+    orderItems.push({
+      product_id: prod.id,
+      name: prod.name,
+      price: prod.price,
+      quantity: req.quantity,
+    });
+    subtotal += prod.price * req.quantity;
+  }
+
+  const otpCode = generateOtp();
+  const otpExpiresAt = new Date(
+    Date.now() + OTP_EXPIRY_MINUTES * 60 * 1000
+  ).toISOString();
+  const now = new Date().toISOString();
+  const orderCode = generateOrderCode();
+
+  if (isSupabaseConfigured) {
+    const sb = getSupabaseAdminClient()!;
+    // Reserve stock
+    for (const item of orderItems) {
+      const { data: inv } = await sb
+        .from("inventory")
+        .select("reserved")
+        .eq("product_id", item.product_id)
+        .eq("mess", input.mess)
+        .single();
+      await sb
+        .from("inventory")
+        .update({
+          reserved: (inv?.reserved ?? 0) + item.quantity,
+          updated_at: now,
+        })
+        .eq("product_id", item.product_id)
+        .eq("mess", input.mess);
+    }
+
+    const { data, error } = await sb
+      .from("orders")
+      .insert({
+        order_code: orderCode,
+        buyer_name: input.buyer_name,
+        buyer_email: input.buyer_email,
+        buyer_id: input.buyer_id,
+        buyer_phone: input.buyer_phone,
+        mess: input.mess,
+        is_self_gift: input.is_self_gift,
+        recipient_name: input.recipient_name,
+        recipient_id: input.recipient_id,
+        recipient_email: input.recipient_email,
+        recipient_hostel: input.recipient_hostel,
+        recipient_phone: input.recipient_phone,
+        items: orderItems,
+        subtotal,
+        status: "Pending OTP",
+        otp_code: otpCode,
+        otp_expires_at: otpExpiresAt,
+      })
+      .select()
+      .single();
+
+    if (error || !data) {
+      return { ok: false, error: error?.message || "Failed to create order." };
+    }
+    return { ok: true, order: data as Order };
+  }
+
+  // Demo mode reserve stock
+  const store = getMemoryStore();
+  for (const item of orderItems) {
+    const inv = store.inventory.find(
+      (i) => i.product_id === item.product_id && i.mess === input.mess
+    );
+    if (inv) {
+      inv.reserved += item.quantity;
+      inv.updated_at = now;
+    }
+  }
+
+  const order: Order = {
+    id: crypto.randomUUID(),
+    order_code: orderCode,
+    buyer_name: input.buyer_name,
+    buyer_email: input.buyer_email,
+    buyer_id: input.buyer_id,
+    buyer_phone: input.buyer_phone,
+    mess: input.mess,
+    is_self_gift: input.is_self_gift,
+    recipient_name: input.recipient_name,
+    recipient_id: input.recipient_id,
+    recipient_email: input.recipient_email,
+    recipient_hostel: input.recipient_hostel,
+    recipient_phone: input.recipient_phone,
+    items: orderItems,
+    subtotal,
+    status: "Pending OTP",
+    otp_code: otpCode,
+    otp_expires_at: otpExpiresAt,
+    created_at: now,
+  };
+  store.orders.unshift(order);
+  return { ok: true, order };
+}
+
+export async function getOrderById(id: string): Promise<Order | null> {
+  if (isSupabaseConfigured) {
+    const sb = getSupabaseAdminClient()!;
+    const { data } = await sb
+      .from("orders")
+      .select("*")
+      .eq("id", id)
+      .maybeSingle();
+    return (data as Order) || null;
+  }
+  return getMemoryStore().orders.find((o) => o.id === id) || null;
+}
+
+export async function getAllOrders(): Promise<Order[]> {
+  await expirePendingOtps();
+  if (isSupabaseConfigured) {
+    const sb = getSupabaseAdminClient()!;
+    const { data } = await sb
+      .from("orders")
+      .select("*")
+      .order("created_at", { ascending: false });
+    return (data || []) as Order[];
+  }
+  return getMemoryStore().orders;
+}
+
+export async function verifyOrderOtp(
+  orderId: string,
+  otpInput: string
+): Promise<{ ok: boolean; error?: string; order?: Order }> {
+  const order = await getOrderById(orderId);
+  if (!order) return { ok: false, error: "Order not found." };
+  if (order.status !== "Pending OTP") {
+    return { ok: false, error: `Order is already ${order.status}.` };
+  }
+  if (new Date(order.otp_expires_at).getTime() < Date.now()) {
+    await cancelOrder(order.id);
+    return {
+      ok: false,
+      error: "OTP has expired (10-minute limit). Held stock has been released.",
+    };
+  }
+  if (order.otp_code !== otpInput.trim()) {
+    return { ok: false, error: "Incorrect OTP. Please ask the stall admin." };
+  }
+
+  const now = new Date().toISOString();
+  if (isSupabaseConfigured) {
+    const sb = getSupabaseAdminClient()!;
+    const { data, error } = await sb
+      .from("orders")
+      .update({ status: "Placed", otp_verified_at: now })
+      .eq("id", orderId)
+      .select()
+      .single();
+    if (error || !data) {
+      return { ok: false, error: error?.message || "Failed to confirm order." };
+    }
+    return { ok: true, order: data as Order };
+  }
+
+  order.status = "Placed";
+  order.otp_verified_at = now;
+  return { ok: true, order };
+}
+
+export async function markOrderDelivered(
+  orderId: string,
+  delivered: boolean
+): Promise<{ ok: boolean; error?: string; order?: Order }> {
+  const order = await getOrderById(orderId);
+  if (!order) return { ok: false, error: "Order not found." };
+  if (order.status === "Pending OTP" || order.status === "Cancelled") {
+    return {
+      ok: false,
+      error: `Cannot toggle delivery for an order with status "${order.status}".`,
+    };
+  }
+
+  const newStatus: OrderStatus = delivered ? "Delivered" : "Placed";
+  if (order.status === newStatus) {
+    return { ok: true, order };
+  }
+
+  const now = new Date().toISOString();
+
+  if (isSupabaseConfigured) {
+    const sb = getSupabaseAdminClient()!;
+    for (const item of order.items) {
+      const { data: inv } = await sb
+        .from("inventory")
+        .select("total, reserved")
+        .eq("product_id", item.product_id)
+        .eq("mess", order.mess)
+        .single();
+      if (!inv) continue;
+
+      if (delivered) {
+        // Finalize deduction: remove from both total and reserved
+        await sb
+          .from("inventory")
+          .update({
+            total: Math.max(0, inv.total - item.quantity),
+            reserved: Math.max(0, inv.reserved - item.quantity),
+            updated_at: now,
+          })
+          .eq("product_id", item.product_id)
+          .eq("mess", order.mess);
+      } else {
+        // Revert to Placed: restore total & reserved
+        await sb
+          .from("inventory")
+          .update({
+            total: inv.total + item.quantity,
+            reserved: inv.reserved + item.quantity,
+            updated_at: now,
+          })
+          .eq("product_id", item.product_id)
+          .eq("mess", order.mess);
+      }
+    }
+
+    const { data, error } = await sb
+      .from("orders")
+      .update({
+        status: newStatus,
+        delivered_at: delivered ? now : null,
+      })
+      .eq("id", orderId)
+      .select()
+      .single();
+
+    if (error || !data) {
+      return { ok: false, error: error?.message || "Failed to update order." };
+    }
+    return { ok: true, order: data as Order };
+  }
+
+  const store = getMemoryStore();
+  for (const item of order.items) {
+    const inv = store.inventory.find(
+      (i) => i.product_id === item.product_id && i.mess === order.mess
+    );
+    if (!inv) continue;
+    if (delivered) {
+      inv.total = Math.max(0, inv.total - item.quantity);
+      inv.reserved = Math.max(0, inv.reserved - item.quantity);
+    } else {
+      inv.total += item.quantity;
+      inv.reserved += item.quantity;
+    }
+    inv.updated_at = now;
+  }
+
+  order.status = newStatus;
+  order.delivered_at = delivered ? now : null;
+  return { ok: true, order };
+}
+
+export async function cancelOrder(
+  orderId: string
+): Promise<{ ok: boolean; error?: string; order?: Order }> {
+  const order = await getOrderById(orderId);
+  if (!order) return { ok: false, error: "Order not found." };
+  if (order.status === "Cancelled") return { ok: true, order };
+  if (order.status === "Delivered") {
+    return { ok: false, error: "Delivered orders cannot be cancelled." };
+  }
+
+  const now = new Date().toISOString();
+
+  if (isSupabaseConfigured) {
+    const sb = getSupabaseAdminClient()!;
+    for (const item of order.items) {
+      const { data: inv } = await sb
+        .from("inventory")
+        .select("reserved")
+        .eq("product_id", item.product_id)
+        .eq("mess", order.mess)
+        .single();
+      if (inv) {
+        await sb
+          .from("inventory")
+          .update({
+            reserved: Math.max(0, inv.reserved - item.quantity),
+            updated_at: now,
+          })
+          .eq("product_id", item.product_id)
+          .eq("mess", order.mess);
+      }
+    }
+
+    const { data, error } = await sb
+      .from("orders")
+      .update({ status: "Cancelled", cancelled_at: now })
+      .eq("id", orderId)
+      .select()
+      .single();
+
+    if (error || !data) {
+      return { ok: false, error: error?.message || "Failed to cancel order." };
+    }
+    return { ok: true, order: data as Order };
+  }
+
+  const store = getMemoryStore();
+  for (const item of order.items) {
+    const inv = store.inventory.find(
+      (i) => i.product_id === item.product_id && i.mess === order.mess
+    );
+    if (inv) {
+      inv.reserved = Math.max(0, inv.reserved - item.quantity);
+      inv.updated_at = now;
+    }
+  }
+
+  order.status = "Cancelled";
+  order.cancelled_at = now;
+  return { ok: true, order };
+}
+
+// ============================================================================
+// Email Logs
+// ============================================================================
+
+export async function logEmail(entry: Omit<EmailLog, "id" | "sent_at">): Promise<EmailLog> {
+  const now = new Date().toISOString();
+  if (isSupabaseConfigured) {
+    const sb = getSupabaseAdminClient()!;
+    const { data } = await sb
+      .from("email_logs")
+      .insert({ ...entry, sent_at: now })
+      .select()
+      .single();
+    return data as EmailLog;
+  }
+
+  const log: EmailLog = {
+    id: crypto.randomUUID(),
+    ...entry,
+    sent_at: now,
+  };
+  getMemoryStore().emailLogs.unshift(log);
+  return log;
+}
+
+export async function getEmailLogs(): Promise<EmailLog[]> {
+  if (isSupabaseConfigured) {
+    const sb = getSupabaseAdminClient()!;
+    const { data } = await sb
+      .from("email_logs")
+      .select("*")
+      .order("sent_at", { ascending: false })
+      .limit(200);
+    return (data || []) as EmailLog[];
+  }
+  return getMemoryStore().emailLogs;
+}
+
+export async function getEmailLogById(id: string): Promise<EmailLog | null> {
+  if (isSupabaseConfigured) {
+    const sb = getSupabaseAdminClient()!;
+    const { data } = await sb
+      .from("email_logs")
+      .select("*")
+      .eq("id", id)
+      .maybeSingle();
+    return (data as EmailLog) || null;
+  }
+  return getMemoryStore().emailLogs.find((e) => e.id === id) || null;
+}
+
+/**
+ * Returns confirmed (`Placed`), non-self-gift orders whose end-of-day
+ * notification email has NOT been sent in a batch packet yet.
+ */
+export async function getPendingEmailOrders(): Promise<Order[]> {
+  const all = await getAllOrders();
+  return all.filter(
+    (o) => o.status === "Placed" && !o.is_self_gift && !o.email_sent_at
+  );
+}
+
+/**
+ * Marks a list of orders as included in a sent email batch packet so that
+ * any new orders arriving afterward go into the next packet.
+ */
+export async function markOrdersEmailBatchSent(
+  orderIds: string[],
+  batchId: string
+): Promise<void> {
+  if (orderIds.length === 0) return;
+  const now = new Date().toISOString();
+
+  if (isSupabaseConfigured) {
+    const sb = getSupabaseAdminClient()!;
+    await sb
+      .from("orders")
+      .update({ email_sent_at: now, email_batch_id: batchId })
+      .in("id", orderIds);
+    return;
+  }
+
+  const store = getMemoryStore();
+  const idSet = new Set(orderIds);
+  for (const order of store.orders) {
+    if (idSet.has(order.id)) {
+      order.email_sent_at = now;
+      order.email_batch_id = batchId;
+    }
+  }
+}

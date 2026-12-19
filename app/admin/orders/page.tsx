@@ -1,0 +1,304 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import {
+  FileSpreadsheet,
+  Receipt,
+  RefreshCw,
+  X,
+  XCircle,
+} from "lucide-react";
+import { AdminShell } from "@/components/AdminShell";
+import { ReceiptView } from "@/components/ReceiptView";
+import { formatDateTime, formatINR } from "@/lib/constants";
+import { Order } from "@/lib/types";
+
+function OrdersContent() {
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [sheetsConfigured, setSheetsConfigured] = useState(false);
+  const [sheetUrl, setSheetUrl] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [receiptOrder, setReceiptOrder] = useState<Order | null>(null);
+  const [error, setError] = useState("");
+
+  const loadOrders = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await fetch("/api/admin/orders", { cache: "no-store" });
+      if (!res.ok) throw new Error("Failed");
+      const data = await res.json();
+      setOrders(data.orders || []);
+      setSheetsConfigured(Boolean(data.sheetsConfigured));
+      setSheetUrl(data.sheetUrl || "");
+    } catch {
+      setError("Could not load orders.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadOrders();
+  }, [loadOrders]);
+
+  async function toggleDelivered(order: Order) {
+    setBusyId(order.id);
+    setError("");
+    try {
+      const res = await fetch("/api/admin/orders", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          orderId: order.id,
+          delivered: order.status !== "Delivered",
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Could not update delivery status.");
+        return;
+      }
+      await loadOrders();
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function cancelOrder(order: Order) {
+    if (!confirm(`Cancel order ${order.order_code} and release reserved stock?`)) {
+      return;
+    }
+    setBusyId(order.id);
+    setError("");
+    try {
+      const res = await fetch("/api/admin/orders", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ orderId: order.id, action: "cancel" }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Could not cancel order.");
+        return;
+      }
+      await loadOrders();
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="no-print flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="font-display text-2xl font-bold text-earth-900">
+            Orders
+          </h1>
+          <p className="text-sm text-earth-600">
+            Toggle delivered (green = delivered, red = not delivered) to finalize
+            inventory deduction and sync the live Google Sheet.
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <a
+            href={
+              sheetUrl ||
+              "https://docs.google.com/spreadsheets/d/1-DnQQMRAau2hFa-jAlB6Q0oLBSk3irLHXpt5YZZ3hxo/edit"
+            }
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold border transition hover:opacity-90 ${
+              sheetsConfigured
+                ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                : "border-amber-200 bg-amber-50 text-amber-800"
+            }`}
+            title="Open live Google Sheet"
+          >
+            <FileSpreadsheet className="h-3.5 w-3.5" />
+            Google Sheet: {sheetsConfigured ? "Live Sync ON" : "Needs Credentials"}
+          </a>
+          <button
+            type="button"
+            onClick={loadOrders}
+            className="btn-secondary text-xs py-2"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+            Refresh
+          </button>
+        </div>
+      </div>
+
+      {error && (
+        <div className="no-print rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700">
+          {error}
+        </div>
+      )}
+
+      <div className="no-print overflow-x-auto rounded-2xl border border-earth-200 bg-white shadow-sm">
+        <table className="w-full text-left text-sm">
+          <thead className="border-b border-earth-200 bg-earth-100/70 text-xs font-semibold uppercase tracking-wider text-earth-700">
+            <tr>
+              <th className="px-4 py-3.5">Order</th>
+              <th className="px-4 py-3.5">Sender Name</th>
+              <th className="px-4 py-3.5">Recipient Name</th>
+              <th className="px-4 py-3.5">Hostel</th>
+              <th className="px-4 py-3.5">Items</th>
+              <th className="px-4 py-3.5">Date & Time</th>
+              <th className="px-4 py-3.5">Mess/Stall</th>
+              <th className="px-4 py-3.5 text-center">Delivered</th>
+              <th className="px-4 py-3.5 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-earth-100">
+            {orders.length === 0 ? (
+              <tr>
+                <td colSpan={9} className="px-4 py-10 text-center text-earth-600">
+                  No orders yet. Once buyers place orders, they will appear here.
+                </td>
+              </tr>
+            ) : (
+              orders.map((order) => {
+                const isDelivered = order.status === "Delivered";
+                const isCancelled = order.status === "Cancelled";
+                const isPendingOtp = order.status === "Pending OTP";
+
+                return (
+                  <tr
+                    key={order.id}
+                    className={
+                      isDelivered
+                        ? "bg-emerald-50/40"
+                        : isCancelled
+                        ? "bg-earth-100/50 opacity-70"
+                        : ""
+                    }
+                  >
+                    <td className="px-4 py-3 font-mono text-xs font-bold text-terracotta-700 whitespace-nowrap">
+                      {order.order_code}
+                      <p className="text-[11px] font-sans font-normal text-earth-600">
+                        {formatINR(order.subtotal)}
+                      </p>
+                    </td>
+                    <td className="px-4 py-3">
+                      <p className="font-medium text-earth-900">
+                        {order.buyer_name}
+                      </p>
+                      <p className="text-[11px] text-earth-600 font-mono">
+                        {order.buyer_id}
+                      </p>
+                    </td>
+                    <td className="px-4 py-3">
+                      {order.is_self_gift ? (
+                        <span className="rounded-full bg-saffron-100 px-2 py-0.5 text-[11px] font-semibold text-terracotta-800">
+                          Self (At Stall)
+                        </span>
+                      ) : (
+                        <>
+                          <p className="font-medium text-earth-900">
+                            {order.recipient_name}
+                          </p>
+                          <p className="text-[11px] text-earth-600 font-mono">
+                            {order.recipient_id}
+                          </p>
+                        </>
+                      )}
+                    </td>
+                    <td className="px-4 py-3 text-xs font-semibold text-earth-800">
+                      {order.is_self_gift ? "—" : order.recipient_hostel}
+                    </td>
+                    <td className="px-4 py-3 text-xs text-earth-700 min-w-[160px]">
+                      {order.items.map((i) => (
+                        <div key={i.product_id}>
+                          {i.name} × <strong>{i.quantity}</strong>
+                        </div>
+                      ))}
+                    </td>
+                    <td className="px-4 py-3 text-xs text-earth-600 whitespace-nowrap">
+                      {formatDateTime(order.created_at)}
+                    </td>
+                    <td className="px-4 py-3 text-xs font-semibold text-earth-800 whitespace-nowrap">
+                      {order.mess}
+                    </td>
+                    <td className="px-4 py-3 text-center">
+                      {isPendingOtp ? (
+                        <span className="inline-flex rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-semibold text-amber-800">
+                          Pending OTP
+                        </span>
+                      ) : isCancelled ? (
+                        <span className="inline-flex rounded-full bg-earth-200 px-2.5 py-1 text-[11px] font-semibold text-earth-700">
+                          Cancelled
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={busyId === order.id}
+                          onClick={() => toggleDelivered(order)}
+                          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold text-white shadow-sm transition ${
+                            isDelivered
+                              ? "bg-emerald-600 hover:bg-emerald-700"
+                              : "bg-red-600 hover:bg-red-700"
+                          }`}
+                        >
+                          <span className="h-2 w-2 rounded-full bg-white/90" />
+                          {isDelivered ? "Delivered" : "Not Delivered"}
+                        </button>
+                      )}
+                    </td>
+                    <td className="px-4 py-3 text-right whitespace-nowrap">
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setReceiptOrder(order)}
+                          className="rounded-lg border border-earth-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-earth-700 hover:bg-earth-100"
+                          title="View stored receipt"
+                        >
+                          <Receipt className="h-3.5 w-3.5" />
+                        </button>
+                        {!isDelivered && !isCancelled && (
+                          <button
+                            type="button"
+                            disabled={busyId === order.id}
+                            onClick={() => cancelOrder(order)}
+                            className="rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100"
+                            title="Cancel order & release stock"
+                          >
+                            <XCircle className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Stored Receipt Modal */}
+      {receiptOrder && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-earth-900/50 p-4 backdrop-blur-sm overflow-y-auto">
+          <div className="relative w-full max-w-xl">
+            <button
+              type="button"
+              onClick={() => setReceiptOrder(null)}
+              className="no-print absolute -top-3 -right-3 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-white text-earth-700 shadow-md border border-earth-200 hover:bg-earth-100"
+            >
+              <X className="h-4 w-4" />
+            </button>
+            <ReceiptView order={receiptOrder} showPrintButton />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function AdminOrdersPage() {
+  return (
+    <AdminShell>
+      <OrdersContent />
+    </AdminShell>
+  );
+}

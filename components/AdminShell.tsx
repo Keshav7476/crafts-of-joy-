@@ -1,0 +1,255 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  Boxes,
+  ClipboardList,
+  KeyRound,
+  LogOut,
+  Mail,
+  Power,
+  ShieldCheck,
+  Gift,
+} from "lucide-react";
+
+const ADMIN_TABS = [
+  { href: "/admin/inventory", label: "Inventory", icon: Boxes },
+  { href: "/admin/orders", label: "Orders", icon: ClipboardList },
+  { href: "/admin/otp", label: "OTP", icon: KeyRound },
+  { href: "/admin/email", label: "Email", icon: Mail },
+];
+
+export function AdminShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const [checked, setChecked] = useState(false);
+  const [authenticated, setAuthenticated] = useState(false);
+  const [salesOpen, setSalesOpen] = useState(true);
+  const [togglingSales, setTogglingSales] = useState(false);
+
+  // Login form state
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [loginError, setLoginError] = useState("");
+  const [loggingIn, setLoggingIn] = useState(false);
+
+  useEffect(() => {
+    async function check() {
+      try {
+        const [sessionRes, setRes] = await Promise.all([
+          fetch("/api/admin/login", { cache: "no-store" }),
+          fetch("/api/admin/settings", { cache: "no-store" }),
+        ]);
+        const session = await sessionRes.json();
+        const settings = await setRes.json();
+        setAuthenticated(Boolean(session.authenticated));
+        setSalesOpen(Boolean(settings.salesOpen));
+      } catch {
+        setAuthenticated(false);
+      } finally {
+        setChecked(true);
+      }
+    }
+    check();
+  }, []);
+
+  async function handleLogin(e: React.FormEvent) {
+    e.preventDefault();
+    setLoginError("");
+    setLoggingIn(true);
+    try {
+      const res = await fetch("/api/admin/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setLoginError(data.error || "Invalid credentials.");
+        return;
+      }
+      setAuthenticated(true);
+    } catch {
+      setLoginError("Network error while logging in.");
+    } finally {
+      setLoggingIn(false);
+    }
+  }
+
+  async function handleLogout() {
+    await fetch("/api/admin/login", { method: "DELETE" });
+    setAuthenticated(false);
+    setUsername("");
+    setPassword("");
+  }
+
+  async function handleToggleSales() {
+    setTogglingSales(true);
+    try {
+      const res = await fetch("/api/admin/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ salesOpen: !salesOpen }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setSalesOpen(Boolean(data.salesOpen));
+      }
+    } finally {
+      setTogglingSales(false);
+    }
+  }
+
+  if (!checked) {
+    return (
+      <div className="min-h-screen flex items-center justify-center text-sm text-earth-600">
+        Checking admin session...
+      </div>
+    );
+  }
+
+  if (!authenticated) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center px-4 py-12 bg-cream">
+        <Link href="/" className="mb-6 flex items-center gap-2.5">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-terracotta-600 text-white shadow-sm">
+            <Gift className="h-5 w-5" />
+          </div>
+          <span className="font-display text-2xl font-bold text-earth-900">
+            Crafts of Joy
+          </span>
+        </Link>
+
+        <div className="w-full max-w-sm rounded-2xl border border-earth-200 bg-white p-6 shadow-sm sm:p-8">
+          <div className="flex items-center gap-2 text-terracotta-700 mb-1">
+            <ShieldCheck className="h-5 w-5" />
+            <h1 className="font-display text-xl font-bold text-earth-900">
+              Admin Login
+            </h1>
+          </div>
+          <p className="text-xs text-earth-600 mb-5">
+            Single shared admin login for Crafts of Joy stalls.
+          </p>
+
+          <form onSubmit={handleLogin} className="space-y-4">
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-earth-700">
+                Username
+              </label>
+              <input
+                type="text"
+                className="input-field"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                placeholder="admin"
+                required
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-earth-700">
+                Password
+              </label>
+              <input
+                type="password"
+                className="input-field"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                required
+              />
+            </div>
+
+            {loginError && (
+              <p className="rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-xs font-medium text-red-700">
+                {loginError}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              disabled={loggingIn}
+              className="btn-primary w-full py-2.5"
+            >
+              {loggingIn ? "Signing in..." : "Sign In to Admin"}
+            </button>
+          </form>
+
+          <p className="mt-4 text-center text-[11px] text-earth-600">
+            Default demo login: <code>admin</code> / <code>coj2026admin</code>
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen flex flex-col bg-cream">
+      <header className="no-print sticky top-0 z-40 border-b border-earth-200 bg-white/95 backdrop-blur-md">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <div className="flex items-center gap-4">
+            <Link href="/" className="flex items-center gap-2">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-terracotta-600 text-white">
+                <Gift className="h-4 w-4" />
+              </div>
+              <span className="font-display text-lg font-bold text-earth-900">
+                COJ Admin
+              </span>
+            </Link>
+
+            <nav className="flex items-center gap-1 overflow-x-auto">
+              {ADMIN_TABS.map((tab) => {
+                const Icon = tab.icon;
+                const active = pathname === tab.href;
+                return (
+                  <Link
+                    key={tab.href}
+                    href={tab.href}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                      active
+                        ? "bg-terracotta-600 text-white"
+                        : "text-earth-700 hover:bg-earth-100"
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                    {tab.label}
+                  </Link>
+                );
+              })}
+            </nav>
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={handleToggleSales}
+              disabled={togglingSales}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold border transition ${
+                salesOpen
+                  ? "border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
+                  : "border-red-300 bg-red-50 text-red-800 hover:bg-red-100"
+              }`}
+              title="Toggle stall ordering hours"
+            >
+              <Power className="h-3.5 w-3.5" />
+              Sales: {salesOpen ? "OPEN" : "CLOSED"}
+            </button>
+
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="inline-flex items-center gap-1 rounded-lg border border-earth-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-earth-700 hover:bg-earth-100"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              Logout
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+        {children}
+      </main>
+    </div>
+  );
+}
