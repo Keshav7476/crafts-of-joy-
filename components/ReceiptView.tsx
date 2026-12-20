@@ -113,7 +113,7 @@ export function ReceiptView({
             <span className="font-semibold text-earth-900">{order.status}</span>
           </p>
           <p className="text-[11px] text-earth-600 mt-0.5">
-            Amount will be deducted from buyer&apos;s campus account.
+            The amount will be deducted from SWD account.
           </p>
         </div>
         <div className="text-right">

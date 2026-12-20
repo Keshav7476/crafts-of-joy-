@@ -136,8 +136,8 @@ function InventoryContent() {
             Inventory (Per Mess)
           </h1>
           <p className="text-sm text-earth-600">
-            Tracks <strong>Total</strong>, <strong>Reserved</strong> (pending
-            delivery), and <strong>Available</strong> stock per SKU.
+            Tracks <strong>Total</strong>, <strong>Sold</strong>, and{" "}
+            <strong>Available</strong> stock per SKU.
           </p>
         </div>
         <button
@@ -273,7 +273,7 @@ function InventoryContent() {
                             </span>
                           </div>
                           <p className="text-[11px] text-earth-600">
-                            T: {cell.total} · R: {cell.reserved}
+                            Total: {cell.total} · Sold: {cell.reserved}
                           </p>
                           <button
                             type="button"
@@ -292,7 +292,7 @@ function InventoryContent() {
                       {aggAvail} avail
                     </p>
                     <p className="text-[11px] text-earth-600">
-                      Total: {aggTotal} · Reserved: {aggReserved}
+                      Total: {aggTotal} · Sold: {aggReserved}
                     </p>
                   </td>
                 </tr>
@@ -377,7 +377,7 @@ function InventoryContent() {
             <form onSubmit={confirmStockChange} className="mt-5 space-y-4">
               <div className="rounded-xl bg-cream p-3 text-xs text-earth-700 border border-earth-200">
                 Current Total: <strong>{pendingEdit.oldTotal}</strong> · Currently
-                Reserved: <strong>{pendingEdit.reserved}</strong>
+                Sold: <strong>{pendingEdit.reserved}</strong>
               </div>
 
               <div>

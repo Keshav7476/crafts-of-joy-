@@ -44,9 +44,8 @@ export function renderEmailTemplate(
   template: EmailTemplate,
   order: Order
 ): { subject: string; body: string } {
-  const assignedMess = order.is_self_gift
-    ? order.mess
-    : getMessFromHostel(order.recipient_hostel, order.mess);
+  const assignedMess =
+    order.mess || getMessFromHostel(order.recipient_hostel);
 
   const itemsSummary = order.items
     .map((item) => `${item.name} × ${item.quantity}`)
@@ -100,9 +99,8 @@ export function renderOrderConfirmationEmail(order: Order): {
     )
     .join("\n");
 
-  const assignedMess = order.is_self_gift
-    ? order.mess
-    : getMessFromHostel(order.recipient_hostel, order.mess);
+  const assignedMess =
+    order.mess || getMessFromHostel(order.recipient_hostel);
 
   const deliveryDetails = order.is_self_gift
     ? `Self-Gift — Collect on the spot at ${assignedMess}`
@@ -117,7 +115,7 @@ export function renderOrderConfirmationEmail(order: Order): {
     "Order Summary:",
     `Order ID: ${order.order_code}`,
     itemLines,
-    `Total Amount: ${formatINR(order.subtotal)} (to be deducted from your campus account — no online payment)`,
+    `Total Amount: ${formatINR(order.subtotal)} (to be deducted from your SWD account — no online payment)`,
     "",
     "Delivery Details:",
     deliveryDetails,

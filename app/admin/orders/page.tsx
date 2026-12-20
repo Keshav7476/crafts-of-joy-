@@ -24,8 +24,7 @@ const ORDER_TABS: { key: OrdersTab; label: string }[] = [
 ];
 
 function getAssignedMess(order: Order): MessName {
-  if (order.is_self_gift) return order.mess;
-  return getMessFromHostel(order.recipient_hostel, order.mess);
+  return order.mess || getMessFromHostel(order.recipient_hostel);
 }
 
 function getMessBadgeClass(mess: MessName): string {

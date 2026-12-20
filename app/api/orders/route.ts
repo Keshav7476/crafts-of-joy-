@@ -25,6 +25,7 @@ export async function POST(req: NextRequest) {
       recipient_id,
       recipient_hostel,
       recipient_phone,
+      pickup_mess,
       items,
     } = body;
 
@@ -100,8 +101,12 @@ export async function POST(req: NextRequest) {
       finalRecipientEmail = recIdCheck.email;
       finalRecipientHostel = recipient_hostel;
       finalRecipientPhone = recipient_phone.trim();
-      // Auto-assign delivery stall based on recipient's hostel (AH -> A Mess, CH -> C Mess, DH -> D Mess)
-      assignedMess = getMessFromHostel(recipient_hostel, mess as MessName);
+      // Auto-assign delivery stall from recipient's hostel, unless buyer manually edited it
+      if (pickup_mess && MESSES.includes(pickup_mess as MessName)) {
+        assignedMess = pickup_mess as MessName;
+      } else {
+        assignedMess = getMessFromHostel(recipient_hostel, mess as MessName);
+      }
     }
 
     const result = await createOrder({

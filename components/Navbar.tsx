@@ -20,12 +20,6 @@ export function Navbar({ showAdminLink = true }: { showAdminLink?: boolean }) {
         </Link>
 
         <nav className="flex items-center gap-3">
-          <Link
-            href="/order"
-            className="hidden sm:inline-flex text-sm font-medium text-earth-700 hover:text-terracotta-600 transition"
-          >
-            Place Order
-          </Link>
           {showAdminLink && (
             <Link
               href="/admin"

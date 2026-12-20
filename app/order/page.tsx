@@ -74,6 +74,7 @@ export default function OrderPage() {
   const [recipientId, setRecipientId] = useState("");
   const [recipientHostel, setRecipientHostel] = useState("AH1");
   const [recipientPhone, setRecipientPhone] = useState("");
+  const [swdConsent, setSwdConsent] = useState(false);
 
   // Order / OTP state
   const [placedOrder, setPlacedOrder] = useState<SafeOrder | null>(null);
@@ -235,6 +236,10 @@ export default function OrderPage() {
 
   async function handleConfirmOrder() {
     setErrorMsg("");
+    if (!swdConsent) {
+      setErrorMsg("Please agree to the SWD account deduction consent before placing your order.");
+      return;
+    }
     setSubmitting(true);
     try {
       const res = await fetch("/api/orders", {
@@ -310,6 +315,29 @@ export default function OrderPage() {
         <div className="flex-1 flex items-center justify-center p-8 text-sm text-earth-600">
           Loading Crafts of Joy stall catalog...
         </div>
+      </div>
+    );
+  }
+
+  if (!buyerEmail) {
+    return (
+      <div className="min-h-screen flex flex-col">
+        <Navbar />
+        <main className="flex-1 flex items-center justify-center px-4 py-12">
+          <div className="w-full max-w-md rounded-2xl border border-earth-200 bg-white p-8 text-center shadow-sm">
+            <h1 className="font-display text-2xl font-bold text-earth-900">
+              Sign in required
+            </h1>
+            <p className="mt-2 text-sm text-earth-600">
+              Please sign in with your {ALLOWED_DOMAIN} account on the home page
+              before placing an order.
+            </p>
+            <Link href="/" className="btn-primary mt-6 inline-flex">
+              <ArrowLeft className="h-4 w-4" />
+              Go to Home Page
+            </Link>
+          </div>
+        </main>
       </div>
     );
   }
@@ -397,16 +425,12 @@ export default function OrderPage() {
         {/* STEP 1: Buyer Details */}
         {step === 1 && (
           <div className="rounded-2xl border border-earth-200 bg-white p-6 shadow-sm sm:p-8">
-            <div className="flex items-center gap-2.5 mb-1">
+            <div className="flex items-center gap-2.5 mb-6">
               <UserCheck className="h-5 w-5 text-terracotta-600" />
               <h1 className="font-display text-2xl font-bold text-earth-900">
                 Buyer Details
               </h1>
             </div>
-            <p className="text-sm text-earth-600 mb-6">
-              Recorded for the organisation to deduct the order total from your
-              campus account. No online payment needed.
-            </p>
 
             <div className="grid gap-5 sm:grid-cols-2">
               <div>
@@ -415,10 +439,9 @@ export default function OrderPage() {
                 </label>
                 <input
                   type="text"
-                  className="input-field"
+                  className="input-field bg-earth-100/60 cursor-not-allowed text-earth-700"
                   value={buyerName}
-                  onChange={(e) => setBuyerName(e.target.value)}
-                  placeholder="Your name"
+                  readOnly
                 />
               </div>
               <div>
@@ -427,11 +450,9 @@ export default function OrderPage() {
                 </label>
                 <input
                   type="email"
-                  className="input-field bg-earth-100/60"
+                  className="input-field bg-earth-100/60 cursor-not-allowed text-earth-700"
                   value={buyerEmail}
-                  onChange={(e) => setBuyerEmail(e.target.value)}
-                  readOnly={isSupabaseClientConfigured && Boolean(buyerEmail)}
-                  placeholder="f20251103@goa.bits-pilani.ac.in"
+                  readOnly
                 />
               </div>
               <div>
@@ -661,26 +682,19 @@ export default function OrderPage() {
               </h1>
             </div>
             <p className="text-sm text-earth-600 mb-6">
-              Your gift is <strong>anonymous</strong> — the recipient email will
-              never reveal your name.
+              Your Crafts of Joy is anonymous.
             </p>
 
-            <label className="mb-6 flex items-start gap-3 rounded-xl border border-terracotta-200 bg-terracotta-50/50 p-4 cursor-pointer">
+            <label className="mb-6 flex items-center gap-3 rounded-xl border border-terracotta-200 bg-terracotta-50/50 p-4 cursor-pointer">
               <input
                 type="checkbox"
                 checked={isSelfGift}
                 onChange={(e) => setIsSelfGift(e.target.checked)}
-                className="mt-0.5 h-4 w-4 rounded border-terracotta-400 text-terracotta-600 focus:ring-terracotta-500"
+                className="h-4 w-4 rounded border-terracotta-400 text-terracotta-600 focus:ring-terracotta-500"
               />
-              <div>
-                <p className="text-sm font-semibold text-earth-900">
-                  Gift to myself (collect now at stall)
-                </p>
-                <p className="text-xs text-earth-600 mt-0.5">
-                  Tick this to skip recipient details and collect your item
-                  immediately at {mess}.
-                </p>
-              </div>
+              <span className="text-sm font-semibold text-earth-900">
+                Gift to myself
+              </span>
             </label>
 
             {!isSelfGift && (
@@ -708,15 +722,9 @@ export default function OrderPage() {
                     onChange={(e) => setRecipientId(e.target.value)}
                     placeholder="e.g. 2025H1030131G"
                   />
-                  {recipientIdCheck && (
-                    <p
-                      className={`mt-1 text-xs font-medium ${
-                        recipientIdCheck.valid ? "text-emerald-700" : "text-red-600"
-                      }`}
-                    >
-                      {recipientIdCheck.valid
-                        ? `Auto email: ${recipientIdCheck.email}`
-                        : "Invalid ID."}
+                  {recipientIdCheck && !recipientIdCheck.valid && (
+                    <p className="mt-1 text-xs font-medium text-red-600">
+                      Invalid ID.
                     </p>
                   )}
                 </div>
@@ -735,10 +743,6 @@ export default function OrderPage() {
                       </option>
                     ))}
                   </select>
-                  <p className="mt-1 text-xs font-medium text-terracotta-700">
-                    Assigned pickup stall:{" "}
-                    <strong>{getMessFromHostel(recipientHostel, mess)}</strong>
-                  </p>
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-earth-700">
@@ -862,6 +866,20 @@ export default function OrderPage() {
               </div>
             </div>
 
+            <label className="mb-6 flex items-start gap-3 rounded-xl border border-earth-200 bg-cream p-4 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={swdConsent}
+                onChange={(e) => setSwdConsent(e.target.checked)}
+                className="mt-0.5 h-4 w-4 rounded border-terracotta-400 text-terracotta-600 focus:ring-terracotta-500"
+              />
+              <span className="text-sm text-earth-800">
+                The amount will be deducted from SWD account. I give my consent
+                to deduct <strong>{formatINR(subtotal)}</strong> from my SWD
+                account.
+              </span>
+            </label>
+
             <div className="flex items-center justify-between">
               <button
                 type="button"
@@ -874,7 +892,7 @@ export default function OrderPage() {
               <button
                 type="button"
                 onClick={handleConfirmOrder}
-                disabled={submitting || !salesOpen}
+                disabled={submitting || !salesOpen || !swdConsent}
                 className="btn-primary px-6 py-3"
               >
                 {submitting ? "Reserving Stock..." : "Confirm and Place Order"}

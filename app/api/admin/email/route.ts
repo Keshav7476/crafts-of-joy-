@@ -81,9 +81,7 @@ export async function POST(req: NextRequest) {
         : MESSES.includes(messFilter)
         ? pending.filter(
             (o) =>
-              (o.is_self_gift
-                ? o.mess
-                : getMessFromHostel(o.recipient_hostel, o.mess)) === messFilter
+              (o.mess || getMessFromHostel(o.recipient_hostel)) === messFilter
           )
         : [];
 
@@ -149,9 +147,7 @@ export async function POST(req: NextRequest) {
         : MESSES.includes(messFilter)
         ? pending.filter(
             (o) =>
-              (o.is_self_gift
-                ? o.mess
-                : getMessFromHostel(o.recipient_hostel, o.mess)) === messFilter
+              (o.mess || getMessFromHostel(o.recipient_hostel)) === messFilter
           )
         : [];
 

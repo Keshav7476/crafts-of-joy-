@@ -9,7 +9,6 @@ import {
   Package,
   RefreshCw,
   RotateCcw,
-  Save,
   Users,
 } from "lucide-react";
 import { AdminShell } from "@/components/AdminShell";
@@ -25,7 +24,6 @@ function EmailContent() {
   const [smtpConfigured, setSmtpConfigured] = useState(false);
   const [loading, setLoading] = useState(true);
   const [sendingBatch, setSendingBatch] = useState(false);
-  const [savingTemplate, setSavingTemplate] = useState(false);
   const [gmailOpenedForFilter, setGmailOpenedForFilter] = useState<string | null>(null);
   const [copiedBcc, setCopiedBcc] = useState(false);
   const [resendingId, setResendingId] = useState<string | null>(null);
@@ -54,10 +52,7 @@ function EmailContent() {
   const filteredOrders = useMemo(() => {
     if (messFilter === "ALL") return pendingOrders;
     return pendingOrders.filter(
-      (o) =>
-        (o.is_self_gift
-          ? o.mess
-          : getMessFromHostel(o.recipient_hostel, o.mess)) === messFilter
+      (o) => (o.mess || getMessFromHostel(o.recipient_hostel)) === messFilter
     );
   }, [pendingOrders, messFilter]);
 
@@ -162,24 +157,6 @@ function EmailContent() {
     }
   }
 
-  async function saveTemplate(e: React.FormEvent) {
-    e.preventDefault();
-    setSavingTemplate(true);
-    setMessage(null);
-    try {
-      const res = await fetch("/api/admin/email", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ subject, body }),
-      });
-      if (res.ok) {
-        setMessage({ type: "ok", text: "Email template saved successfully." });
-      }
-    } finally {
-      setSavingTemplate(false);
-    }
-  }
-
   async function resendEmail(logId: string) {
     setResendingId(logId);
     setMessage(null);
@@ -268,9 +245,7 @@ function EmailContent() {
                   ? pendingOrders.length
                   : pendingOrders.filter(
                       (o) =>
-                        (o.is_self_gift
-                          ? o.mess
-                          : getMessFromHostel(o.recipient_hostel, o.mess)) === m
+                        (o.mess || getMessFromHostel(o.recipient_hostel)) === m
                     ).length;
               const active = messFilter === m;
               return (
@@ -366,54 +341,6 @@ function EmailContent() {
           </div>
         )}
       </div>
-
-      {/* Template Editor */}
-      <form
-        onSubmit={saveTemplate}
-        className="rounded-2xl border border-earth-200 bg-white p-6 shadow-sm space-y-4"
-      >
-        <h2 className="font-display text-lg font-bold text-earth-900">
-          Edit Anonymous Batch Email Template
-        </h2>
-        <p className="text-xs text-earth-600">
-          Placeholder supported: <code>[Stall name]</code> (filled automatically
-          with the selected stall). Because it&apos;s a BCC packet, keep the
-          message general and never include any sender&apos;s name.
-        </p>
-
-        <div>
-          <label className="mb-1 block text-xs font-semibold text-earth-700">
-            Subject
-          </label>
-          <input
-            type="text"
-            className="input-field"
-            value={subject}
-            onChange={(e) => setSubject(e.target.value)}
-            required
-          />
-        </div>
-
-        <div>
-          <label className="mb-1 block text-xs font-semibold text-earth-700">
-            Body
-          </label>
-          <textarea
-            rows={5}
-            className="input-field font-sans"
-            value={body}
-            onChange={(e) => setBody(e.target.value)}
-            required
-          />
-        </div>
-
-        <div className="flex justify-end">
-          <button type="submit" disabled={savingTemplate} className="btn-primary">
-            <Save className="h-4 w-4" />
-            {savingTemplate ? "Saving..." : "Save Template"}
-          </button>
-        </div>
-      </form>
 
       {/* Sent / Failed Packet History Log */}
       <div className="overflow-x-auto rounded-2xl border border-earth-200 bg-white shadow-sm">

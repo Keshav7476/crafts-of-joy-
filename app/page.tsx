@@ -174,9 +174,6 @@ export default function LandingPage() {
                       Watch how our SHG women artisans shape, paint, weave, and
                       pack every Crafts of Joy gift by hand.
                     </p>
-                    <span className="mt-4 rounded-full bg-white/15 px-3 py-1 text-[11px] font-medium text-white/90">
-                      Replace with YouTube / MP4 video embed
-                    </span>
                   </div>
                   <div className="flex items-center justify-between px-2 pt-3 pb-1 text-xs text-earth-600">
                     <span className="flex items-center gap-1.5 font-medium text-earth-800">
@@ -198,9 +195,8 @@ export default function LandingPage() {
               Meet the SHG Women Behind Every Gift
             </h2>
             <p className="mt-2 text-sm text-earth-600 sm:text-base">
-              No online payment is collected — your order record goes directly to
-              the organisation for campus account deduction, supporting women-led
-              livelihoods.
+              No online payment is collected — the amount is deducted from your
+              SWD account, supporting women-led livelihoods.
             </p>
           </div>
 
