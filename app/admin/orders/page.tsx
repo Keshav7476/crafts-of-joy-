@@ -2,7 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  Copy,
+  Download,
   FileSpreadsheet,
+  Link2,
   Receipt,
   RefreshCw,
   Search,
@@ -39,6 +42,9 @@ function OrdersContent() {
   const [searchQuery, setSearchQuery] = useState("");
   const [sheetsConfigured, setSheetsConfigured] = useState(false);
   const [sheetUrl, setSheetUrl] = useState("");
+  const [excelFeedToken, setExcelFeedToken] = useState("");
+  const [showExcelModal, setShowExcelModal] = useState(false);
+  const [copiedFeed, setCopiedFeed] = useState<"all" | "buyer" | null>(null);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [receiptOrder, setReceiptOrder] = useState<Order | null>(null);
@@ -77,6 +83,7 @@ function OrdersContent() {
       setOrders(data.orders || []);
       setSheetsConfigured(Boolean(data.sheetsConfigured));
       setSheetUrl(data.sheetUrl || "");
+      setExcelFeedToken(data.excelFeedToken || "");
     } catch {
       setError("Could not load orders.");
     } finally {
@@ -146,7 +153,24 @@ function OrdersContent() {
             inventory deduction and sync the live Google Sheet.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href="/api/admin/orders/export"
+            className="btn-primary text-xs py-2"
+            title="Download 2-sheet Excel workbook (Red = Undelivered, Green = Delivered)"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Download Excel (2 Sheets)
+          </a>
+          <button
+            type="button"
+            onClick={() => setShowExcelModal(true)}
+            className="btn-secondary text-xs py-2"
+            title="Get live Excel Data -> From Web links"
+          >
+            <Link2 className="h-3.5 w-3.5" />
+            Link to Excel
+          </button>
           <a
             href={
               sheetUrl ||
@@ -397,6 +421,82 @@ function OrdersContent() {
               <X className="h-4 w-4" />
             </button>
             <ReceiptView order={receiptOrder} showPrintButton />
+          </div>
+        </div>
+      )}
+
+      {/* Link to Microsoft Excel Modal */}
+      {showExcelModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-earth-900/50 p-4 backdrop-blur-sm overflow-y-auto">
+          <div className="w-full max-w-xl rounded-2xl border border-earth-200 bg-white p-6 shadow-xl space-y-4">
+            <div className="flex items-start justify-between">
+              <div>
+                <h3 className="font-display text-xl font-bold text-earth-900">
+                  Link Live Orders to Microsoft Excel
+                </h3>
+                <p className="mt-1 text-xs text-earth-600">
+                  Use these two URLs in Excel (<strong>Data → From Web</strong>)
+                  to keep both sheets synced live.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowExcelModal(false)}
+                className="rounded-lg p-1 text-earth-600 hover:bg-earth-100"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {(["all", "buyer"] as const).map((kind) => {
+              const origin =
+                typeof window !== "undefined" ? window.location.origin : "";
+              const url = `${origin}/api/admin/orders/feed?sheet=${kind}&token=${excelFeedToken}`;
+              return (
+                <div
+                  key={kind}
+                  className="rounded-xl border border-earth-200 bg-cream p-3.5 space-y-2"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-earth-900">
+                      {kind === "all"
+                        ? "Sheet 1: All Details (Buyer + Recipient + Status)"
+                        : "Sheet 2: Buyer Only (Name, ID, Email, Products, ₹, Status)"}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await navigator.clipboard.writeText(url);
+                        setCopiedFeed(kind);
+                        setTimeout(() => setCopiedFeed(null), 2000);
+                      }}
+                      className="inline-flex items-center gap-1 rounded-lg border border-earth-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-earth-800 hover:bg-earth-100"
+                    >
+                      <Copy className="h-3 w-3" />
+                      {copiedFeed === kind ? "Copied!" : "Copy URL"}
+                    </button>
+                  </div>
+                  <p className="break-all font-mono text-[11px] text-earth-700 bg-white rounded-lg border border-earth-200 px-2.5 py-1.5">
+                    {url}
+                  </p>
+                </div>
+              );
+            })}
+
+            <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-3.5 text-xs text-emerald-900 space-y-1">
+              <p className="font-semibold">
+                Green = Delivered · Red = Undelivered (in Excel):
+              </p>
+              <p>
+                Select all rows → <strong>Home → Conditional Formatting → New Rule → Use a formula</strong>:
+              </p>
+              <p className="font-mono text-[11px]">
+                • Delivered (Green): <code>=$O2=&quot;Delivered&quot;</code> (Sheet 1) / <code>=$I2=&quot;Delivered&quot;</code> (Sheet 2)
+              </p>
+              <p className="font-mono text-[11px]">
+                • Undelivered (Red): <code>=$O2=&quot;Undelivered&quot;</code> (Sheet 1) / <code>=$I2=&quot;Undelivered&quot;</code> (Sheet 2)
+              </p>
+            </div>
           </div>
         </div>
       )}

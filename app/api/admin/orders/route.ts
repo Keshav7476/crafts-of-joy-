@@ -6,6 +6,7 @@ import {
   isSheetsConfigured,
   syncOrderToGoogleSheet,
 } from "@/lib/sheets";
+import { createExcelFeedToken } from "./feed/route";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +21,7 @@ export async function GET() {
     orders,
     sheetsConfigured: isSheetsConfigured,
     sheetUrl: GOOGLE_SHEET_URL,
+    excelFeedToken: createExcelFeedToken(),
   });
 }
 
