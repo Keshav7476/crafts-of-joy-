@@ -5,7 +5,6 @@ import {
   verifyOrderOtp,
 } from "@/lib/store";
 import { renderOrderConfirmationEmail, sendGiftEmail } from "@/lib/email";
-import { syncOrderToGoogleSheet } from "@/lib/sheets";
 
 export const dynamic = "force-dynamic";
 
@@ -72,9 +71,6 @@ export async function POST(
     );
     emailStatus = "failed";
   }
-
-  // Sync confirmed order to Google Sheet (non-blocking)
-  await syncOrderToGoogleSheet(order);
 
   const { otp_code: _omit, ...safeOrder } = order;
   void _omit;

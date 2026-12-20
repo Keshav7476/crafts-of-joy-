@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Copy,
-  Download,
   FileSpreadsheet,
   Link2,
   Receipt,
@@ -40,12 +39,9 @@ function OrdersContent() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [activeTab, setActiveTab] = useState<OrdersTab>("ALL");
   const [searchQuery, setSearchQuery] = useState("");
-  const [sheetsConfigured, setSheetsConfigured] = useState(false);
-  const [sheetUrl, setSheetUrl] = useState("");
   const [excelFeedToken, setExcelFeedToken] = useState("");
   const [showExcelModal, setShowExcelModal] = useState(false);
   const [copiedFeed, setCopiedFeed] = useState<"all" | "buyer" | "script" | null>(null);
-  const [syncingAll, setSyncingAll] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [receiptOrder, setReceiptOrder] = useState<Order | null>(null);
@@ -82,8 +78,6 @@ function OrdersContent() {
       if (!res.ok) throw new Error("Failed");
       const data = await res.json();
       setOrders(data.orders || []);
-      setSheetsConfigured(Boolean(data.sheetsConfigured));
-      setSheetUrl(data.sheetUrl || "");
       setExcelFeedToken(data.excelFeedToken || "");
     } catch {
       setError("Could not load orders.");
@@ -113,28 +107,9 @@ function OrdersContent() {
         setError(data.error || "Could not update delivery status.");
         return;
       }
-      if (data.sheetSync && !data.sheetSync.ok) {
-        setError(
-          `Order updated, but Google Sheet sync failed: ${data.sheetSync.error}`
-        );
-      }
       await loadOrders();
     } finally {
       setBusyId(null);
-    }
-  }
-
-  async function handleSyncAllToSheet() {
-    setSyncingAll(true);
-    setError("");
-    try {
-      const res = await fetch("/api/admin/orders", { method: "POST" });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error || "Could not sync orders to Google Sheet.");
-      }
-    } finally {
-      setSyncingAll(false);
     }
   }
 
@@ -170,56 +145,29 @@ function OrdersContent() {
           </h1>
           <p className="text-sm text-earth-600">
             Toggle delivered (green = delivered, red = not delivered) to finalize
-            inventory deduction and sync the live Google Sheet.
+            inventory deduction.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <a
-            href="/api/admin/orders/export"
+            href="https://docs.google.com/spreadsheets/d/1-DnQQMRAau2hFa-jAlB6Q0oLBSk3irLHXpt5YZZ3hxo/edit?usp=sharing"
+            target="_blank"
+            rel="noopener noreferrer"
             className="btn-primary text-xs py-2"
-            title="Download 2-sheet Excel workbook (Red = Undelivered, Green = Delivered)"
+            title="Open live Google Spreadsheet"
           >
-            <Download className="h-3.5 w-3.5" />
-            Download Excel (2 Sheets)
+            <FileSpreadsheet className="h-3.5 w-3.5" />
+            Open Excel Sheet
           </a>
           <button
             type="button"
             onClick={() => setShowExcelModal(true)}
             className="btn-secondary text-xs py-2"
-            title="Get live Excel Data -> From Web links"
+            title="Get live Excel / Google Sheets feed URLs"
           >
             <Link2 className="h-3.5 w-3.5" />
             Link to Excel
           </button>
-          <a
-            href={
-              sheetUrl ||
-              "https://docs.google.com/spreadsheets/d/1-DnQQMRAau2hFa-jAlB6Q0oLBSk3irLHXpt5YZZ3hxo/edit"
-            }
-            target="_blank"
-            rel="noopener noreferrer"
-            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold border transition hover:opacity-90 ${
-              sheetsConfigured
-                ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                : "border-amber-200 bg-amber-50 text-amber-800"
-            }`}
-            title="Open live Google Sheet"
-          >
-            <FileSpreadsheet className="h-3.5 w-3.5" />
-            Google Sheet: {sheetsConfigured ? "Live Sync ON" : "Needs Credentials"}
-          </a>
-          {sheetsConfigured && (
-            <button
-              type="button"
-              onClick={handleSyncAllToSheet}
-              disabled={syncingAll}
-              className="btn-secondary text-xs py-2"
-              title="Push all existing orders to Google Sheet now"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${syncingAll ? "animate-spin" : ""}`} />
-              {syncingAll ? "Syncing..." : "Sync All"}
-            </button>
-          )}
           <button
             type="button"
             onClick={loadOrders}
