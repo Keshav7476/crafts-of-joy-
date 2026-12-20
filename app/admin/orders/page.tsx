@@ -44,7 +44,8 @@ function OrdersContent() {
   const [sheetUrl, setSheetUrl] = useState("");
   const [excelFeedToken, setExcelFeedToken] = useState("");
   const [showExcelModal, setShowExcelModal] = useState(false);
-  const [copiedFeed, setCopiedFeed] = useState<"all" | "buyer" | null>(null);
+  const [copiedFeed, setCopiedFeed] = useState<"all" | "buyer" | "script" | null>(null);
+  const [syncingAll, setSyncingAll] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [receiptOrder, setReceiptOrder] = useState<Order | null>(null);
@@ -112,9 +113,28 @@ function OrdersContent() {
         setError(data.error || "Could not update delivery status.");
         return;
       }
+      if (data.sheetSync && !data.sheetSync.ok) {
+        setError(
+          `Order updated, but Google Sheet sync failed: ${data.sheetSync.error}`
+        );
+      }
       await loadOrders();
     } finally {
       setBusyId(null);
+    }
+  }
+
+  async function handleSyncAllToSheet() {
+    setSyncingAll(true);
+    setError("");
+    try {
+      const res = await fetch("/api/admin/orders", { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Could not sync orders to Google Sheet.");
+      }
+    } finally {
+      setSyncingAll(false);
     }
   }
 
@@ -188,6 +208,18 @@ function OrdersContent() {
             <FileSpreadsheet className="h-3.5 w-3.5" />
             Google Sheet: {sheetsConfigured ? "Live Sync ON" : "Needs Credentials"}
           </a>
+          {sheetsConfigured && (
+            <button
+              type="button"
+              onClick={handleSyncAllToSheet}
+              disabled={syncingAll}
+              className="btn-secondary text-xs py-2"
+              title="Push all existing orders to Google Sheet now"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${syncingAll ? "animate-spin" : ""}`} />
+              {syncingAll ? "Syncing..." : "Sync All"}
+            </button>
+          )}
           <button
             type="button"
             onClick={loadOrders}
@@ -485,16 +517,44 @@ function OrdersContent() {
 
             <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-3.5 text-xs text-emerald-900 space-y-1">
               <p className="font-semibold">
-                Green = Delivered · Red = Undelivered (in Excel):
+                Green = Delivered · Red = Undelivered (in Excel / Google Sheets):
               </p>
               <p>
-                Select all rows → <strong>Home → Conditional Formatting → New Rule → Use a formula</strong>:
+                Select all rows → <strong>Conditional Formatting → Custom formula</strong>:
               </p>
               <p className="font-mono text-[11px]">
                 • Delivered (Green): <code>=$O2=&quot;Delivered&quot;</code> (Sheet 1) / <code>=$I2=&quot;Delivered&quot;</code> (Sheet 2)
               </p>
               <p className="font-mono text-[11px]">
                 • Undelivered (Red): <code>=$O2=&quot;Undelivered&quot;</code> (Sheet 1) / <code>=$I2=&quot;Undelivered&quot;</code> (Sheet 2)
+              </p>
+            </div>
+
+            <div className="rounded-xl bg-amber-50 border border-amber-200 p-3.5 text-xs text-amber-900 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <p className="font-semibold">
+                  Google Sheets Note: <code>=IMPORTDATA</code> caches for ~1 hour!
+                </p>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const origin =
+                      typeof window !== "undefined" ? window.location.origin : "";
+                    const script = `function syncCraftsOfJoy() {\n  var ss = SpreadsheetApp.getActiveSpreadsheet();\n  var feeds = [\n    { name: "All Details", url: "${origin}/api/admin/orders/feed?sheet=all&token=${excelFeedToken}" },\n    { name: "Buyer Only", url: "${origin}/api/admin/orders/feed?sheet=buyer&token=${excelFeedToken}" }\n  ];\n  feeds.forEach(function(f) {\n    var sheet = ss.getSheetByName(f.name) || ss.insertSheet(f.name);\n    var csv = UrlFetchApp.fetch(f.url, { muteHttpExceptions: true }).getContentText();\n    var rows = Utilities.parseCsv(csv);\n    sheet.clearContents();\n    if (rows.length > 0) {\n      sheet.getRange(1, 1, rows.length, rows[0].length).setValues(rows);\n    }\n  });\n}`;
+                    await navigator.clipboard.writeText(script);
+                    setCopiedFeed("script");
+                    setTimeout(() => setCopiedFeed(null), 2000);
+                  }}
+                  className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-amber-900 hover:bg-amber-100"
+                >
+                  <Copy className="h-3 w-3" />
+                  {copiedFeed === "script" ? "Copied Script!" : "Copy Apps Script (1-Min Sync)"}
+                </button>
+              </div>
+              <p className="text-[11px]">
+                For 1-minute auto-refresh in Google Sheets without Service Account keys: open{" "}
+                <strong>Extensions → Apps Script</strong>, paste the copied script, save, and add a{" "}
+                <strong>1-minute time trigger</strong> for <code>syncCraftsOfJoy</code>.
               </p>
             </div>
           </div>

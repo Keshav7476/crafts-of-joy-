@@ -208,3 +208,23 @@ export async function syncOrderToGoogleSheet(
     };
   }
 }
+
+export async function syncAllOrdersToGoogleSheet(
+  orders: Order[]
+): Promise<{ ok: boolean; synced: number; error?: string; simulated?: boolean }> {
+  if (!isSheetsConfigured) {
+    return { ok: true, synced: 0, simulated: true };
+  }
+
+  let synced = 0;
+  // Sync oldest to newest so rows appear in chronological order
+  const chronological = [...orders].reverse();
+  for (const order of chronological) {
+    const res = await syncOrderToGoogleSheet(order);
+    if (!res.ok) {
+      return { ok: false, synced, error: res.error };
+    }
+    synced += 1;
+  }
+  return { ok: true, synced };
+}
