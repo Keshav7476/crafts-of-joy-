@@ -13,7 +13,7 @@ import {
   Users,
 } from "lucide-react";
 import { AdminShell } from "@/components/AdminShell";
-import { MESSES, formatDateTime } from "@/lib/constants";
+import { MESSES, formatDateTime, getMessFromHostel } from "@/lib/constants";
 import { EmailLog, MessName, Order } from "@/lib/types";
 
 function EmailContent() {
@@ -53,7 +53,12 @@ function EmailContent() {
 
   const filteredOrders = useMemo(() => {
     if (messFilter === "ALL") return pendingOrders;
-    return pendingOrders.filter((o) => o.mess === messFilter);
+    return pendingOrders.filter(
+      (o) =>
+        (o.is_self_gift
+          ? o.mess
+          : getMessFromHostel(o.recipient_hostel, o.mess)) === messFilter
+    );
   }, [pendingOrders, messFilter]);
 
   const uniqueBccEmails = useMemo(
@@ -261,7 +266,12 @@ function EmailContent() {
               const count =
                 m === "ALL"
                   ? pendingOrders.length
-                  : pendingOrders.filter((o) => o.mess === m).length;
+                  : pendingOrders.filter(
+                      (o) =>
+                        (o.is_self_gift
+                          ? o.mess
+                          : getMessFromHostel(o.recipient_hostel, o.mess)) === m
+                    ).length;
               const active = messFilter === m;
               return (
                 <button

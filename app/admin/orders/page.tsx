@@ -1,26 +1,73 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   FileSpreadsheet,
   Receipt,
   RefreshCw,
+  Search,
   X,
   XCircle,
 } from "lucide-react";
 import { AdminShell } from "@/components/AdminShell";
 import { ReceiptView } from "@/components/ReceiptView";
-import { formatDateTime, formatINR } from "@/lib/constants";
-import { Order } from "@/lib/types";
+import { formatDateTime, formatINR, getMessFromHostel } from "@/lib/constants";
+import { MessName, Order } from "@/lib/types";
+
+type OrdersTab = "ALL" | MessName;
+
+const ORDER_TABS: { key: OrdersTab; label: string }[] = [
+  { key: "ALL", label: "All Orders" },
+  { key: "A Mess", label: "A Mess Orders" },
+  { key: "C Mess", label: "C Mess Orders" },
+  { key: "D Mess", label: "D Mess Orders" },
+];
+
+function getAssignedMess(order: Order): MessName {
+  if (order.is_self_gift) return order.mess;
+  return getMessFromHostel(order.recipient_hostel, order.mess);
+}
+
+function getMessBadgeClass(mess: MessName): string {
+  if (mess === "A Mess") return "bg-amber-100 text-amber-900 border-amber-200";
+  if (mess === "C Mess") return "bg-sky-100 text-sky-900 border-sky-200";
+  return "bg-emerald-100 text-emerald-900 border-emerald-200";
+}
 
 function OrdersContent() {
   const [orders, setOrders] = useState<Order[]>([]);
+  const [activeTab, setActiveTab] = useState<OrdersTab>("ALL");
+  const [searchQuery, setSearchQuery] = useState("");
   const [sheetsConfigured, setSheetsConfigured] = useState(false);
   const [sheetUrl, setSheetUrl] = useState("");
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [receiptOrder, setReceiptOrder] = useState<Order | null>(null);
   const [error, setError] = useState("");
+
+  const tabCounts = useMemo(() => {
+    const counts: Record<OrdersTab, number> = {
+      ALL: orders.length,
+      "A Mess": 0,
+      "C Mess": 0,
+      "D Mess": 0,
+    };
+    for (const o of orders) {
+      counts[getAssignedMess(o)] += 1;
+    }
+    return counts;
+  }, [orders]);
+
+  const filteredOrders = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return orders.filter((o) => {
+      if (activeTab !== "ALL" && getAssignedMess(o) !== activeTab) {
+        return false;
+      }
+      if (!q) return true;
+      return (o.recipient_name || "").toLowerCase().includes(q);
+    });
+  }, [orders, activeTab, searchQuery]);
 
   const loadOrders = useCallback(async () => {
     setLoading(true);
@@ -135,6 +182,58 @@ function OrdersContent() {
         </div>
       )}
 
+      {/* Search Bar & Mess-Based Tabs */}
+      <div className="no-print flex flex-col gap-3 rounded-2xl border border-earth-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {ORDER_TABS.map((tab) => {
+            const active = activeTab === tab.key;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => setActiveTab(tab.key)}
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold border transition ${
+                  active
+                    ? "bg-terracotta-600 border-terracotta-600 text-white shadow-sm"
+                    : "bg-cream border-earth-200 text-earth-700 hover:bg-earth-100"
+                }`}
+              >
+                {tab.label}
+                <span
+                  className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                    active ? "bg-white/20 text-white" : "bg-white text-earth-700"
+                  }`}
+                >
+                  {tabCounts[tab.key]}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="relative w-full sm:w-72">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-earth-600" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search by recipient name..."
+            className="input-field pl-9 pr-8 py-2 text-xs"
+            aria-label="Search orders by recipient name"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery("")}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-earth-600 hover:bg-earth-100"
+              aria-label="Clear search"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
+      </div>
+
       <div className="no-print overflow-x-auto rounded-2xl border border-earth-200 bg-white shadow-sm">
         <table className="w-full text-left text-sm">
           <thead className="border-b border-earth-200 bg-earth-100/70 text-xs font-semibold uppercase tracking-wider text-earth-700">
@@ -145,23 +244,28 @@ function OrdersContent() {
               <th className="px-4 py-3.5">Hostel</th>
               <th className="px-4 py-3.5">Items</th>
               <th className="px-4 py-3.5">Date & Time</th>
-              <th className="px-4 py-3.5">Mess/Stall</th>
+              <th className="px-4 py-3.5">Assigned Mess</th>
               <th className="px-4 py-3.5 text-center">Delivered</th>
               <th className="px-4 py-3.5 text-right">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-earth-100">
-            {orders.length === 0 ? (
+            {filteredOrders.length === 0 ? (
               <tr>
                 <td colSpan={9} className="px-4 py-10 text-center text-earth-600">
-                  No orders yet. Once buyers place orders, they will appear here.
+                  {orders.length === 0
+                    ? "No orders yet. Once buyers place orders, they will appear here."
+                    : `No matching orders found${
+                        activeTab !== "ALL" ? ` in ${activeTab} Orders` : ""
+                      }${searchQuery ? ` for "${searchQuery}"` : ""}.`}
                 </td>
               </tr>
             ) : (
-              orders.map((order) => {
+              filteredOrders.map((order) => {
                 const isDelivered = order.status === "Delivered";
                 const isCancelled = order.status === "Cancelled";
                 const isPendingOtp = order.status === "Pending OTP";
+                const assignedMess = getAssignedMess(order);
 
                 return (
                   <tr
@@ -217,8 +321,14 @@ function OrdersContent() {
                     <td className="px-4 py-3 text-xs text-earth-600 whitespace-nowrap">
                       {formatDateTime(order.created_at)}
                     </td>
-                    <td className="px-4 py-3 text-xs font-semibold text-earth-800 whitespace-nowrap">
-                      {order.mess}
+                    <td className="px-4 py-3 whitespace-nowrap">
+                      <span
+                        className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-semibold ${getMessBadgeClass(
+                          assignedMess
+                        )}`}
+                      >
+                        {assignedMess}
+                      </span>
                     </td>
                     <td className="px-4 py-3 text-center">
                       {isPendingOtp ? (

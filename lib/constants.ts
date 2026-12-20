@@ -13,6 +13,23 @@ export const HOSTELS: string[] = [
   ...Array.from({ length: 6 }, (_, i) => `DH${i + 1}`),
 ];
 
+/**
+ * Automatically maps a recipient's hostel to the nearest mess delivery stall:
+ * - AH* -> A Mess
+ * - CH* -> C Mess
+ * - DH* -> D Mess
+ */
+export function getMessFromHostel(
+  hostel: string,
+  fallback: MessName = "D Mess"
+): MessName {
+  const normalized = (hostel || "").trim().toUpperCase();
+  if (normalized.startsWith("AH")) return "A Mess";
+  if (normalized.startsWith("CH")) return "C Mess";
+  if (normalized.startsWith("DH")) return "D Mess";
+  return fallback;
+}
+
 export const OTP_EXPIRY_MINUTES = 10;
 
 export const DEFAULT_LOW_STOCK_THRESHOLD = 5;

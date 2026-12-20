@@ -16,7 +16,7 @@ import {
   sendBatchBccEmail,
   sendGiftEmail,
 } from "@/lib/email";
-import { MESSES } from "@/lib/constants";
+import { MESSES, getMessFromHostel } from "@/lib/constants";
 import { MessName } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -79,7 +79,12 @@ export async function POST(req: NextRequest) {
       messFilter === "ALL"
         ? pending
         : MESSES.includes(messFilter)
-        ? pending.filter((o) => o.mess === messFilter)
+        ? pending.filter(
+            (o) =>
+              (o.is_self_gift
+                ? o.mess
+                : getMessFromHostel(o.recipient_hostel, o.mess)) === messFilter
+          )
         : [];
 
     if (selectedOrders.length === 0) {
@@ -142,7 +147,12 @@ export async function POST(req: NextRequest) {
       messFilter === "ALL"
         ? pending
         : MESSES.includes(messFilter)
-        ? pending.filter((o) => o.mess === messFilter)
+        ? pending.filter(
+            (o) =>
+              (o.is_self_gift
+                ? o.mess
+                : getMessFromHostel(o.recipient_hostel, o.mess)) === messFilter
+          )
         : [];
 
     if (selectedOrders.length === 0) {

@@ -6,7 +6,7 @@ import {
   isValidPhone,
   validateBuyerIdMatchesEmail,
 } from "@/lib/id-validator";
-import { HOSTELS, MESSES } from "@/lib/constants";
+import { HOSTELS, MESSES, getMessFromHostel } from "@/lib/constants";
 import { MessName } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -63,6 +63,7 @@ export async function POST(req: NextRequest) {
     let finalRecipientEmail = buyerIdCheck.email;
     let finalRecipientHostel = mess;
     let finalRecipientPhone = buyer_phone.trim();
+    let assignedMess: MessName = mess as MessName;
 
     if (!is_self_gift) {
       if (!recipient_name || !recipient_id || !recipient_hostel || !recipient_phone) {
@@ -99,6 +100,8 @@ export async function POST(req: NextRequest) {
       finalRecipientEmail = recIdCheck.email;
       finalRecipientHostel = recipient_hostel;
       finalRecipientPhone = recipient_phone.trim();
+      // Auto-assign delivery stall based on recipient's hostel (AH -> A Mess, CH -> C Mess, DH -> D Mess)
+      assignedMess = getMessFromHostel(recipient_hostel, mess as MessName);
     }
 
     const result = await createOrder({
@@ -106,7 +109,7 @@ export async function POST(req: NextRequest) {
       buyer_email: buyer_email.trim().toLowerCase(),
       buyer_id: buyerIdCheck.normalizedId,
       buyer_phone: buyer_phone.trim(),
-      mess: mess as MessName,
+      mess: assignedMess,
       is_self_gift: Boolean(is_self_gift),
       recipient_name: finalRecipientName,
       recipient_id: finalRecipientId,

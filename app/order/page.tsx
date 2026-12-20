@@ -23,6 +23,7 @@ import {
   HOSTELS,
   MESSES,
   formatINR,
+  getMessFromHostel,
 } from "@/lib/constants";
 import {
   deriveEmailFromId,
@@ -734,6 +735,10 @@ export default function OrderPage() {
                       </option>
                     ))}
                   </select>
+                  <p className="mt-1 text-xs font-medium text-terracotta-700">
+                    Assigned pickup stall:{" "}
+                    <strong>{getMessFromHostel(recipientHostel, mess)}</strong>
+                  </p>
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-earth-700">
@@ -818,6 +823,9 @@ export default function OrderPage() {
                     </p>
                     <p className="text-xs text-earth-600">
                       Hostel: {recipientHostel} · {recipientPhone}
+                    </p>
+                    <p className="mt-2 inline-flex rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
+                      Pickup Stall: {getMessFromHostel(recipientHostel, mess)}
                     </p>
                   </>
                 )}

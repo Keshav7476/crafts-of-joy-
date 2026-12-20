@@ -1,5 +1,5 @@
 import nodemailer, { Transporter } from "nodemailer";
-import { formatINR } from "./constants";
+import { formatINR, getMessFromHostel } from "./constants";
 import { EmailTemplate, Order } from "./types";
 
 const gmailUser = (process.env.GMAIL_USER || "").trim();
@@ -44,13 +44,17 @@ export function renderEmailTemplate(
   template: EmailTemplate,
   order: Order
 ): { subject: string; body: string } {
+  const assignedMess = order.is_self_gift
+    ? order.mess
+    : getMessFromHostel(order.recipient_hostel, order.mess);
+
   const itemsSummary = order.items
     .map((item) => `${item.name} × ${item.quantity}`)
     .join(", ");
 
   const replacePlaceholders = (text: string) =>
     text
-      .replaceAll("[Stall name]", order.mess)
+      .replaceAll("[Stall name]", assignedMess)
       .replaceAll("[Order code]", order.order_code)
       .replaceAll("[Items]", itemsSummary)
       .replaceAll("[Recipient name]", order.recipient_name)
@@ -96,9 +100,13 @@ export function renderOrderConfirmationEmail(order: Order): {
     )
     .join("\n");
 
+  const assignedMess = order.is_self_gift
+    ? order.mess
+    : getMessFromHostel(order.recipient_hostel, order.mess);
+
   const deliveryDetails = order.is_self_gift
-    ? `Self-Gift — Collect on the spot at ${order.mess}`
-    : `Anonymous Gift — Recipient will collect tomorrow from ${order.mess} (Hostel: ${order.recipient_hostel})`;
+    ? `Self-Gift — Collect on the spot at ${assignedMess}`
+    : `Pickup Stall: ${assignedMess} (Assigned from Hostel ${order.recipient_hostel})\nAnonymous Gift — Please collect tomorrow from the ${assignedMess} stall.`;
 
   const subject = `Order Confirmed: ${order.order_code} — Crafts of Joy`;
   const body = [
