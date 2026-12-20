@@ -1,12 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { isAdminAuthenticated } from "@/lib/auth";
+import { createExcelFeedToken, isAdminAuthenticated } from "@/lib/auth";
 import { cancelOrder, getAllOrders, markOrderDelivered } from "@/lib/store";
 import {
   GOOGLE_SHEET_URL,
   isSheetsConfigured,
   syncOrderToGoogleSheet,
 } from "@/lib/sheets";
-import { createExcelFeedToken } from "./feed/route";
 
 export const dynamic = "force-dynamic";
 

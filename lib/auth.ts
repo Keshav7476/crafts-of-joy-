@@ -74,3 +74,15 @@ export async function isAdminAuthenticated(): Promise<{
     username: result.username || "admin",
   };
 }
+
+export function createExcelFeedToken(): string {
+  const feedSecret =
+    process.env.ADMIN_SESSION_SECRET ||
+    process.env.CRON_SECRET ||
+    "coj-demo-session-secret-change-in-production";
+  return crypto
+    .createHmac("sha256", feedSecret)
+    .update("coj-excel-live-feed-v1")
+    .digest("hex")
+    .slice(0, 32);
+}

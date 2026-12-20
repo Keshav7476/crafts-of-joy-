@@ -1,26 +1,10 @@
 import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { isAdminAuthenticated } from "@/lib/auth";
+import { createExcelFeedToken, isAdminAuthenticated } from "@/lib/auth";
 import { getAllOrders } from "@/lib/store";
 import { formatDateTime } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
-
-function getFeedSecret(): string {
-  return (
-    process.env.ADMIN_SESSION_SECRET ||
-    process.env.CRON_SECRET ||
-    "coj-demo-session-secret-change-in-production"
-  );
-}
-
-export function createExcelFeedToken(): string {
-  return crypto
-    .createHmac("sha256", getFeedSecret())
-    .update("coj-excel-live-feed-v1")
-    .digest("hex")
-    .slice(0, 32);
-}
 
 function csvCell(val: string | number): string {
   const str = String(val ?? "");
