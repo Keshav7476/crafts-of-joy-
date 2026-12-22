@@ -16,6 +16,7 @@ import {
   OrderStatus,
   Product,
   ProductWithStock,
+  StockLocation,
 } from "./types";
 import { getSupabaseAdminClient, isSupabaseConfigured } from "./supabase";
 
@@ -431,40 +432,44 @@ export async function addReserveStock(params: {
   return { ok: true, newReserve: newVal };
 }
 
-export async function transferReserveToMesses(params: {
+const ALL_LOCATIONS: StockLocation[] = ["Reserve", ...MESSES];
+
+export async function transferStockBetweenLocations(params: {
   productId: string;
-  allocations: Record<MessName, number>;
+  source: StockLocation;
+  allocations: Partial<Record<StockLocation, number>>;
   changedBy: string;
   reason?: string;
 }): Promise<{ ok: boolean; error?: string }> {
-  const toA = Number(params.allocations["A Mess"] ?? 0);
-  const toC = Number(params.allocations["C Mess"] ?? 0);
-  const toD = Number(params.allocations["D Mess"] ?? 0);
-
-  if (
-    !Number.isInteger(toA) ||
-    !Number.isInteger(toC) ||
-    !Number.isInteger(toD) ||
-    toA < 0 ||
-    toC < 0 ||
-    toD < 0
-  ) {
-    return { ok: false, error: "Transfer quantities must be non-negative whole numbers." };
+  if (!ALL_LOCATIONS.includes(params.source)) {
+    return { ok: false, error: "Invalid source location." };
   }
 
-  const totalToTransfer = toA + toC + toD;
+  const targets: { location: StockLocation; qty: number }[] = [];
+  for (const loc of ALL_LOCATIONS) {
+    if (loc === params.source) continue;
+    const qty = Number(params.allocations[loc] ?? 0);
+    if (!Number.isInteger(qty) || qty < 0) {
+      return {
+        ok: false,
+        error: "Transfer quantities must be non-negative whole numbers.",
+      };
+    }
+    if (qty > 0) {
+      targets.push({ location: loc, qty });
+    }
+  }
+
+  const totalToTransfer = targets.reduce((s, t) => s + t.qty, 0);
   if (totalToTransfer <= 0) {
-    return { ok: false, error: "Enter at least 1 unit to transfer to a mess." };
+    return { ok: false, error: "Enter at least 1 unit to transfer." };
   }
 
-  const messList: { mess: MessName; qty: number }[] = [
-    { mess: "A Mess" as MessName, qty: toA },
-    { mess: "C Mess" as MessName, qty: toC },
-    { mess: "D Mess" as MessName, qty: toD },
-  ].filter((m) => m.qty > 0);
-
-  const summaryParts = messList.map((m) => `${m.mess}: +${m.qty}`).join(", ");
+  const summaryParts = targets
+    .map((t) => `${t.location}: +${t.qty}`)
+    .join(", ");
   const reasonNote = params.reason ? ` (${params.reason})` : "";
+  const now = new Date().toISOString();
 
   if (isSupabaseConfigured) {
     const sb = getSupabaseAdminClient()!;
@@ -478,127 +483,234 @@ export async function transferReserveToMesses(params: {
       return { ok: false, error: "Product not found." };
     }
 
+    const productName = prodRes.data.name;
     const reserveMap =
       resvRes.data?.value && typeof resvRes.data.value === "object"
         ? { ...(resvRes.data.value as Record<string, number>) }
         : {};
-    const oldReserve = Math.max(0, Number(reserveMap[params.productId] ?? 0));
+    const invRows = (invRes.data || []) as InventoryItem[];
 
-    if (totalToTransfer > oldReserve) {
+    let oldSourceTotal = 0;
+    let sourceAvailable = 0;
+
+    if (params.source === "Reserve") {
+      oldSourceTotal = Math.max(0, Number(reserveMap[params.productId] ?? 0));
+      sourceAvailable = oldSourceTotal;
+    } else {
+      const srcInv = invRows.find((r) => r.mess === params.source);
+      oldSourceTotal = srcInv?.total ?? 0;
+      sourceAvailable = Math.max(0, oldSourceTotal - (srcInv?.reserved ?? 0));
+    }
+
+    if (totalToTransfer > sourceAvailable) {
       return {
         ok: false,
-        error: `Cannot transfer ${totalToTransfer} units — only ${oldReserve} available in Reserve.`,
+        error: `Cannot transfer ${totalToTransfer} units — only ${sourceAvailable} available in ${params.source}.`,
       };
     }
 
-    const newReserve = oldReserve - totalToTransfer;
-    reserveMap[params.productId] = newReserve;
-    const now = new Date().toISOString();
+    const newSourceTotal = oldSourceTotal - totalToTransfer;
+    let reserveDirty = false;
 
-    await sb.from("settings").upsert({
-      key: "reserve_stock",
-      value: reserveMap,
-      updated_at: now,
-    });
-
-    const invRows = (invRes.data || []) as InventoryItem[];
-    for (const item of messList) {
-      const existing = invRows.find((r) => r.mess === item.mess);
-      const oldTotal = existing?.total ?? 0;
-      const newTotal = oldTotal + item.qty;
-      if (existing) {
-        await sb
-          .from("inventory")
-          .update({ total: newTotal, updated_at: now })
-          .eq("product_id", params.productId)
-          .eq("mess", item.mess);
-      } else {
-        await sb.from("inventory").insert({
-          product_id: params.productId,
-          mess: item.mess,
-          total: newTotal,
-          reserved: 0,
-          updated_at: now,
-        });
-      }
+    // Deduct from source
+    if (params.source === "Reserve") {
+      reserveMap[params.productId] = newSourceTotal;
+      reserveDirty = true;
+      await appendReserveHistory({
+        id: crypto.randomUUID(),
+        product_id: params.productId,
+        product_name: productName,
+        mess: "Reserve",
+        changed_by: params.changedBy,
+        old_value: oldSourceTotal,
+        new_value: newSourceTotal,
+        reason: `Transferred to ${summaryParts}${reasonNote}`,
+        created_at: now,
+      });
+    } else {
+      await sb
+        .from("inventory")
+        .update({ total: newSourceTotal, updated_at: now })
+        .eq("product_id", params.productId)
+        .eq("mess", params.source);
 
       await sb.from("inventory_history").insert({
         product_id: params.productId,
-        product_name: prodRes.data.name,
-        mess: item.mess,
+        product_name: productName,
+        mess: params.source,
         changed_by: params.changedBy,
-        old_value: oldTotal,
-        new_value: newTotal,
-        reason: `Transferred +${item.qty} from Reserve (${oldReserve} → ${newReserve})${reasonNote}`,
+        old_value: oldSourceTotal,
+        new_value: newSourceTotal,
+        reason: `Transferred to ${summaryParts}${reasonNote}`,
       });
     }
 
-    await appendReserveHistory({
-      id: crypto.randomUUID(),
-      product_id: params.productId,
-      product_name: prodRes.data.name,
-      mess: "Reserve",
-      changed_by: params.changedBy,
-      old_value: oldReserve,
-      new_value: newReserve,
-      reason: `Transferred to ${summaryParts}${reasonNote}`,
-      created_at: now,
-    });
+    // Add to targets
+    for (const target of targets) {
+      if (target.location === "Reserve") {
+        const oldTarget = Math.max(0, Number(reserveMap[params.productId] ?? 0));
+        const newTarget = oldTarget + target.qty;
+        reserveMap[params.productId] = newTarget;
+        reserveDirty = true;
+
+        await appendReserveHistory({
+          id: crypto.randomUUID(),
+          product_id: params.productId,
+          product_name: productName,
+          mess: "Reserve",
+          changed_by: params.changedBy,
+          old_value: oldTarget,
+          new_value: newTarget,
+          reason: `Transferred +${target.qty} from ${params.source} (${oldSourceTotal} → ${newSourceTotal})${reasonNote}`,
+          created_at: now,
+        });
+      } else {
+        const existing = invRows.find((r) => r.mess === target.location);
+        const oldTarget = existing?.total ?? 0;
+        const newTarget = oldTarget + target.qty;
+        if (existing) {
+          await sb
+            .from("inventory")
+            .update({ total: newTarget, updated_at: now })
+            .eq("product_id", params.productId)
+            .eq("mess", target.location);
+        } else {
+          await sb.from("inventory").insert({
+            product_id: params.productId,
+            mess: target.location,
+            total: newTarget,
+            reserved: 0,
+            updated_at: now,
+          });
+        }
+
+        await sb.from("inventory_history").insert({
+          product_id: params.productId,
+          product_name: productName,
+          mess: target.location,
+          changed_by: params.changedBy,
+          old_value: oldTarget,
+          new_value: newTarget,
+          reason: `Transferred +${target.qty} from ${params.source} (${oldSourceTotal} → ${newSourceTotal})${reasonNote}`,
+        });
+      }
+    }
+
+    if (reserveDirty) {
+      await sb.from("settings").upsert({
+        key: "reserve_stock",
+        value: reserveMap,
+        updated_at: now,
+      });
+    }
 
     return { ok: true };
   }
 
+  // Demo mode
   const store = getMemoryStore();
   const product = store.products.find((p) => p.id === params.productId);
   if (!product) return { ok: false, error: "Product not found." };
 
-  const oldReserve = Math.max(0, Number(store.reserveStock[params.productId] ?? 0));
-  if (totalToTransfer > oldReserve) {
+  let oldSourceTotal = 0;
+  let sourceAvailable = 0;
+  if (params.source === "Reserve") {
+    oldSourceTotal = Math.max(0, Number(store.reserveStock[params.productId] ?? 0));
+    sourceAvailable = oldSourceTotal;
+  } else {
+    const srcInv = store.inventory.find(
+      (i) => i.product_id === params.productId && i.mess === params.source
+    );
+    oldSourceTotal = srcInv?.total ?? 0;
+    sourceAvailable = Math.max(0, oldSourceTotal - (srcInv?.reserved ?? 0));
+  }
+
+  if (totalToTransfer > sourceAvailable) {
     return {
       ok: false,
-      error: `Cannot transfer ${totalToTransfer} units — only ${oldReserve} available in Reserve.`,
+      error: `Cannot transfer ${totalToTransfer} units — only ${sourceAvailable} available in ${params.source}.`,
     };
   }
 
-  const newReserve = oldReserve - totalToTransfer;
-  store.reserveStock[params.productId] = newReserve;
-  const now = new Date().toISOString();
-
-  for (const item of messList) {
-    const inv = store.inventory.find(
-      (i) => i.product_id === params.productId && i.mess === item.mess
+  const newSourceTotal = oldSourceTotal - totalToTransfer;
+  if (params.source === "Reserve") {
+    store.reserveStock[params.productId] = newSourceTotal;
+  } else {
+    const srcInv = store.inventory.find(
+      (i) => i.product_id === params.productId && i.mess === params.source
     );
-    if (!inv) continue;
-    const oldTotal = inv.total;
-    inv.total = oldTotal + item.qty;
-    inv.updated_at = now;
+    if (srcInv) {
+      srcInv.total = newSourceTotal;
+      srcInv.updated_at = now;
+    }
+  }
 
-    store.inventoryHistory.unshift({
-      id: crypto.randomUUID(),
-      product_id: params.productId,
-      product_name: product.name,
-      mess: item.mess,
-      changed_by: params.changedBy,
-      old_value: oldTotal,
-      new_value: inv.total,
-      reason: `Transferred +${item.qty} from Reserve (${oldReserve} → ${newReserve})${reasonNote}`,
-      created_at: now,
-    });
+  for (const target of targets) {
+    if (target.location === "Reserve") {
+      const oldTarget = Math.max(0, Number(store.reserveStock[params.productId] ?? 0));
+      const newTarget = oldTarget + target.qty;
+      store.reserveStock[params.productId] = newTarget;
+      store.inventoryHistory.unshift({
+        id: crypto.randomUUID(),
+        product_id: params.productId,
+        product_name: product.name,
+        mess: "Reserve",
+        changed_by: params.changedBy,
+        old_value: oldTarget,
+        new_value: newTarget,
+        reason: `Transferred +${target.qty} from ${params.source} (${oldSourceTotal} → ${newSourceTotal})${reasonNote}`,
+        created_at: now,
+      });
+    } else {
+      const inv = store.inventory.find(
+        (i) => i.product_id === params.productId && i.mess === target.location
+      );
+      if (!inv) continue;
+      const oldTarget = inv.total;
+      inv.total = oldTarget + target.qty;
+      inv.updated_at = now;
+      store.inventoryHistory.unshift({
+        id: crypto.randomUUID(),
+        product_id: params.productId,
+        product_name: product.name,
+        mess: target.location,
+        changed_by: params.changedBy,
+        old_value: oldTarget,
+        new_value: inv.total,
+        reason: `Transferred +${target.qty} from ${params.source} (${oldSourceTotal} → ${newSourceTotal})${reasonNote}`,
+        created_at: now,
+      });
+    }
   }
 
   store.inventoryHistory.unshift({
     id: crypto.randomUUID(),
     product_id: params.productId,
     product_name: product.name,
-    mess: "Reserve",
+    mess: params.source,
     changed_by: params.changedBy,
-    old_value: oldReserve,
-    new_value: newReserve,
+    old_value: oldSourceTotal,
+    new_value: newSourceTotal,
     reason: `Transferred to ${summaryParts}${reasonNote}`,
     created_at: now,
   });
 
   return { ok: true };
+}
+
+export async function transferReserveToMesses(params: {
+  productId: string;
+  allocations: Record<MessName, number>;
+  changedBy: string;
+  reason?: string;
+}): Promise<{ ok: boolean; error?: string }> {
+  return transferStockBetweenLocations({
+    productId: params.productId,
+    source: "Reserve",
+    allocations: params.allocations,
+    changedBy: params.changedBy,
+    reason: params.reason,
+  });
 }
 
 /**

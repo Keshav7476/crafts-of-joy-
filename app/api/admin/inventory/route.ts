@@ -5,8 +5,9 @@ import {
   getCatalog,
   getInventoryHistory,
   seedSampleInventory,
-  transferReserveToMesses,
+  transferStockBetweenLocations,
 } from "@/lib/store";
+import { StockLocation } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -65,14 +66,24 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ ok: true, newReserve: result.newReserve });
     }
 
-    if (action === "transfer_reserve") {
-      const result = await transferReserveToMesses({
+    if (action === "transfer" || action === "transfer_reserve") {
+      const source: StockLocation =
+        action === "transfer_reserve"
+          ? "Reserve"
+          : (body.source as StockLocation);
+      const allocations =
+        action === "transfer_reserve"
+          ? {
+              "A Mess": Number(body.toA || 0),
+              "C Mess": Number(body.toC || 0),
+              "D Mess": Number(body.toD || 0),
+            }
+          : (body.allocations as Partial<Record<StockLocation, number>>) || {};
+
+      const result = await transferStockBetweenLocations({
         productId,
-        allocations: {
-          "A Mess": Number(body.toA || 0),
-          "C Mess": Number(body.toC || 0),
-          "D Mess": Number(body.toD || 0),
-        },
+        source,
+        allocations,
         changedBy: session.username,
         reason: String(reason || "").trim(),
       });

@@ -1,5 +1,7 @@
 export type MessName = "A Mess" | "C Mess" | "D Mess";
 
+export type StockLocation = MessName | "Reserve";
+
 export type OrderStatus = "Pending OTP" | "Placed" | "Delivered" | "Cancelled";
 
 export interface Product {

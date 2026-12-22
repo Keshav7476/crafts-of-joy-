@@ -15,7 +15,10 @@ import {
   InventoryHistoryEntry,
   MessName,
   ProductWithStock,
+  StockLocation,
 } from "@/lib/types";
+
+const ALL_LOCATIONS: StockLocation[] = ["Reserve", ...MESSES];
 
 function InventoryContent() {
   const [products, setProducts] = useState<ProductWithStock[]>([]);
@@ -24,13 +27,13 @@ function InventoryContent() {
   const [seeding, setSeeding] = useState(false);
   const [error, setError] = useState("");
 
-  // Transfer from Reserve -> A / C / D Mess modal
-  const [transferProduct, setTransferProduct] = useState<ProductWithStock | null>(
-    null
-  );
-  const [toA, setToA] = useState("0");
-  const [toC, setToC] = useState("0");
-  const [toD, setToD] = useState("0");
+  // Transfer modal (supports Reserve, A Mess, C Mess, D Mess -> any of the other 3)
+  const [transferState, setTransferState] = useState<{
+    product: ProductWithStock;
+    source: StockLocation;
+    available: number;
+  } | null>(null);
+  const [allocations, setAllocations] = useState<Record<string, string>>({});
   const [transferReason, setTransferReason] = useState("");
   const [savingTransfer, setSavingTransfer] = useState(false);
 
@@ -79,11 +82,18 @@ function InventoryContent() {
     }
   }
 
-  function openTransferModal(product: ProductWithStock) {
-    setTransferProduct(product);
-    setToA("0");
-    setToC("0");
-    setToD("0");
+  function openTransferModal(
+    product: ProductWithStock,
+    source: StockLocation
+  ) {
+    const available =
+      source === "Reserve" ? product.reserve : product.stock[source].available;
+    const initial: Record<string, string> = {};
+    for (const loc of ALL_LOCATIONS) {
+      if (loc !== source) initial[loc] = "0";
+    }
+    setTransferState({ product, source, available });
+    setAllocations(initial);
     setTransferReason("");
     setError("");
   }
@@ -97,28 +107,34 @@ function InventoryContent() {
 
   async function handleConfirmTransfer(e: React.FormEvent) {
     e.preventDefault();
-    if (!transferProduct) return;
+    if (!transferState) return;
     setSavingTransfer(true);
     setError("");
     try {
+      const numericAllocations: Partial<Record<StockLocation, number>> = {};
+      for (const loc of ALL_LOCATIONS) {
+        if (loc !== transferState.source) {
+          numericAllocations[loc] = Number(allocations[loc] || 0);
+        }
+      }
+
       const res = await fetch("/api/admin/inventory", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          action: "transfer_reserve",
-          productId: transferProduct.id,
-          toA: Number(toA || 0),
-          toC: Number(toC || 0),
-          toD: Number(toD || 0),
+          action: "transfer",
+          productId: transferState.product.id,
+          source: transferState.source,
+          allocations: numericAllocations,
           reason: transferReason.trim(),
         }),
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || "Failed to transfer from Reserve.");
+        setError(data.error || "Failed to transfer stock.");
         return;
       }
-      setTransferProduct(null);
+      setTransferState(null);
       await loadData();
     } catch {
       setError("Network error while transferring stock.");
@@ -168,8 +184,13 @@ function InventoryContent() {
     }
   }
 
-  const transferSum =
-    Number(toA || 0) + Number(toC || 0) + Number(toD || 0);
+  const transferTargets = transferState
+    ? ALL_LOCATIONS.filter((l) => l !== transferState.source)
+    : [];
+  const transferSum = transferTargets.reduce(
+    (sum, loc) => sum + Number(allocations[loc] || 0),
+    0
+  );
 
   return (
     <div className="space-y-6">
@@ -311,7 +332,7 @@ function InventoryContent() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => openTransferModal(product)}
+                          onClick={() => openTransferModal(product, "Reserve")}
                           disabled={product.reserve <= 0}
                           className="inline-flex items-center gap-1 rounded-lg bg-terracotta-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-terracotta-700 disabled:opacity-40 disabled:cursor-not-allowed"
                           title="Transfer from Reserve to A, C, D Mess"
@@ -361,6 +382,16 @@ function InventoryContent() {
                           <p className="text-[11px] text-earth-600">
                             Total: {cell.total} · Delivered: {cell.reserved}
                           </p>
+                          <button
+                            type="button"
+                            onClick={() => openTransferModal(product, m)}
+                            disabled={cell.available <= 0}
+                            className="mt-1.5 inline-flex items-center gap-1 rounded-lg border border-earth-200 bg-cream px-2 py-1 text-[11px] font-semibold text-earth-800 hover:bg-earth-100 disabled:opacity-40 disabled:cursor-not-allowed"
+                            title={`Transfer from ${m} to Reserve or another mess`}
+                          >
+                            <ArrowRightLeft className="h-3 w-3" />
+                            Transfer
+                          </button>
                         </div>
                       </td>
                     );
@@ -477,22 +508,22 @@ function InventoryContent() {
         )}
       </div>
 
-      {/* Transfer from Reserve to A, C, D Mess Modal */}
-      {transferProduct && (
+      {/* Transfer Between Reserve / A / C / D Mess Modal */}
+      {transferState && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-earth-900/50 p-4 backdrop-blur-sm">
           <div className="w-full max-w-md rounded-2xl border border-earth-200 bg-white p-6 shadow-xl">
             <div className="flex items-start justify-between">
               <div>
                 <h3 className="font-display text-xl font-bold text-earth-900">
-                  Transfer from Reserve to Messes
+                  Transfer from {transferState.source}
                 </h3>
                 <p className="mt-1 text-xs text-earth-600">
-                  {transferProduct.id} — {transferProduct.name}
+                  {transferState.product.id} — {transferState.product.name}
                 </p>
               </div>
               <button
                 type="button"
-                onClick={() => setTransferProduct(null)}
+                onClick={() => setTransferState(null)}
                 className="rounded-lg p-1 text-earth-600 hover:bg-earth-100"
               >
                 <X className="h-4 w-4" />
@@ -502,63 +533,44 @@ function InventoryContent() {
             <form onSubmit={handleConfirmTransfer} className="mt-5 space-y-4">
               <div className="rounded-xl bg-saffron-50 p-3 text-xs text-earth-800 border border-saffron-200 flex items-center justify-between">
                 <span>
-                  Available in Reserve:{" "}
-                  <strong className="text-base">{transferProduct.reserve}</strong>
+                  Available in {transferState.source}:{" "}
+                  <strong className="text-base">{transferState.available}</strong>
                 </span>
                 <span>
                   Remaining after transfer:{" "}
                   <strong
                     className={
-                      transferProduct.reserve - transferSum < 0
+                      transferState.available - transferSum < 0
                         ? "text-red-700"
                         : "text-emerald-700"
                     }
                   >
-                    {transferProduct.reserve - transferSum}
+                    {transferState.available - transferSum}
                   </strong>
                 </span>
               </div>
 
               <div className="grid grid-cols-3 gap-3">
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-earth-700">
-                    To A Mess
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    max={transferProduct.reserve}
-                    className="input-field font-mono text-center"
-                    value={toA}
-                    onChange={(e) => setToA(e.target.value)}
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-earth-700">
-                    To C Mess
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    max={transferProduct.reserve}
-                    className="input-field font-mono text-center"
-                    value={toC}
-                    onChange={(e) => setToC(e.target.value)}
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-earth-700">
-                    To D Mess
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    max={transferProduct.reserve}
-                    className="input-field font-mono text-center"
-                    value={toD}
-                    onChange={(e) => setToD(e.target.value)}
-                  />
-                </div>
+                {transferTargets.map((loc) => (
+                  <div key={loc}>
+                    <label className="mb-1 block text-xs font-semibold text-earth-700">
+                      To {loc}
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={transferState.available}
+                      className="input-field font-mono text-center"
+                      value={allocations[loc] ?? "0"}
+                      onChange={(e) =>
+                        setAllocations((prev) => ({
+                          ...prev,
+                          [loc]: e.target.value,
+                        }))
+                      }
+                    />
+                  </div>
+                ))}
               </div>
 
               <div>
@@ -570,14 +582,14 @@ function InventoryContent() {
                   className="input-field"
                   value={transferReason}
                   onChange={(e) => setTransferReason(e.target.value)}
-                  placeholder="e.g. Day 3 stall refill"
+                  placeholder="e.g. Stall rebalancing"
                 />
               </div>
 
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
-                  onClick={() => setTransferProduct(null)}
+                  onClick={() => setTransferState(null)}
                   className="btn-secondary"
                 >
                   Cancel
@@ -587,7 +599,7 @@ function InventoryContent() {
                   disabled={
                     savingTransfer ||
                     transferSum <= 0 ||
-                    transferSum > transferProduct.reserve
+                    transferSum > transferState.available
                   }
                   className="btn-primary"
                 >
