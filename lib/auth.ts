@@ -8,7 +8,7 @@ export const ADMIN_COOKIE_NAME = "coj_admin_session";
  * Any email not listed here is rejected on login.
  */
 export const ADMIN_ALLOWLIST: Record<string, string> = {
-
+  "f20251103@goa.bits-pilani.ac.in": "KESHAV",
   "f20251071@goa.bits-pilani.ac.in": "TUSHAR",
   "f20250666@goa.bits-pilani.ac.in": "AVISHI",
   "f20250764@goa.bits-pilani.ac.in": "SHUBHAM B",
@@ -24,7 +24,7 @@ export const ADMIN_ALLOWLIST: Record<string, string> = {
   "f20241137@goa.bits-pilani.ac.in": "LAKSHMINATH",
   "f20251555@goa.bits-pilani.ac.in": "ISHANK",
   "f20240767@goa.bits-pilani.ac.in": "ARNAV",
-  "keshav.himself@gmail.com": "S KESHAV",
+
 };
 
 export function getAuthorizedAdminName(email: string): string | null {
