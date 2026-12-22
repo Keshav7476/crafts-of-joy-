@@ -24,7 +24,7 @@ export const ADMIN_ALLOWLIST: Record<string, string> = {
   "f20241137@goa.bits-pilani.ac.in": "LAKSHMINATH",
   "f20251555@goa.bits-pilani.ac.in": "ISHANK",
   "f20240767@goa.bits-pilani.ac.in": "ARNAV",
-
+  "keshav.himself@gmail.com": "S KESHAV",
 };
 
 export function getAuthorizedAdminName(email: string): string | null {
