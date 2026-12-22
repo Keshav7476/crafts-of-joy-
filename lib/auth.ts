@@ -8,7 +8,7 @@ export const ADMIN_COOKIE_NAME = "coj_admin_session";
  * Any email not listed here is rejected on login.
  */
 export const ADMIN_ALLOWLIST: Record<string, string> = {
-  "f20251103@goa.bits-pilani.ac.in": "KESHAV",
+
   "f20251071@goa.bits-pilani.ac.in": "TUSHAR",
   "f20250666@goa.bits-pilani.ac.in": "AVISHI",
   "f20250764@goa.bits-pilani.ac.in": "SHUBHAM B",
