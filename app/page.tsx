@@ -55,7 +55,7 @@ export default function LandingPage() {
           options: {
             redirectTo,
             queryParams: {
-              hd: "goa.bits-pilani.ac.in",
+              prompt: "select_account",
             },
           },
         });

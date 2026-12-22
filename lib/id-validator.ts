@@ -1,5 +1,10 @@
 import { ALLOWED_DOMAIN } from "./constants";
 
+export const ALLOWED_EXTRA_BUYER_EMAILS = new Set([
+  "bitsgoa.president@nirmaan.org",
+  "bitsgoa.vicepresident@nirmaan.org",
+]);
+
 export interface IdValidationResult {
   valid: boolean;
   normalizedId: string;
@@ -75,6 +80,10 @@ export function validateBuyerIdMatchesEmail(
   }
 
   const cleanEmail = loggedInEmail.trim().toLowerCase();
+  if (ALLOWED_EXTRA_BUYER_EMAILS.has(cleanEmail)) {
+    return result;
+  }
+
   if (!cleanEmail.endsWith(ALLOWED_DOMAIN)) {
     return {
       ...result,
@@ -95,7 +104,8 @@ export function validateBuyerIdMatchesEmail(
 }
 
 export function isValidBitsEmail(email: string): boolean {
-  return email.trim().toLowerCase().endsWith(ALLOWED_DOMAIN);
+  const clean = email.trim().toLowerCase();
+  return clean.endsWith(ALLOWED_DOMAIN) || ALLOWED_EXTRA_BUYER_EMAILS.has(clean);
 }
 
 export function isValidPhone(phone: string): boolean {
