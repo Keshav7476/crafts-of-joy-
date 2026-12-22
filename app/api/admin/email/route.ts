@@ -72,22 +72,22 @@ export async function POST(req: NextRequest) {
 
   // Mode 1: Mark End-of-Day Gmail BCC Packet as Sent (manual Gmail compose)
   if (payload.action === "mark_batch_sent") {
-    const messFilter = (payload.mess || "ALL") as MessName | "ALL";
-    const pending = await getPendingEmailOrders();
+    const messFilter = payload.mess as MessName;
+    if (!MESSES.includes(messFilter)) {
+      return NextResponse.json(
+        { error: "Please select A Mess, C Mess, or D Mess." },
+        { status: 400 }
+      );
+    }
 
-    const selectedOrders =
-      messFilter === "ALL"
-        ? pending
-        : MESSES.includes(messFilter)
-        ? pending.filter(
-            (o) =>
-              (o.mess || getMessFromHostel(o.recipient_hostel)) === messFilter
-          )
-        : [];
+    const pending = await getPendingEmailOrders();
+    const selectedOrders = pending.filter(
+      (o) => (o.mess || getMessFromHostel(o.recipient_hostel)) === messFilter
+    );
 
     if (selectedOrders.length === 0) {
       return NextResponse.json(
-        { error: "No pending undelivered orders in this queue." },
+        { error: `No pending undelivered orders for ${messFilter}.` },
         { status: 400 }
       );
     }
@@ -101,9 +101,7 @@ export async function POST(req: NextRequest) {
     );
 
     const template = await getEmailTemplate();
-    const stallLabel =
-      messFilter === "ALL" ? "A Mess / C Mess / D Mess" : messFilter;
-    const { subject, body } = renderBatchEmailTemplate(template, stallLabel);
+    const { subject, body } = renderBatchEmailTemplate(template, messFilter);
     const batchId = `PACKET-${crypto.randomInt(1000, 9999)}-${Date.now()
       .toString()
       .slice(-4)}`;
@@ -119,7 +117,7 @@ export async function POST(req: NextRequest) {
       batch_id: batchId,
       recipient_count: bccEmails.length,
       bcc_recipients: bccEmails,
-      mess_label: messFilter === "ALL" ? "All Stalls" : messFilter,
+      mess_label: messFilter,
     });
 
     await markOrdersEmailBatchSent(
@@ -138,22 +136,22 @@ export async function POST(req: NextRequest) {
 
   // Mode 2: Send End-of-Day BCC Batch Packet via Gmail SMTP
   if (payload.action === "send_batch") {
-    const messFilter = (payload.mess || "ALL") as MessName | "ALL";
-    const pending = await getPendingEmailOrders();
+    const messFilter = payload.mess as MessName;
+    if (!MESSES.includes(messFilter)) {
+      return NextResponse.json(
+        { error: "Please select A Mess, C Mess, or D Mess." },
+        { status: 400 }
+      );
+    }
 
-    const selectedOrders =
-      messFilter === "ALL"
-        ? pending
-        : MESSES.includes(messFilter)
-        ? pending.filter(
-            (o) =>
-              (o.mess || getMessFromHostel(o.recipient_hostel)) === messFilter
-          )
-        : [];
+    const pending = await getPendingEmailOrders();
+    const selectedOrders = pending.filter(
+      (o) => (o.mess || getMessFromHostel(o.recipient_hostel)) === messFilter
+    );
 
     if (selectedOrders.length === 0) {
       return NextResponse.json(
-        { error: "No pending undelivered orders in this queue." },
+        { error: `No pending undelivered orders for ${messFilter}.` },
         { status: 400 }
       );
     }
@@ -167,9 +165,7 @@ export async function POST(req: NextRequest) {
     );
 
     const template = await getEmailTemplate();
-    const stallLabel =
-      messFilter === "ALL" ? "A Mess / C Mess / D Mess" : messFilter;
-    const { subject, body } = renderBatchEmailTemplate(template, stallLabel);
+    const { subject, body } = renderBatchEmailTemplate(template, messFilter);
     const batchId = `BATCH-${crypto.randomInt(1000, 9999)}-${Date.now()
       .toString()
       .slice(-4)}`;
@@ -191,7 +187,7 @@ export async function POST(req: NextRequest) {
       batch_id: batchId,
       recipient_count: bccEmails.length,
       bcc_recipients: bccEmails,
-      mess_label: messFilter === "ALL" ? "All Stalls" : messFilter,
+      mess_label: messFilter,
     });
 
     // Only mark these orders as sent when the batch succeeds,

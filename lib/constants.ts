@@ -35,8 +35,26 @@ export const OTP_EXPIRY_MINUTES = 10;
 export const DEFAULT_LOW_STOCK_THRESHOLD = 5;
 
 export const DEFAULT_EMAIL_TEMPLATE = {
-  subject: "You have received a Craft of Joy!",
-  body: "You have received a Craft of Joy from someone! Collect it tomorrow from [Stall name].\n\nOrder Reference: [Order code]\nItems: [Items]\n\nThis gift was sent anonymously with warmth through Crafts of Joy.",
+  subject: "A little surprise for you — Crafts of Joy (JOGW)",
+  body: `Greetings from Nirmaan Goa Chapter!
+
+We have a little surprise for you!
+Someone has gifted you a gift through Crafts of Joy, an event under JOGW (Joy of Giving Week).
+
+You are requested to collect your gift today from [Stall name] between 11:00 AM and 1:00 PM.
+
+Each gift has been made with love, care, and a lot of heart by the SHG women of Samruddhi from Lamani and Birla. Every piece carries their hard work, creativity, and the joy of giving.
+
+And why stop at one gift? Do visit our Crafts of Joy stall and pick something special for your friends, loved ones, or someone who holds a special place in your heart. Let's spread a little more joy through the art of giving!
+
+We hope this little gift brings a smile to your face!
+
+Warm regards,
+Team Crafts of Joy
+
+Follow us and know more about our initiatives:
+Nirmaan Goa Chapter: https://www.instagram.com/nirmaangoa/
+Samruddhi – Nirmaan Goa: https://www.instagram.com/samruddhi.nirmaangoa/`,
 };
 
 export const EVENT_SCHEDULE = [

@@ -58,9 +58,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const displayIdentity = `${adminName} (${email})`;
-    const token = createAdminToken(displayIdentity);
-    const res = NextResponse.json({ ok: true, username: displayIdentity });
+    const token = createAdminToken(adminName);
+    const res = NextResponse.json({ ok: true, username: adminName });
     res.cookies.set(ADMIN_COOKIE_NAME, token, {
       httpOnly: true,
       sameSite: "lax",

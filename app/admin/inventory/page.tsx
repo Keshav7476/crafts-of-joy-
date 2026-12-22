@@ -181,7 +181,7 @@ function InventoryContent() {
           <p className="text-sm text-earth-600">
             Add new stock into <strong>Reserve</strong>, then transfer units to{" "}
             <strong>A, C, and D Mess</strong>. Tracks <strong>Total</strong>,{" "}
-            <strong>Sold</strong>, and <strong>Available</strong> stock per SKU.
+            <strong>Delivered</strong>, and <strong>Available</strong> stock per SKU.
           </p>
         </div>
         <button
@@ -359,7 +359,7 @@ function InventoryContent() {
                             </span>
                           </div>
                           <p className="text-[11px] text-earth-600">
-                            Total: {cell.total} · Sold: {cell.reserved}
+                            Total: {cell.total} · Delivered: {cell.reserved}
                           </p>
                         </div>
                       </td>
@@ -371,7 +371,7 @@ function InventoryContent() {
                       {aggAvail} avail
                     </p>
                     <p className="text-[11px] text-earth-600">
-                      Total: {aggTotal} · Sold: {aggSold}
+                      Total: {aggTotal} · Delivered: {aggSold}
                     </p>
                     <p className="text-[10px] text-earth-600 mt-0.5">
                       + {product.reserve} in Reserve
@@ -384,13 +384,18 @@ function InventoryContent() {
         </table>
       </div>
 
-      {/* Commit-style History Log */}
+      {/* Excel-style Audit History Table */}
       <div className="rounded-2xl border border-earth-200 bg-white shadow-sm overflow-hidden">
-        <div className="flex items-center gap-2 border-b border-earth-200 bg-earth-100/60 px-5 py-3.5">
-          <GitCommitHorizontal className="h-4 w-4 text-terracotta-700" />
-          <h2 className="font-semibold text-sm text-earth-900">
-            Inventory Change History (Audit Log)
-          </h2>
+        <div className="flex items-center justify-between gap-2 border-b border-earth-200 bg-earth-100/60 px-5 py-3.5">
+          <div className="flex items-center gap-2">
+            <GitCommitHorizontal className="h-4 w-4 text-terracotta-700" />
+            <h2 className="font-semibold text-sm text-earth-900">
+              Inventory Change History (Audit Log)
+            </h2>
+          </div>
+          <span className="text-[11px] font-medium text-earth-600">
+            {history.length} record{history.length === 1 ? "" : "s"}
+          </span>
         </div>
 
         {history.length === 0 ? (
@@ -398,39 +403,76 @@ function InventoryContent() {
             No inventory transfers or reserve additions recorded yet.
           </p>
         ) : (
-          <div className="divide-y divide-earth-100">
-            {history.map((entry) => (
-              <div
-                key={entry.id}
-                className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 text-xs"
-              >
-                <div className="space-y-0.5">
-                  <p className="text-earth-900">
-                    <span className="font-semibold text-terracotta-800">
-                      {entry.changed_by}
-                    </span>{" "}
-                    updated <strong>{entry.product_id}</strong> ({entry.product_name}) in{" "}
-                    <span className="rounded bg-earth-100 px-1.5 py-0.5 font-medium">
-                      {entry.mess}
-                    </span>
-                    :{" "}
-                    <span className="font-mono text-red-700 line-through">
-                      {entry.old_value}
-                    </span>{" "}
-                    →{" "}
-                    <span className="font-mono font-bold text-emerald-700">
-                      {entry.new_value}
-                    </span>
-                  </p>
-                  {entry.reason && (
-                    <p className="text-earth-600 italic">{entry.reason}</p>
-                  )}
-                </div>
-                <span className="text-earth-600 whitespace-nowrap">
-                  {formatDateTime(entry.created_at)}
-                </span>
-              </div>
-            ))}
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs border-collapse">
+              <thead className="border-b border-earth-200 bg-earth-100/70 text-[11px] font-semibold uppercase tracking-wider text-earth-700">
+                <tr>
+                  <th className="px-4 py-3 border-r border-earth-200/70">Changed By</th>
+                  <th className="px-4 py-3 border-r border-earth-200/70">Date &amp; Time</th>
+                  <th className="px-4 py-3 border-r border-earth-200/70">SKU</th>
+                  <th className="px-4 py-3 border-r border-earth-200/70">Product</th>
+                  <th className="px-4 py-3 border-r border-earth-200/70">Location</th>
+                  <th className="px-4 py-3 border-r border-earth-200/70 text-right">Old Qty</th>
+                  <th className="px-4 py-3 border-r border-earth-200/70 text-right">New Qty</th>
+                  <th className="px-4 py-3 border-r border-earth-200/70 text-center">Change</th>
+                  <th className="px-4 py-3">Details / Reason</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-earth-200/70">
+                {history.map((entry) => {
+                  const diff = entry.new_value - entry.old_value;
+                  return (
+                    <tr key={entry.id} className="hover:bg-cream/60">
+                      <td className="px-4 py-2.5 border-r border-earth-200/50 font-semibold text-terracotta-800 whitespace-nowrap">
+                        {entry.changed_by}
+                      </td>
+                      <td className="px-4 py-2.5 border-r border-earth-200/50 text-earth-600 whitespace-nowrap">
+                        {formatDateTime(entry.created_at)}
+                      </td>
+                      <td className="px-4 py-2.5 border-r border-earth-200/50 font-mono font-semibold text-earth-800 whitespace-nowrap">
+                        {entry.product_id}
+                      </td>
+                      <td className="px-4 py-2.5 border-r border-earth-200/50 font-medium text-earth-900 min-w-[160px]">
+                        {entry.product_name}
+                      </td>
+                      <td className="px-4 py-2.5 border-r border-earth-200/50 whitespace-nowrap">
+                        <span
+                          className={`inline-flex rounded-md px-2 py-0.5 text-[11px] font-semibold ${
+                            entry.mess === "Reserve"
+                              ? "bg-saffron-100 text-earth-900"
+                              : "bg-earth-100 text-earth-800"
+                          }`}
+                        >
+                          {entry.mess}
+                        </span>
+                      </td>
+                      <td className="px-4 py-2.5 border-r border-earth-200/50 text-right font-mono text-earth-600">
+                        {entry.old_value}
+                      </td>
+                      <td className="px-4 py-2.5 border-r border-earth-200/50 text-right font-mono font-bold text-earth-900">
+                        {entry.new_value}
+                      </td>
+                      <td className="px-4 py-2.5 border-r border-earth-200/50 text-center whitespace-nowrap">
+                        <span
+                          className={`inline-flex rounded-full px-2 py-0.5 font-mono text-[11px] font-bold ${
+                            diff > 0
+                              ? "bg-emerald-100 text-emerald-800"
+                              : diff < 0
+                              ? "bg-amber-100 text-amber-900"
+                              : "bg-earth-100 text-earth-700"
+                          }`}
+                        >
+                          {diff > 0 ? `+${diff}` : diff}
+                        </span>
+                      </td>
+                      <td className="px-4 py-2.5 text-earth-700 min-w-[180px]">
+                        {entry.reason || "—"}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         )}
       </div>

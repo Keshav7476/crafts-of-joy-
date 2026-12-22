@@ -12,15 +12,18 @@ import {
   Users,
 } from "lucide-react";
 import { AdminShell } from "@/components/AdminShell";
-import { MESSES, formatDateTime, getMessFromHostel } from "@/lib/constants";
+import {
+  DEFAULT_EMAIL_TEMPLATE,
+  MESSES,
+  formatDateTime,
+  getMessFromHostel,
+} from "@/lib/constants";
 import { EmailLog, MessName, Order } from "@/lib/types";
 
 function EmailContent() {
   const [logs, setLogs] = useState<EmailLog[]>([]);
   const [pendingOrders, setPendingOrders] = useState<Order[]>([]);
-  const [messFilter, setMessFilter] = useState<MessName | "ALL">("ALL");
-  const [subject, setSubject] = useState("");
-  const [body, setBody] = useState("");
+  const [messFilter, setMessFilter] = useState<MessName>("A Mess");
   const [smtpConfigured, setSmtpConfigured] = useState(false);
   const [loading, setLoading] = useState(true);
   const [sendingBatch, setSendingBatch] = useState(false);
@@ -37,8 +40,6 @@ function EmailContent() {
       const data = await res.json();
       setLogs(data.logs || []);
       setPendingOrders(data.pendingOrders || []);
-      setSubject(data.template?.subject || "");
-      setBody(data.template?.body || "");
       setSmtpConfigured(Boolean(data.smtpConfigured));
     } finally {
       setLoading(false);
@@ -50,7 +51,6 @@ function EmailContent() {
   }, [loadData]);
 
   const filteredOrders = useMemo(() => {
-    if (messFilter === "ALL") return pendingOrders;
     return pendingOrders.filter(
       (o) => (o.mess || getMessFromHostel(o.recipient_hostel)) === messFilter
     );
@@ -69,15 +69,14 @@ function EmailContent() {
   );
 
   function buildGmailComposeUrl(): string {
-    const stallLabel =
-      messFilter === "ALL" ? "A Mess / C Mess / D Mess" : messFilter;
-    const filledSubject = subject.replaceAll("[Stall name]", stallLabel);
-    const filledBody = body
-      .replaceAll("[Stall name]", stallLabel)
-      .replaceAll("[Order code]", "See your stall admin")
-      .replaceAll("[Items]", "Handmade Craft of Joy gift")
-      .replaceAll("[Recipient name]", "Friend")
-      .replaceAll("[Recipient hostel]", "your hostel");
+    const filledSubject = DEFAULT_EMAIL_TEMPLATE.subject.replaceAll(
+      "[Stall name]",
+      messFilter
+    );
+    const filledBody = DEFAULT_EMAIL_TEMPLATE.body.replaceAll(
+      "[Stall name]",
+      messFilter
+    );
 
     const params = new URLSearchParams({
       view: "cm",
@@ -122,9 +121,8 @@ function EmailContent() {
 
   async function handleMarkPacketSent() {
     if (uniqueBccEmails.length === 0) return;
-    const scopeLabel = messFilter === "ALL" ? "ALL stalls" : messFilter;
     const ok = confirm(
-      `Confirm that you sent the Gmail BCC email to ${uniqueBccEmails.length} recipient(s) for ${scopeLabel}?\n\nThese ${filteredOrders.length} order(s) will be marked as emailed so any new orders go into the next packet.`
+      `Confirm that you sent the Gmail BCC email to ${uniqueBccEmails.length} recipient(s) for ${messFilter}?\n\nThese ${filteredOrders.length} order(s) will be marked as emailed so any new orders go into the next packet.`
     );
     if (!ok) return;
 
@@ -239,14 +237,10 @@ function EmailContent() {
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
-            {(["ALL", ...MESSES] as const).map((m) => {
-              const count =
-                m === "ALL"
-                  ? pendingOrders.length
-                  : pendingOrders.filter(
-                      (o) =>
-                        (o.mess || getMessFromHostel(o.recipient_hostel)) === m
-                    ).length;
+            {MESSES.map((m) => {
+              const count = pendingOrders.filter(
+                (o) => (o.mess || getMessFromHostel(o.recipient_hostel)) === m
+              ).length;
               const active = messFilter === m;
               return (
                 <button
@@ -259,7 +253,7 @@ function EmailContent() {
                       : "bg-cream border-earth-200 text-earth-700 hover:bg-earth-100"
                   }`}
                 >
-                  {m === "ALL" ? "All Stalls" : m} ({count})
+                  {m} Mail ({count})
                 </button>
               );
             })}

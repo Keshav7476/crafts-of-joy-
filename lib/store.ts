@@ -1154,6 +1154,29 @@ export async function cancelOrder(
   return { ok: true, order };
 }
 
+export async function deleteOrder(
+  orderId: string
+): Promise<{ ok: boolean; error?: string }> {
+  const order = await getOrderById(orderId);
+  if (!order) return { ok: false, error: "Order not found." };
+  if (order.status !== "Cancelled") {
+    return { ok: false, error: "Only cancelled orders can be removed." };
+  }
+
+  if (isSupabaseConfigured) {
+    const sb = getSupabaseAdminClient()!;
+    const { error } = await sb.from("orders").delete().eq("id", orderId);
+    if (error) {
+      return { ok: false, error: error.message };
+    }
+    return { ok: true };
+  }
+
+  const store = getMemoryStore();
+  store.orders = store.orders.filter((o) => o.id !== orderId);
+  return { ok: true };
+}
+
 // ============================================================================
 // Email Logs
 // ============================================================================
