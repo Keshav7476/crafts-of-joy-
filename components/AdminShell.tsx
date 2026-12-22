@@ -12,7 +12,12 @@ import {
   Power,
   ShieldCheck,
   Gift,
+  ArrowRight,
 } from "lucide-react";
+import {
+  getSupabaseBrowserClient,
+  isSupabaseClientConfigured,
+} from "@/lib/supabase";
 
 const ADMIN_TABS = [
   { href: "/admin/inventory", label: "Inventory", icon: Boxes },
@@ -25,12 +30,11 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [checked, setChecked] = useState(false);
   const [authenticated, setAuthenticated] = useState(false);
+  const [adminUser, setAdminUser] = useState("");
   const [salesOpen, setSalesOpen] = useState(true);
   const [togglingSales, setTogglingSales] = useState(false);
 
-  // Login form state
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
+  const [demoEmail, setDemoEmail] = useState("");
   const [loginError, setLoginError] = useState("");
   const [loggingIn, setLoggingIn] = useState(false);
 
@@ -43,8 +47,43 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         ]);
         const session = await sessionRes.json();
         const settings = await setRes.json();
-        setAuthenticated(Boolean(session.authenticated));
         setSalesOpen(Boolean(settings.salesOpen));
+
+        if (session.authenticated) {
+          setAuthenticated(true);
+          setAdminUser(session.username || "Admin");
+          return;
+        }
+
+        // If returning from Google OAuth, verify the Supabase user against the admin allowlist
+        if (isSupabaseClientConfigured) {
+          const sb = getSupabaseBrowserClient();
+          if (sb) {
+            const {
+              data: { session: sbSession },
+            } = await sb.auth.getSession();
+            if (sbSession?.access_token) {
+              const res = await fetch("/api/admin/login", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ accessToken: sbSession.access_token }),
+              });
+              const data = await res.json();
+              if (res.ok) {
+                setAuthenticated(true);
+                setAdminUser(data.username || "Admin");
+                return;
+              } else {
+                // Reject unauthorized email and clear Supabase session
+                setLoginError(
+                  data.error || "Access denied: email is not authorized."
+                );
+                await sb.auth.signOut();
+              }
+            }
+          }
+        }
+        setAuthenticated(false);
       } catch {
         setAuthenticated(false);
       } finally {
@@ -54,7 +93,37 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     check();
   }, []);
 
-  async function handleLogin(e: React.FormEvent) {
+  async function handleGoogleLogin() {
+    setLoginError("");
+    setLoggingIn(true);
+    try {
+      const sb = getSupabaseBrowserClient();
+      if (!sb) {
+        setLoginError("Google OAuth is not configured.");
+        setLoggingIn(false);
+        return;
+      }
+      const redirectTo = `${window.location.origin}${pathname || "/admin/inventory"}`;
+      const { error } = await sb.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo,
+          queryParams: {
+            prompt: "select_account",
+          },
+        },
+      });
+      if (error) {
+        setLoginError(error.message);
+        setLoggingIn(false);
+      }
+    } catch {
+      setLoginError("Could not start Google sign-in.");
+      setLoggingIn(false);
+    }
+  }
+
+  async function handleDemoEmailLogin(e: React.FormEvent) {
     e.preventDefault();
     setLoginError("");
     setLoggingIn(true);
@@ -62,14 +131,15 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       const res = await fetch("/api/admin/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password }),
+        body: JSON.stringify({ demoEmail }),
       });
       const data = await res.json();
       if (!res.ok) {
-        setLoginError(data.error || "Invalid credentials.");
+        setLoginError(data.error || "Access denied.");
         return;
       }
       setAuthenticated(true);
+      setAdminUser(data.username || "Admin");
     } catch {
       setLoginError("Network error while logging in.");
     } finally {
@@ -79,9 +149,13 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
   async function handleLogout() {
     await fetch("/api/admin/login", { method: "DELETE" });
+    if (isSupabaseClientConfigured) {
+      const sb = getSupabaseBrowserClient();
+      if (sb) await sb.auth.signOut();
+    }
     setAuthenticated(false);
-    setUsername("");
-    setPassword("");
+    setAdminUser("");
+    setDemoEmail("");
   }
 
   async function handleToggleSales() {
@@ -129,55 +203,49 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             </h1>
           </div>
           <p className="text-xs text-earth-600 mb-5">
-            Single shared admin login for Crafts of Joy stalls.
+            Restricted to authorized Crafts of Joy team emails only.
           </p>
 
-          <form onSubmit={handleLogin} className="space-y-4">
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-earth-700">
-                Username
-              </label>
-              <input
-                type="text"
-                className="input-field"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="admin"
-                required
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-earth-700">
-                Password
-              </label>
-              <input
-                type="password"
-                className="input-field"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                required
-              />
-            </div>
+          {loginError && (
+            <p className="mb-4 rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-xs font-medium text-red-700">
+              {loginError}
+            </p>
+          )}
 
-            {loginError && (
-              <p className="rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-xs font-medium text-red-700">
-                {loginError}
-              </p>
-            )}
-
+          {isSupabaseClientConfigured ? (
             <button
-              type="submit"
+              type="button"
+              onClick={handleGoogleLogin}
               disabled={loggingIn}
-              className="btn-primary w-full py-2.5"
+              className="btn-primary w-full py-3"
             >
-              {loggingIn ? "Signing in..." : "Sign In to Admin"}
+              {loggingIn ? "Redirecting to Google..." : "Login with Google"}
+              <ArrowRight className="h-4 w-4" />
             </button>
-          </form>
-
-          <p className="mt-4 text-center text-[11px] text-earth-600">
-            Default demo login: <code>admin</code> / <code>coj2026admin</code>
-          </p>
+          ) : (
+            <form onSubmit={handleDemoEmailLogin} className="space-y-4">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-earth-700">
+                  Authorized Admin Email (Demo Mode)
+                </label>
+                <input
+                  type="email"
+                  className="input-field"
+                  value={demoEmail}
+                  onChange={(e) => setDemoEmail(e.target.value)}
+                  placeholder="f20251103@goa.bits-pilani.ac.in"
+                  required
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={loggingIn}
+                className="btn-primary w-full py-2.5"
+              >
+                {loggingIn ? "Verifying..." : "Sign In as Admin"}
+              </button>
+            </form>
+          )}
         </div>
       </div>
     );
@@ -220,6 +288,11 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           </div>
 
           <div className="flex items-center gap-2.5">
+            {adminUser && (
+              <span className="hidden md:inline-flex rounded-lg bg-cream border border-earth-200 px-2.5 py-1 text-[11px] font-semibold text-earth-800">
+                {adminUser}
+              </span>
+            )}
             <button
               type="button"
               onClick={handleToggleSales}

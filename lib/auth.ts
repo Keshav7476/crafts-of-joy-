@@ -3,18 +3,40 @@ import { cookies } from "next/headers";
 
 export const ADMIN_COOKIE_NAME = "coj_admin_session";
 
+/**
+ * Strict email allowlist for Admin Google Login.
+ * Any email not listed here is rejected on login.
+ */
+export const ADMIN_ALLOWLIST: Record<string, string> = {
+  "f20251103@goa.bits-pilani.ac.in": "KESHAV",
+  "f20251071@goa.bits-pilani.ac.in": "TUSHAR",
+  "f20250666@goa.bits-pilani.ac.in": "AVISHI",
+  "f20250764@goa.bits-pilani.ac.in": "SHUBHAM B",
+  "f20240887@goa.bits-pilani.ac.in": "ARCHIT",
+  "joyofgivingweek@gmail.com": "JOGW",
+  "f20241059@goa.bits-pilani.ac.in": "KRITI",
+  "f20241469@goa.bits-pilani.ac.in": "SOYANK",
+  "f20240982@goa.bits-pilani.ac.in": "NAVYA",
+  "f20241001@goa.bits-pilani.ac.in": "CHARVI",
+  "f20241146@goa.bits-pilani.ac.in": "SWARALI / SUBHAM K",
+  "f20240552@goa.bits-pilani.ac.in": "TEJAS",
+  "f20240849@goa.bits-pilani.ac.in": "HARSHIT",
+  "f20241137@goa.bits-pilani.ac.in": "LAKSHMINATH",
+  "f20251555@goa.bits-pilani.ac.in": "ISHANK",
+  "f20240767@goa.bits-pilani.ac.in": "ARNAV",
+  "keshav.himself@gmail.com": "S KESHAV",
+};
+
+export function getAuthorizedAdminName(email: string): string | null {
+  const clean = email.trim().toLowerCase();
+  return ADMIN_ALLOWLIST[clean] || null;
+}
+
 function getSecret(): string {
   return (
     process.env.ADMIN_SESSION_SECRET ||
     "coj-demo-session-secret-change-in-production"
   );
-}
-
-export function getAdminCredentials(): { username: string; password: string } {
-  return {
-    username: process.env.ADMIN_USERNAME || "admin",
-    password: process.env.ADMIN_PASSWORD || "coj2026admin",
-  };
 }
 
 export function createAdminToken(username: string): string {
@@ -56,7 +78,7 @@ export function verifyAdminToken(token: string | undefined): {
     if (!payload.exp || Date.now() > payload.exp) {
       return { valid: false };
     }
-    return { valid: true, username: payload.username || "admin" };
+    return { valid: true, username: payload.username || "Admin" };
   } catch {
     return { valid: false };
   }
@@ -71,7 +93,7 @@ export async function isAdminAuthenticated(): Promise<{
   const result = verifyAdminToken(token);
   return {
     authenticated: result.valid,
-    username: result.username || "admin",
+    username: result.username || "Admin",
   };
 }
 

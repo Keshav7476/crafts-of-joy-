@@ -1,13 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isAdminAuthenticated } from "@/lib/auth";
 import {
+  addReserveStock,
   getCatalog,
   getInventoryHistory,
   seedSampleInventory,
-  updateInventoryTotal,
+  transferReserveToMesses,
 } from "@/lib/store";
-import { MESSES } from "@/lib/constants";
-import { MessName } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -46,25 +45,47 @@ export async function PATCH(req: NextRequest) {
   }
 
   try {
-    const { productId, mess, newTotal, reason } = await req.json();
-    if (!productId || !MESSES.includes(mess as MessName)) {
-      return NextResponse.json({ error: "Invalid product or mess." }, { status: 400 });
+    const body = await req.json();
+    const { action, productId, reason } = body;
+
+    if (!productId) {
+      return NextResponse.json({ error: "Missing productId." }, { status: 400 });
     }
 
-    const parsedTotal = Number(newTotal);
-    const result = await updateInventoryTotal({
-      productId,
-      mess: mess as MessName,
-      newTotal: parsedTotal,
-      changedBy: session.username,
-      reason: String(reason || "").trim(),
-    });
-
-    if (!result.ok) {
-      return NextResponse.json({ error: result.error }, { status: 400 });
+    if (action === "add_reserve") {
+      const result = await addReserveStock({
+        productId,
+        addQuantity: Number(body.addQuantity),
+        changedBy: session.username,
+        reason: String(reason || "").trim(),
+      });
+      if (!result.ok) {
+        return NextResponse.json({ error: result.error }, { status: 400 });
+      }
+      return NextResponse.json({ ok: true, newReserve: result.newReserve });
     }
 
-    return NextResponse.json({ ok: true, entry: result.entry });
+    if (action === "transfer_reserve") {
+      const result = await transferReserveToMesses({
+        productId,
+        allocations: {
+          "A Mess": Number(body.toA || 0),
+          "C Mess": Number(body.toC || 0),
+          "D Mess": Number(body.toD || 0),
+        },
+        changedBy: session.username,
+        reason: String(reason || "").trim(),
+      });
+      if (!result.ok) {
+        return NextResponse.json({ error: result.error }, { status: 400 });
+      }
+      return NextResponse.json({ ok: true });
+    }
+
+    return NextResponse.json(
+      { error: "Unsupported inventory action. Use Reserve to add or transfer stock." },
+      { status: 400 }
+    );
   } catch {
     return NextResponse.json({ error: "Invalid request payload." }, { status: 400 });
   }

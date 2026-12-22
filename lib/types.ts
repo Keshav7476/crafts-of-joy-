@@ -26,7 +26,7 @@ export interface InventoryHistoryEntry {
   id: string;
   product_id: string;
   product_name: string;
-  mess: MessName;
+  mess: MessName | "Reserve";
   changed_by: string;
   old_value: number;
   new_value: number;
@@ -90,6 +90,7 @@ export interface EmailTemplate {
 }
 
 export interface ProductWithStock extends Product {
+  reserve: number;
   stock: Record<
     MessName,
     {

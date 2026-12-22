@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   AlertTriangle,
-  Edit3,
+  ArrowRightLeft,
   GitCommitHorizontal,
+  Plus,
   RefreshCw,
   X,
 } from "lucide-react";
@@ -16,13 +17,6 @@ import {
   ProductWithStock,
 } from "@/lib/types";
 
-interface PendingEdit {
-  product: ProductWithStock;
-  mess: MessName;
-  oldTotal: number;
-  reserved: number;
-}
-
 function InventoryContent() {
   const [products, setProducts] = useState<ProductWithStock[]>([]);
   const [history, setHistory] = useState<InventoryHistoryEntry[]>([]);
@@ -30,11 +24,22 @@ function InventoryContent() {
   const [seeding, setSeeding] = useState(false);
   const [error, setError] = useState("");
 
-  // Edit confirmation modal state
-  const [pendingEdit, setPendingEdit] = useState<PendingEdit | null>(null);
-  const [newTotalInput, setNewTotalInput] = useState("");
-  const [reasonInput, setReasonInput] = useState("");
-  const [saving, setSaving] = useState(false);
+  // Transfer from Reserve -> A / C / D Mess modal
+  const [transferProduct, setTransferProduct] = useState<ProductWithStock | null>(
+    null
+  );
+  const [toA, setToA] = useState("0");
+  const [toC, setToC] = useState("0");
+  const [toD, setToD] = useState("0");
+  const [transferReason, setTransferReason] = useState("");
+  const [savingTransfer, setSavingTransfer] = useState(false);
+
+  // Add stock to Reserve modal
+  const [addReserveProduct, setAddReserveProduct] =
+    useState<ProductWithStock | null>(null);
+  const [addQty, setAddQty] = useState("10");
+  const [addReason, setAddReason] = useState("");
+  const [savingAdd, setSavingAdd] = useState(false);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -74,46 +79,81 @@ function InventoryContent() {
     }
   }
 
-  function openEditModal(product: ProductWithStock, mess: MessName) {
-    const cell = product.stock[mess];
-    setPendingEdit({
-      product,
-      mess,
-      oldTotal: cell.total,
-      reserved: cell.reserved,
-    });
-    setNewTotalInput(String(cell.total));
-    setReasonInput("");
+  function openTransferModal(product: ProductWithStock) {
+    setTransferProduct(product);
+    setToA("0");
+    setToC("0");
+    setToD("0");
+    setTransferReason("");
     setError("");
   }
 
-  async function confirmStockChange(e: React.FormEvent) {
+  function openAddReserveModal(product: ProductWithStock) {
+    setAddReserveProduct(product);
+    setAddQty("10");
+    setAddReason("");
+    setError("");
+  }
+
+  async function handleConfirmTransfer(e: React.FormEvent) {
     e.preventDefault();
-    if (!pendingEdit) return;
-    setSaving(true);
+    if (!transferProduct) return;
+    setSavingTransfer(true);
     setError("");
     try {
       const res = await fetch("/api/admin/inventory", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          productId: pendingEdit.product.id,
-          mess: pendingEdit.mess,
-          newTotal: Number(newTotalInput),
-          reason: reasonInput.trim(),
+          action: "transfer_reserve",
+          productId: transferProduct.id,
+          toA: Number(toA || 0),
+          toC: Number(toC || 0),
+          toD: Number(toD || 0),
+          reason: transferReason.trim(),
         }),
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || "Failed to update inventory.");
+        setError(data.error || "Failed to transfer from Reserve.");
         return;
       }
-      setPendingEdit(null);
+      setTransferProduct(null);
       await loadData();
     } catch {
-      setError("Network error while updating inventory.");
+      setError("Network error while transferring stock.");
     } finally {
-      setSaving(false);
+      setSavingTransfer(false);
+    }
+  }
+
+  async function handleConfirmAddReserve(e: React.FormEvent) {
+    e.preventDefault();
+    if (!addReserveProduct) return;
+    setSavingAdd(true);
+    setError("");
+    try {
+      const res = await fetch("/api/admin/inventory", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "add_reserve",
+          productId: addReserveProduct.id,
+          addQuantity: Number(addQty || 0),
+          reason: addReason.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Failed to add stock to Reserve.");
+        return;
+      }
+      setAddReserveProduct(null);
+      await loadData();
+    } catch {
+      setError("Network error while adding to Reserve.");
+    } finally {
+      setSavingAdd(false);
     }
   }
 
@@ -128,16 +168,20 @@ function InventoryContent() {
     }
   }
 
+  const transferSum =
+    Number(toA || 0) + Number(toC || 0) + Number(toD || 0);
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-bold text-earth-900">
-            Inventory (Per Mess)
+            Inventory (Reserve &amp; Per Mess)
           </h1>
           <p className="text-sm text-earth-600">
-            Tracks <strong>Total</strong>, <strong>Sold</strong>, and{" "}
-            <strong>Available</strong> stock per SKU.
+            Add new stock into <strong>Reserve</strong>, then transfer units to{" "}
+            <strong>A, C, and D Mess</strong>. Tracks <strong>Total</strong>,{" "}
+            <strong>Sold</strong>, and <strong>Available</strong> stock per SKU.
           </p>
         </div>
         <button
@@ -181,12 +225,15 @@ function InventoryContent() {
         </div>
       )}
 
-      {/* SKU × Mess Table */}
+      {/* SKU × Reserve × Mess Table */}
       <div className="overflow-x-auto rounded-2xl border border-earth-200 bg-white shadow-sm">
         <table className="w-full text-left text-sm">
           <thead className="border-b border-earth-200 bg-earth-100/70 text-xs font-semibold uppercase tracking-wider text-earth-700">
             <tr>
               <th className="px-4 py-3.5">SKU / Product</th>
+              <th className="px-4 py-3.5 text-center bg-saffron-50/90 text-earth-900">
+                Reserve
+              </th>
               {MESSES.map((m) => (
                 <th key={m} className="px-4 py-3.5 text-center">
                   {m}
@@ -200,7 +247,7 @@ function InventoryContent() {
           <tbody className="divide-y divide-earth-100">
             {products.length === 0 && !loading ? (
               <tr>
-                <td colSpan={5} className="px-4 py-10 text-center">
+                <td colSpan={6} className="px-4 py-10 text-center">
                   <p className="text-sm font-semibold text-earth-900">
                     No inventory items found in the database yet.
                   </p>
@@ -214,7 +261,9 @@ function InventoryContent() {
                     disabled={seeding}
                     className="btn-primary mt-4 text-xs py-2"
                   >
-                    {seeding ? "Adding Sample Items..." : "Load Sample Inventory (6 SKUs)"}
+                    {seeding
+                      ? "Adding Sample Items..."
+                      : "Load Sample Inventory (6 SKUs)"}
                   </button>
                 </td>
               </tr>
@@ -224,11 +273,11 @@ function InventoryContent() {
                 (s, m) => s + product.stock[m].total,
                 0
               );
-              const aggReserved = MESSES.reduce(
+              const aggSold = MESSES.reduce(
                 (s, m) => s + product.stock[m].reserved,
                 0
               );
-              const aggAvail = Math.max(0, aggTotal - aggReserved);
+              const aggAvail = Math.max(0, aggTotal - aggSold);
 
               return (
                 <tr key={product.id} className="hover:bg-cream/60">
@@ -238,6 +287,43 @@ function InventoryContent() {
                     </span>
                     <p className="font-semibold text-earth-900">{product.name}</p>
                   </td>
+
+                  {/* Reserve Column (with Add & Transfer buttons) */}
+                  <td className="px-4 py-3 text-center bg-saffron-50/40">
+                    <div className="inline-flex flex-col items-center rounded-xl border border-saffron-200 bg-white px-3 py-2 min-w-[140px]">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-lg font-bold text-earth-900">
+                          {product.reserve}
+                        </span>
+                        <span className="text-[10px] font-semibold uppercase text-earth-600">
+                          in reserve
+                        </span>
+                      </div>
+                      <div className="mt-2 flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => openAddReserveModal(product)}
+                          className="inline-flex items-center gap-0.5 rounded-lg border border-earth-200 bg-cream px-2 py-1 text-[11px] font-semibold text-earth-800 hover:bg-earth-100"
+                          title="Add new stock to Reserve"
+                        >
+                          <Plus className="h-3 w-3" />
+                          Add
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openTransferModal(product)}
+                          disabled={product.reserve <= 0}
+                          className="inline-flex items-center gap-1 rounded-lg bg-terracotta-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-terracotta-700 disabled:opacity-40 disabled:cursor-not-allowed"
+                          title="Transfer from Reserve to A, C, D Mess"
+                        >
+                          <ArrowRightLeft className="h-3 w-3" />
+                          Transfer
+                        </button>
+                      </div>
+                    </div>
+                  </td>
+
+                  {/* Read-only A, C, D Mess Columns (no edit buttons) */}
                   {MESSES.map((m) => {
                     const cell = product.stock[m];
                     const isOut = cell.available === 0;
@@ -275,24 +361,20 @@ function InventoryContent() {
                           <p className="text-[11px] text-earth-600">
                             Total: {cell.total} · Sold: {cell.reserved}
                           </p>
-                          <button
-                            type="button"
-                            onClick={() => openEditModal(product, m)}
-                            className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-terracotta-700 hover:underline"
-                          >
-                            <Edit3 className="h-3 w-3" />
-                            Edit
-                          </button>
                         </div>
                       </td>
                     );
                   })}
+
                   <td className="px-4 py-3.5 text-center bg-terracotta-50/40">
                     <p className="text-base font-bold text-terracotta-900">
                       {aggAvail} avail
                     </p>
                     <p className="text-[11px] text-earth-600">
-                      Total: {aggTotal} · Sold: {aggReserved}
+                      Total: {aggTotal} · Sold: {aggSold}
+                    </p>
+                    <p className="text-[10px] text-earth-600 mt-0.5">
+                      + {product.reserve} in Reserve
                     </p>
                   </td>
                 </tr>
@@ -307,13 +389,13 @@ function InventoryContent() {
         <div className="flex items-center gap-2 border-b border-earth-200 bg-earth-100/60 px-5 py-3.5">
           <GitCommitHorizontal className="h-4 w-4 text-terracotta-700" />
           <h2 className="font-semibold text-sm text-earth-900">
-            Inventory Change History (Commit Log)
+            Inventory Change History (Audit Log)
           </h2>
         </div>
 
         {history.length === 0 ? (
           <p className="p-6 text-sm text-earth-600">
-            No manual inventory edits recorded yet.
+            No inventory transfers or reserve additions recorded yet.
           </p>
         ) : (
           <div className="divide-y divide-earth-100">
@@ -324,8 +406,10 @@ function InventoryContent() {
               >
                 <div className="space-y-0.5">
                   <p className="text-earth-900">
-                    <span className="font-semibold">{entry.changed_by}</span>{" "}
-                    updated <strong>{entry.product_id}</strong> ({entry.product_name}) at{" "}
+                    <span className="font-semibold text-terracotta-800">
+                      {entry.changed_by}
+                    </span>{" "}
+                    updated <strong>{entry.product_id}</strong> ({entry.product_name}) in{" "}
                     <span className="rounded bg-earth-100 px-1.5 py-0.5 font-medium">
                       {entry.mess}
                     </span>
@@ -339,7 +423,7 @@ function InventoryContent() {
                     </span>
                   </p>
                   {entry.reason && (
-                    <p className="text-earth-600 italic">&ldquo;{entry.reason}&rdquo;</p>
+                    <p className="text-earth-600 italic">{entry.reason}</p>
                   )}
                 </div>
                 <span className="text-earth-600 whitespace-nowrap">
@@ -351,76 +435,198 @@ function InventoryContent() {
         )}
       </div>
 
-      {/* Confirmation Modal */}
-      {pendingEdit && (
+      {/* Transfer from Reserve to A, C, D Mess Modal */}
+      {transferProduct && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-earth-900/50 p-4 backdrop-blur-sm">
           <div className="w-full max-w-md rounded-2xl border border-earth-200 bg-white p-6 shadow-xl">
             <div className="flex items-start justify-between">
               <div>
                 <h3 className="font-display text-xl font-bold text-earth-900">
-                  Are you sure you want to change the inventory?
+                  Transfer from Reserve to Messes
                 </h3>
                 <p className="mt-1 text-xs text-earth-600">
-                  {pendingEdit.product.id} — {pendingEdit.product.name} (
-                  {pendingEdit.mess})
+                  {transferProduct.id} — {transferProduct.name}
                 </p>
               </div>
               <button
                 type="button"
-                onClick={() => setPendingEdit(null)}
+                onClick={() => setTransferProduct(null)}
                 className="rounded-lg p-1 text-earth-600 hover:bg-earth-100"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <form onSubmit={confirmStockChange} className="mt-5 space-y-4">
-              <div className="rounded-xl bg-cream p-3 text-xs text-earth-700 border border-earth-200">
-                Current Total: <strong>{pendingEdit.oldTotal}</strong> · Currently
-                Sold: <strong>{pendingEdit.reserved}</strong>
+            <form onSubmit={handleConfirmTransfer} className="mt-5 space-y-4">
+              <div className="rounded-xl bg-saffron-50 p-3 text-xs text-earth-800 border border-saffron-200 flex items-center justify-between">
+                <span>
+                  Available in Reserve:{" "}
+                  <strong className="text-base">{transferProduct.reserve}</strong>
+                </span>
+                <span>
+                  Remaining after transfer:{" "}
+                  <strong
+                    className={
+                      transferProduct.reserve - transferSum < 0
+                        ? "text-red-700"
+                        : "text-emerald-700"
+                    }
+                  >
+                    {transferProduct.reserve - transferSum}
+                  </strong>
+                </span>
+              </div>
+
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-earth-700">
+                    To A Mess
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={transferProduct.reserve}
+                    className="input-field font-mono text-center"
+                    value={toA}
+                    onChange={(e) => setToA(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-earth-700">
+                    To C Mess
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={transferProduct.reserve}
+                    className="input-field font-mono text-center"
+                    value={toC}
+                    onChange={(e) => setToC(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-earth-700">
+                    To D Mess
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={transferProduct.reserve}
+                    className="input-field font-mono text-center"
+                    value={toD}
+                    onChange={(e) => setToD(e.target.value)}
+                  />
+                </div>
               </div>
 
               <div>
                 <label className="mb-1 block text-xs font-semibold text-earth-700">
-                  New Total Quantity
-                </label>
-                <input
-                  type="number"
-                  min={pendingEdit.reserved}
-                  className="input-field font-mono"
-                  value={newTotalInput}
-                  onChange={(e) => setNewTotalInput(e.target.value)}
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-earth-700">
-                  Reason (optional)
+                  Note / Reason (optional)
                 </label>
                 <input
                   type="text"
                   className="input-field"
-                  value={reasonInput}
-                  onChange={(e) => setReasonInput(e.target.value)}
-                  placeholder="e.g. Restocked from SHG batch #2"
+                  value={transferReason}
+                  onChange={(e) => setTransferReason(e.target.value)}
+                  placeholder="e.g. Day 3 stall refill"
                 />
               </div>
 
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
-                  onClick={() => setPendingEdit(null)}
+                  onClick={() => setTransferProduct(null)}
                   className="btn-secondary"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  disabled={saving}
+                  disabled={
+                    savingTransfer ||
+                    transferSum <= 0 ||
+                    transferSum > transferProduct.reserve
+                  }
                   className="btn-primary"
                 >
-                  {saving ? "Saving..." : "Confirm Change"}
+                  {savingTransfer
+                    ? "Transferring..."
+                    : `Transfer ${transferSum} Unit${transferSum === 1 ? "" : "s"}`}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Add Stock to Reserve Modal */}
+      {addReserveProduct && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-earth-900/50 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-2xl border border-earth-200 bg-white p-6 shadow-xl">
+            <div className="flex items-start justify-between">
+              <div>
+                <h3 className="font-display text-xl font-bold text-earth-900">
+                  Add Stock to Reserve
+                </h3>
+                <p className="mt-1 text-xs text-earth-600">
+                  {addReserveProduct.id} — {addReserveProduct.name}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAddReserveProduct(null)}
+                className="rounded-lg p-1 text-earth-600 hover:bg-earth-100"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleConfirmAddReserve} className="mt-5 space-y-4">
+              <div className="rounded-xl bg-cream p-3 text-xs text-earth-700 border border-earth-200">
+                Current Reserve: <strong>{addReserveProduct.reserve}</strong>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-earth-700">
+                  Quantity to Add
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  className="input-field font-mono"
+                  value={addQty}
+                  onChange={(e) => setAddQty(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-earth-700">
+                  Note / Reason (optional)
+                </label>
+                <input
+                  type="text"
+                  className="input-field"
+                  value={addReason}
+                  onChange={(e) => setAddReason(e.target.value)}
+                  placeholder="e.g. Received new batch from SHG"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setAddReserveProduct(null)}
+                  className="btn-secondary"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingAdd}
+                  className="btn-primary"
+                >
+                  {savingAdd ? "Adding..." : "Add to Reserve"}
                 </button>
               </div>
             </form>

@@ -22,6 +22,7 @@ import { getSupabaseAdminClient, isSupabaseConfigured } from "./supabase";
 interface MemoryStore {
   products: Product[];
   inventory: InventoryItem[];
+  reserveStock: Record<string, number>;
   inventoryHistory: InventoryHistoryEntry[];
   orders: Order[];
   emailLogs: EmailLog[];
@@ -130,6 +131,14 @@ function getMemoryStore(): MemoryStore {
     globalForStore.__cojStore = {
       products: structuredClone(INITIAL_PRODUCTS),
       inventory: createSeedInventory(),
+      reserveStock: {
+        "SKU-01": 50,
+        "SKU-02": 50,
+        "SKU-03": 50,
+        "SKU-04": 50,
+        "SKU-05": 50,
+        "SKU-06": 50,
+      },
       inventoryHistory: [
         {
           id: "hist-init-1",
@@ -163,7 +172,8 @@ function generateOtp(): string {
 
 function buildProductsWithStock(
   products: Product[],
-  inventory: InventoryItem[]
+  inventory: InventoryItem[],
+  reserveMap: Record<string, number> = {}
 ): ProductWithStock[] {
   return products.map((product) => {
     const stock = {
@@ -183,7 +193,11 @@ function buildProductsWithStock(
         available: Math.max(0, total - reserved),
       };
     }
-    return { ...product, stock };
+    return {
+      ...product,
+      reserve: Math.max(0, Number(reserveMap[product.id] ?? 0)),
+      stock,
+    };
   });
 }
 
@@ -198,17 +212,22 @@ export async function getCatalog(): Promise<{
 }> {
   if (isSupabaseConfigured) {
     const sb = getSupabaseAdminClient()!;
-    const [prodRes, invRes, setRes] = await Promise.all([
+    const [prodRes, invRes, setRes, resvRes] = await Promise.all([
       sb.from("products").select("*").eq("active", true).order("id"),
       sb.from("inventory").select("*"),
       sb.from("settings").select("value").eq("key", "sales_open").maybeSingle(),
+      sb.from("settings").select("value").eq("key", "reserve_stock").maybeSingle(),
     ]);
     const products = (prodRes.data || []) as Product[];
     const inventory = (invRes.data || []) as InventoryItem[];
     const salesOpen =
       typeof setRes.data?.value === "boolean" ? setRes.data.value : true;
+    const reserveMap =
+      resvRes.data?.value && typeof resvRes.data.value === "object"
+        ? (resvRes.data.value as Record<string, number>)
+        : {};
     return {
-      products: buildProductsWithStock(products, inventory),
+      products: buildProductsWithStock(products, inventory, reserveMap),
       salesOpen,
       mode: "supabase",
     };
@@ -216,7 +235,11 @@ export async function getCatalog(): Promise<{
 
   const store = getMemoryStore();
   return {
-    products: buildProductsWithStock(store.products, store.inventory),
+    products: buildProductsWithStock(
+      store.products,
+      store.inventory,
+      store.reserveStock
+    ),
     salesOpen: store.salesOpen,
     mode: "demo",
   };
@@ -286,14 +309,296 @@ export async function updateEmailTemplate(
 export async function getInventoryHistory(): Promise<InventoryHistoryEntry[]> {
   if (isSupabaseConfigured) {
     const sb = getSupabaseAdminClient()!;
-    const { data } = await sb
-      .from("inventory_history")
-      .select("*")
-      .order("created_at", { ascending: false })
-      .limit(200);
-    return (data || []) as InventoryHistoryEntry[];
+    const [histRes, resvHistRes] = await Promise.all([
+      sb
+        .from("inventory_history")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(200),
+      sb
+        .from("settings")
+        .select("value")
+        .eq("key", "reserve_history")
+        .maybeSingle(),
+    ]);
+    const mainRows = (histRes.data || []) as InventoryHistoryEntry[];
+    const reserveRows = Array.isArray(resvHistRes.data?.value)
+      ? (resvHistRes.data.value as InventoryHistoryEntry[])
+      : [];
+    return [...reserveRows, ...mainRows]
+      .sort(
+        (a, b) =>
+          new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+      )
+      .slice(0, 200);
   }
   return getMemoryStore().inventoryHistory;
+}
+
+async function appendReserveHistory(entry: InventoryHistoryEntry): Promise<void> {
+  if (!isSupabaseConfigured) {
+    getMemoryStore().inventoryHistory.unshift(entry);
+    return;
+  }
+  const sb = getSupabaseAdminClient()!;
+  const { data } = await sb
+    .from("settings")
+    .select("value")
+    .eq("key", "reserve_history")
+    .maybeSingle();
+  const existing = Array.isArray(data?.value)
+    ? (data.value as InventoryHistoryEntry[])
+    : [];
+  const next = [entry, ...existing].slice(0, 200);
+  await sb.from("settings").upsert({
+    key: "reserve_history",
+    value: next,
+    updated_at: new Date().toISOString(),
+  });
+}
+
+export async function addReserveStock(params: {
+  productId: string;
+  addQuantity: number;
+  changedBy: string;
+  reason?: string;
+}): Promise<{ ok: boolean; error?: string; newReserve?: number }> {
+  if (params.addQuantity <= 0 || !Number.isInteger(params.addQuantity)) {
+    return { ok: false, error: "Quantity to add must be a positive whole number." };
+  }
+
+  if (isSupabaseConfigured) {
+    const sb = getSupabaseAdminClient()!;
+    const [prodRes, resvRes] = await Promise.all([
+      sb.from("products").select("name").eq("id", params.productId).maybeSingle(),
+      sb.from("settings").select("value").eq("key", "reserve_stock").maybeSingle(),
+    ]);
+    if (!prodRes.data) {
+      return { ok: false, error: "Product not found." };
+    }
+    const reserveMap =
+      resvRes.data?.value && typeof resvRes.data.value === "object"
+        ? { ...(resvRes.data.value as Record<string, number>) }
+        : {};
+    const oldVal = Math.max(0, Number(reserveMap[params.productId] ?? 0));
+    const newVal = oldVal + params.addQuantity;
+    reserveMap[params.productId] = newVal;
+
+    await sb.from("settings").upsert({
+      key: "reserve_stock",
+      value: reserveMap,
+      updated_at: new Date().toISOString(),
+    });
+
+    await appendReserveHistory({
+      id: crypto.randomUUID(),
+      product_id: params.productId,
+      product_name: prodRes.data.name,
+      mess: "Reserve",
+      changed_by: params.changedBy,
+      old_value: oldVal,
+      new_value: newVal,
+      reason: params.reason
+        ? `Added +${params.addQuantity} to Reserve — ${params.reason}`
+        : `Added +${params.addQuantity} to Reserve`,
+      created_at: new Date().toISOString(),
+    });
+
+    return { ok: true, newReserve: newVal };
+  }
+
+  const store = getMemoryStore();
+  const product = store.products.find((p) => p.id === params.productId);
+  if (!product) return { ok: false, error: "Product not found." };
+  const oldVal = Math.max(0, Number(store.reserveStock[params.productId] ?? 0));
+  const newVal = oldVal + params.addQuantity;
+  store.reserveStock[params.productId] = newVal;
+
+  await appendReserveHistory({
+    id: crypto.randomUUID(),
+    product_id: params.productId,
+    product_name: product.name,
+    mess: "Reserve",
+    changed_by: params.changedBy,
+    old_value: oldVal,
+    new_value: newVal,
+    reason: params.reason
+      ? `Added +${params.addQuantity} to Reserve — ${params.reason}`
+      : `Added +${params.addQuantity} to Reserve`,
+    created_at: new Date().toISOString(),
+  });
+
+  return { ok: true, newReserve: newVal };
+}
+
+export async function transferReserveToMesses(params: {
+  productId: string;
+  allocations: Record<MessName, number>;
+  changedBy: string;
+  reason?: string;
+}): Promise<{ ok: boolean; error?: string }> {
+  const toA = Number(params.allocations["A Mess"] ?? 0);
+  const toC = Number(params.allocations["C Mess"] ?? 0);
+  const toD = Number(params.allocations["D Mess"] ?? 0);
+
+  if (
+    !Number.isInteger(toA) ||
+    !Number.isInteger(toC) ||
+    !Number.isInteger(toD) ||
+    toA < 0 ||
+    toC < 0 ||
+    toD < 0
+  ) {
+    return { ok: false, error: "Transfer quantities must be non-negative whole numbers." };
+  }
+
+  const totalToTransfer = toA + toC + toD;
+  if (totalToTransfer <= 0) {
+    return { ok: false, error: "Enter at least 1 unit to transfer to a mess." };
+  }
+
+  const messList: { mess: MessName; qty: number }[] = [
+    { mess: "A Mess" as MessName, qty: toA },
+    { mess: "C Mess" as MessName, qty: toC },
+    { mess: "D Mess" as MessName, qty: toD },
+  ].filter((m) => m.qty > 0);
+
+  const summaryParts = messList.map((m) => `${m.mess}: +${m.qty}`).join(", ");
+  const reasonNote = params.reason ? ` (${params.reason})` : "";
+
+  if (isSupabaseConfigured) {
+    const sb = getSupabaseAdminClient()!;
+    const [prodRes, resvRes, invRes] = await Promise.all([
+      sb.from("products").select("name").eq("id", params.productId).maybeSingle(),
+      sb.from("settings").select("value").eq("key", "reserve_stock").maybeSingle(),
+      sb.from("inventory").select("*").eq("product_id", params.productId),
+    ]);
+
+    if (!prodRes.data) {
+      return { ok: false, error: "Product not found." };
+    }
+
+    const reserveMap =
+      resvRes.data?.value && typeof resvRes.data.value === "object"
+        ? { ...(resvRes.data.value as Record<string, number>) }
+        : {};
+    const oldReserve = Math.max(0, Number(reserveMap[params.productId] ?? 0));
+
+    if (totalToTransfer > oldReserve) {
+      return {
+        ok: false,
+        error: `Cannot transfer ${totalToTransfer} units — only ${oldReserve} available in Reserve.`,
+      };
+    }
+
+    const newReserve = oldReserve - totalToTransfer;
+    reserveMap[params.productId] = newReserve;
+    const now = new Date().toISOString();
+
+    await sb.from("settings").upsert({
+      key: "reserve_stock",
+      value: reserveMap,
+      updated_at: now,
+    });
+
+    const invRows = (invRes.data || []) as InventoryItem[];
+    for (const item of messList) {
+      const existing = invRows.find((r) => r.mess === item.mess);
+      const oldTotal = existing?.total ?? 0;
+      const newTotal = oldTotal + item.qty;
+      if (existing) {
+        await sb
+          .from("inventory")
+          .update({ total: newTotal, updated_at: now })
+          .eq("product_id", params.productId)
+          .eq("mess", item.mess);
+      } else {
+        await sb.from("inventory").insert({
+          product_id: params.productId,
+          mess: item.mess,
+          total: newTotal,
+          reserved: 0,
+          updated_at: now,
+        });
+      }
+
+      await sb.from("inventory_history").insert({
+        product_id: params.productId,
+        product_name: prodRes.data.name,
+        mess: item.mess,
+        changed_by: params.changedBy,
+        old_value: oldTotal,
+        new_value: newTotal,
+        reason: `Transferred +${item.qty} from Reserve (${oldReserve} → ${newReserve})${reasonNote}`,
+      });
+    }
+
+    await appendReserveHistory({
+      id: crypto.randomUUID(),
+      product_id: params.productId,
+      product_name: prodRes.data.name,
+      mess: "Reserve",
+      changed_by: params.changedBy,
+      old_value: oldReserve,
+      new_value: newReserve,
+      reason: `Transferred to ${summaryParts}${reasonNote}`,
+      created_at: now,
+    });
+
+    return { ok: true };
+  }
+
+  const store = getMemoryStore();
+  const product = store.products.find((p) => p.id === params.productId);
+  if (!product) return { ok: false, error: "Product not found." };
+
+  const oldReserve = Math.max(0, Number(store.reserveStock[params.productId] ?? 0));
+  if (totalToTransfer > oldReserve) {
+    return {
+      ok: false,
+      error: `Cannot transfer ${totalToTransfer} units — only ${oldReserve} available in Reserve.`,
+    };
+  }
+
+  const newReserve = oldReserve - totalToTransfer;
+  store.reserveStock[params.productId] = newReserve;
+  const now = new Date().toISOString();
+
+  for (const item of messList) {
+    const inv = store.inventory.find(
+      (i) => i.product_id === params.productId && i.mess === item.mess
+    );
+    if (!inv) continue;
+    const oldTotal = inv.total;
+    inv.total = oldTotal + item.qty;
+    inv.updated_at = now;
+
+    store.inventoryHistory.unshift({
+      id: crypto.randomUUID(),
+      product_id: params.productId,
+      product_name: product.name,
+      mess: item.mess,
+      changed_by: params.changedBy,
+      old_value: oldTotal,
+      new_value: inv.total,
+      reason: `Transferred +${item.qty} from Reserve (${oldReserve} → ${newReserve})${reasonNote}`,
+      created_at: now,
+    });
+  }
+
+  store.inventoryHistory.unshift({
+    id: crypto.randomUUID(),
+    product_id: params.productId,
+    product_name: product.name,
+    mess: "Reserve",
+    changed_by: params.changedBy,
+    old_value: oldReserve,
+    new_value: newReserve,
+    reason: `Transferred to ${summaryParts}${reasonNote}`,
+    created_at: now,
+  });
+
+  return { ok: true };
 }
 
 /**
