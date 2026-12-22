@@ -39,6 +39,31 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const [loggingIn, setLoggingIn] = useState(false);
 
   useEffect(() => {
+    let active = true;
+    let unsubscribe: (() => void) | undefined;
+
+    async function verifySupabaseToken(accessToken: string): Promise<boolean> {
+      const res = await fetch("/api/admin/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ accessToken }),
+      });
+      const data = await res.json();
+      if (!active) return false;
+
+      if (res.ok) {
+        setAuthenticated(true);
+        setAdminUser(data.username || "Admin");
+        setLoginError("");
+        return true;
+      }
+
+      setLoginError(data.error || "Access denied: email is not authorized.");
+      const sb = getSupabaseBrowserClient();
+      if (sb) await sb.auth.signOut();
+      return false;
+    }
+
     async function check() {
       try {
         const [sessionRes, setRes] = await Promise.all([
@@ -47,6 +72,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         ]);
         const session = await sessionRes.json();
         const settings = await setRes.json();
+        if (!active) return;
         setSalesOpen(Boolean(settings.salesOpen));
 
         if (session.authenticated) {
@@ -59,38 +85,36 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         if (isSupabaseClientConfigured) {
           const sb = getSupabaseBrowserClient();
           if (sb) {
+            const { data: sub } = sb.auth.onAuthStateChange(
+              async (_event, nextSession) => {
+                if (!active || !nextSession?.access_token) return;
+                await verifySupabaseToken(nextSession.access_token);
+              }
+            );
+            unsubscribe = () => sub.subscription.unsubscribe();
+
             const {
               data: { session: sbSession },
             } = await sb.auth.getSession();
             if (sbSession?.access_token) {
-              const res = await fetch("/api/admin/login", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ accessToken: sbSession.access_token }),
-              });
-              const data = await res.json();
-              if (res.ok) {
-                setAuthenticated(true);
-                setAdminUser(data.username || "Admin");
-                return;
-              } else {
-                // Reject unauthorized email and clear Supabase session
-                setLoginError(
-                  data.error || "Access denied: email is not authorized."
-                );
-                await sb.auth.signOut();
-              }
+              const ok = await verifySupabaseToken(sbSession.access_token);
+              if (ok) return;
             }
           }
         }
         setAuthenticated(false);
       } catch {
-        setAuthenticated(false);
+        if (active) setAuthenticated(false);
       } finally {
-        setChecked(true);
+        if (active) setChecked(true);
       }
     }
     check();
+
+    return () => {
+      active = false;
+      if (unsubscribe) unsubscribe();
+    };
   }, []);
 
   async function handleGoogleLogin() {
