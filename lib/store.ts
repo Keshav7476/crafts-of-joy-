@@ -145,7 +145,7 @@ function getMemoryStore(): MemoryStore {
           product_id: "SKU-04",
           product_name: "Beeswax Lavender Candle Jar",
           mess: "C Mess",
-          changed_by: "admin",
+          changed_by: "KESHAV",
           old_value: 8,
           new_value: 4,
           reason: "Reallocated 4 units to Day 1 display table",

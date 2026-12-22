@@ -78,7 +78,12 @@ export function verifyAdminToken(token: string | undefined): {
     if (!payload.exp || Date.now() > payload.exp) {
       return { valid: false };
     }
-    return { valid: true, username: payload.username || "Admin" };
+    const name = (payload.username || "").trim();
+    // Invalidate legacy generic "admin" cookies so everyone signs in with their real name
+    if (!name || name.toLowerCase() === "admin") {
+      return { valid: false };
+    }
+    return { valid: true, username: name };
   } catch {
     return { valid: false };
   }
