@@ -3,13 +3,10 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
-  AlertCircle,
   ArrowLeft,
   ArrowRight,
-  CheckCircle2,
   Clock,
   Gift,
-  KeyRound,
   Minus,
   Plus,
   ShoppingBag,
@@ -18,6 +15,24 @@ import {
 } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { ReceiptView } from "@/components/ReceiptView";
+import {
+  Alert,
+  Badge,
+  Button,
+  Footer,
+  GlassPanel,
+  IconButton,
+  Input,
+  PageBackground,
+  Select,
+  Stepper,
+} from "@/components/ui";
+import {
+  FloatingBalloons,
+  GiftTagArt,
+  KeyArt,
+  WrappedGiftArt,
+} from "@/components/artwork";
 import {
   ALLOWED_DOMAIN,
   HOSTELS,
@@ -310,430 +325,350 @@ export default function OrderPage() {
 
   if (catalogLoading || !authChecked) {
     return (
-      <div className="min-h-screen flex flex-col">
+      <PageBackground variant="festive">
         <Navbar />
-        <div className="flex-1 flex items-center justify-center p-8 text-sm text-earth-600">
-          Loading Crafts of Joy stall catalog...
+        <div className="flex-1 flex flex-col items-center justify-center p-8 gap-3">
+          <GiftTagArt className="h-12 w-12" />
+          <p className="text-sm text-wood-700">
+            Loading Crafts of Joy stall catalog...
+          </p>
         </div>
-      </div>
+      </PageBackground>
     );
   }
 
   if (!buyerEmail) {
     return (
-      <div className="min-h-screen flex flex-col">
+      <PageBackground variant="sakura">
         <Navbar />
         <main className="flex-1 flex items-center justify-center px-4 py-12">
-          <div className="w-full max-w-md rounded-2xl border border-earth-200 bg-white p-8 text-center shadow-sm">
-            <h1 className="font-display text-2xl font-bold text-earth-900">
+          <GlassPanel tone="form" className="w-full max-w-md p-8 text-center">
+            <div className="mx-auto mb-4 flex justify-center">
+              <GiftTagArt className="h-12 w-12" />
+            </div>
+            <h1 className="font-display text-3xl text-wood-900">
               Sign in required
             </h1>
-            <p className="mt-2 text-sm text-earth-600">
+            <p className="mt-2 text-sm text-wood-700">
               Please sign in with your {ALLOWED_DOMAIN} account on the home page
               before placing an order.
             </p>
-            <Link href="/" className="btn-primary mt-6 inline-flex">
-              <ArrowLeft className="h-4 w-4" />
-              Go to Home Page
-            </Link>
-          </div>
+            <div className="mt-6 flex justify-center">
+              <Link
+                href="/"
+                className="inline-flex items-center gap-2 rounded-full bg-sakura-600 px-6 py-2.5 text-sm font-medium text-white shadow-soft hover:bg-sakura-700 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sakura-600 focus-visible:ring-offset-2 focus-visible:ring-offset-cream"
+              >
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                Go to Home Page
+              </Link>
+            </div>
+          </GlassPanel>
         </main>
-      </div>
+        <Footer />
+      </PageBackground>
     );
   }
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <PageBackground variant="festive">
       <Navbar />
 
       <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
-        {/* Progress Stepper */}
-        <div className="no-print mb-8">
-          <div className="flex items-center justify-between">
-            {STEP_LABELS.map((label, idx) => {
-              const num = (idx + 1) as Step;
-              const isActive = step === num;
-              const isDone = step > num;
-              return (
-                <div key={label} className="flex flex-1 items-center last:flex-none">
-                  <div className="flex flex-col items-center gap-1.5">
-                    <div
-                      className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold transition ${
-                        isDone
-                          ? "bg-emerald-600 text-white"
-                          : isActive
-                          ? "bg-terracotta-600 text-white ring-4 ring-terracotta-100"
-                          : "bg-earth-100 text-earth-600"
-                      }`}
-                    >
-                      {isDone ? <CheckCircle2 className="h-4 w-4" /> : num}
-                    </div>
-                    <span
-                      className={`text-[11px] font-medium ${
-                        isActive ? "text-terracotta-700 font-semibold" : "text-earth-600"
-                      }`}
-                    >
-                      {label}
-                    </span>
-                  </div>
-                  {idx < STEP_LABELS.length - 1 && (
-                    <div
-                      className={`mx-2 h-0.5 flex-1 -mt-5 ${
-                        step > num ? "bg-emerald-500" : "bg-earth-200"
-                      }`}
-                    />
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
+        <Stepper steps={STEP_LABELS} currentStep={step} />
 
         {/* Closed Sales Banner */}
         {!salesOpen && step < 5 && (
-          <div className="mb-6 rounded-2xl border border-amber-300 bg-amber-50 p-4 flex items-start gap-3 text-amber-900">
-            <AlertCircle className="h-5 w-5 shrink-0 mt-0.5 text-amber-600" />
-            <div>
-              <p className="text-sm font-semibold">Sales are currently closed</p>
-              <p className="text-xs mt-0.5">
-                Orders can only be placed during stall hours when the admin opens
-                sales. Please check back at the stall!
-              </p>
-            </div>
+          <div className="mb-6">
+            <Alert variant="warning" title="Sales are currently closed">
+              Orders can only be placed during stall hours when the admin opens
+              sales. Please check back at the stall!
+            </Alert>
           </div>
         )}
 
         {/* Mode Notice */}
         {mode === "demo" && step === 1 && (
-          <div className="no-print mb-5 rounded-xl border border-terracotta-200 bg-terracotta-50/70 px-4 py-2.5 text-xs text-terracotta-800">
-            <strong>Demo Mode:</strong> Running with local sample stock (Supabase
-            keys not configured yet). Test OTPs appear live on the{" "}
-            <Link href="/admin/otp" className="underline font-semibold" target="_blank">
-              Admin OTP page
-            </Link>{" "}
-            (default login: <code>admin</code> / <code>coj2026admin</code>).
+          <div className="no-print mb-5">
+            <Alert variant="info">
+              <strong>Demo Mode:</strong> Running with local sample stock (Supabase
+              keys not configured yet). Test OTPs appear live on the{" "}
+              <Link href="/admin/otp" className="underline font-medium text-sakura-600" target="_blank">
+                Admin OTP page
+              </Link>
+              .
+            </Alert>
           </div>
         )}
 
         {errorMsg && (
-          <div className="no-print mb-5 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
-            <AlertCircle className="h-4 w-4 shrink-0" />
-            {errorMsg}
+          <div className="no-print mb-5">
+            <Alert variant="danger">{errorMsg}</Alert>
           </div>
         )}
 
         {/* STEP 1: Buyer Details */}
         {step === 1 && (
-          <div className="rounded-2xl border border-earth-200 bg-white p-6 shadow-sm sm:p-8">
+          <GlassPanel tone="form" className="p-6 sm:p-8">
             <div className="flex items-center gap-2.5 mb-6">
-              <UserCheck className="h-5 w-5 text-terracotta-600" />
-              <h1 className="font-display text-2xl font-bold text-earth-900">
+              <UserCheck className="h-5 w-5 text-sakura-600" aria-hidden="true" />
+              <h1 className="font-display text-3xl text-wood-900">
                 Buyer Details
               </h1>
             </div>
 
             <div className="grid gap-5 sm:grid-cols-2">
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-earth-700">
-                  Full Name
-                </label>
-                <input
-                  type="text"
-                  className="input-field bg-earth-100/60 cursor-not-allowed text-earth-700"
-                  value={buyerName}
-                  readOnly
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-earth-700">
-                  Logged-in Email ({ALLOWED_DOMAIN})
-                </label>
-                <input
-                  type="email"
-                  className="input-field bg-earth-100/60 cursor-not-allowed text-earth-700"
-                  value={buyerEmail}
-                  readOnly
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-earth-700">
-                  Student ID
-                </label>
-                <input
-                  type="text"
-                  className="input-field uppercase font-mono"
-                  value={buyerId}
-                  onChange={(e) => setBuyerId(e.target.value)}
-                  placeholder="e.g. 2025B7PS1103G"
-                />
-                {buyerIdCheck && (
-                  <p
-                    className={`mt-1 text-xs font-medium ${
-                      buyerIdCheck.valid ? "text-emerald-700" : "text-red-600"
-                    }`}
-                  >
-                    {buyerIdCheck.valid
-                      ? `Verified match: ${buyerIdCheck.email}`
-                      : "Invalid ID."}
-                  </p>
-                )}
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-earth-700">
-                  Phone Number
-                </label>
-                <input
-                  type="tel"
-                  className="input-field"
-                  value={buyerPhone}
-                  onChange={(e) => setBuyerPhone(e.target.value)}
-                  placeholder="e.g. 9876543210"
-                />
-              </div>
+              <Input
+                label="Full Name"
+                value={buyerName}
+                readOnly
+              />
+              <Input
+                label={`Logged-in Email (${ALLOWED_DOMAIN})`}
+                type="email"
+                value={buyerEmail}
+                readOnly
+              />
+              <Input
+                label="Student ID"
+                className="uppercase font-mono"
+                value={buyerId}
+                onChange={(e) => setBuyerId(e.target.value)}
+                placeholder="e.g. 2025B7PS1103G"
+                error={buyerIdCheck && !buyerIdCheck.valid ? "Invalid ID." : undefined}
+                hint={
+                  buyerIdCheck?.valid
+                    ? `Verified match: ${buyerIdCheck.email}`
+                    : undefined
+                }
+              />
+              <Input
+                label="Phone Number"
+                type="tel"
+                value={buyerPhone}
+                onChange={(e) => setBuyerPhone(e.target.value)}
+                placeholder="e.g. 9876543210"
+              />
             </div>
 
             <div className="mt-6">
-              <label className="mb-2 block text-xs font-semibold text-earth-700">
+              <label className="mb-2 block text-xs font-medium text-wood-700">
                 Select Stall / Mess Where You Are Standing
               </label>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
                 {MESSES.map((m) => (
                   <button
                     key={m}
                     type="button"
                     onClick={() => {
                       setMess(m);
-                      setCart({}); // reset cart when switching stall stock
+                      setCart({});
                     }}
-                    className={`flex flex-col items-center gap-1 rounded-xl border p-3.5 text-sm font-semibold transition ${
+                    className={`flex flex-col items-center gap-1.5 rounded-2xl border p-3.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sakura-600 ${
                       mess === m
-                        ? "border-terracotta-600 bg-terracotta-50 text-terracotta-800 ring-2 ring-terracotta-500/20"
-                        : "border-earth-200 bg-white text-earth-700 hover:bg-earth-100/60"
+                        ? "border-sakura-600 bg-sakura-200/45 text-wood-900 shadow-soft"
+                        : "border-wood-200 bg-white text-wood-700 hover:bg-wood-100"
                     }`}
                   >
-                    <Store className="h-4 w-4" />
+                    <Store
+                      className={`h-4 w-4 ${
+                        mess === m ? "text-sakura-600" : "text-wood-700"
+                      }`}
+                      aria-hidden="true"
+                    />
                     {m}
                   </button>
                 ))}
               </div>
             </div>
 
-            <div className="mt-8 flex justify-between items-center">
-              <Link href="/" className="btn-secondary">
-                <ArrowLeft className="h-4 w-4" />
+            <div className="mt-8 flex flex-wrap justify-between items-center gap-3">
+              <Link
+                href="/"
+                className="inline-flex items-center gap-2 rounded-full border border-wood-200 bg-cream px-5 py-2.5 text-sm font-medium text-wood-900 hover:bg-wood-100 transition"
+              >
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                 Back
               </Link>
-              <button
-                type="button"
+              <Button
                 onClick={handleNextFromStep1}
                 disabled={!salesOpen}
-                className="btn-primary"
               >
                 Select Products
-                <ArrowRight className="h-4 w-4" />
-              </button>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Button>
             </div>
-          </div>
+          </GlassPanel>
         )}
 
         {/* STEP 2: Select Products */}
         {step === 2 && (
-          <div className="space-y-6">
-            <div className="rounded-2xl border border-earth-200 bg-white p-6 shadow-sm sm:p-8">
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
-                <div>
-                  <div className="flex items-center gap-2.5">
-                    <ShoppingBag className="h-5 w-5 text-terracotta-600" />
-                    <h1 className="font-display text-2xl font-bold text-earth-900">
-                      Select Products
-                    </h1>
-                  </div>
-                  <p className="text-sm text-earth-600 mt-1">
-                    Showing live stock available at <strong>{mess}</strong>.
-                  </p>
+          <GlassPanel tone="form" className="p-6 sm:p-8">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+              <div>
+                <div className="flex items-center gap-2.5">
+                  <ShoppingBag className="h-5 w-5 text-sakura-600" aria-hidden="true" />
+                  <h1 className="font-display text-3xl text-wood-900">
+                    Select Products
+                  </h1>
                 </div>
-                <div className="rounded-xl bg-terracotta-50 border border-terracotta-200 px-4 py-2 text-right">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-terracotta-700">
-                    Live Subtotal
-                  </p>
-                  <p className="font-display text-xl font-bold text-terracotta-800">
-                    {formatINR(subtotal)}
-                  </p>
-                </div>
+                <p className="text-sm text-wood-700 mt-1">
+                  Showing live stock available at <strong>{mess}</strong>.
+                </p>
               </div>
-
-              <div className="grid gap-4 sm:grid-cols-2">
-                {products.map((product) => {
-                  const available = product.stock[mess].available;
-                  const qty = cart[product.id] || 0;
-                  const outOfStock = available <= 0;
-                  const lowStock =
-                    available > 0 && available <= product.low_stock_threshold;
-
-                  return (
-                    <div
-                      key={product.id}
-                      className={`rounded-2xl border p-5 transition flex flex-col justify-between ${
-                        outOfStock
-                          ? "border-earth-200 bg-earth-100/70 opacity-60 grayscale"
-                          : qty > 0
-                          ? "border-terracotta-500 bg-terracotta-50/30 shadow-sm"
-                          : "border-earth-200 bg-white"
-                      }`}
-                    >
-                      <div>
-                        <div className="flex items-start justify-between gap-2">
-                          <span className="rounded-md bg-earth-100 px-2 py-0.5 text-[11px] font-mono font-semibold text-earth-700">
-                            {product.id}
-                          </span>
-                          {outOfStock ? (
-                            <span className="rounded-full bg-red-100 px-2.5 py-0.5 text-[11px] font-semibold text-red-700">
-                              Out of Stock
-                            </span>
-                          ) : lowStock ? (
-                            <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
-                              Only {available} left
-                            </span>
-                          ) : (
-                            <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
-                              {available} in stock
-                            </span>
-                          )}
-                        </div>
-                        <h3 className="mt-3 font-display text-lg font-bold text-earth-900">
-                          {product.name}
-                        </h3>
-                        <p className="text-xs font-medium text-terracotta-700 mt-0.5">
-                          {product.artisan_group}
-                        </p>
-                        <p className="mt-2 text-xs text-earth-600 leading-relaxed">
-                          {product.description}
-                        </p>
-                      </div>
-
-                      <div className="mt-4 pt-3 border-t border-earth-100 flex items-center justify-between">
-                        <span className="font-display text-lg font-bold text-earth-900">
-                          {formatINR(product.price)}
-                        </span>
-
-                        {outOfStock ? (
-                          <span className="text-xs font-semibold text-earth-600">
-                            Unavailable
-                          </span>
-                        ) : (
-                          <div className="flex items-center gap-2 rounded-xl border border-earth-200 bg-white p-1">
-                            <button
-                              type="button"
-                              onClick={() => updateQty(product.id, -1, available)}
-                              disabled={qty === 0}
-                              className="flex h-7 w-7 items-center justify-center rounded-lg hover:bg-earth-100 disabled:opacity-30"
-                            >
-                              <Minus className="h-3.5 w-3.5" />
-                            </button>
-                            <span className="w-6 text-center text-sm font-bold">
-                              {qty}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => updateQty(product.id, 1, available)}
-                              disabled={qty >= available}
-                              className="flex h-7 w-7 items-center justify-center rounded-lg hover:bg-earth-100 disabled:opacity-30"
-                            >
-                              <Plus className="h-3.5 w-3.5" />
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-
-              <div className="mt-8 flex items-center justify-between">
-                <button
-                  type="button"
-                  onClick={() => setStep(1)}
-                  className="btn-secondary"
-                >
-                  <ArrowLeft className="h-4 w-4" />
-                  Buyer Details
-                </button>
-                <button
-                  type="button"
-                  onClick={handleNextFromStep2}
-                  disabled={selectedItems.length === 0}
-                  className="btn-primary"
-                >
-                  Recipient Details ({formatINR(subtotal)})
-                  <ArrowRight className="h-4 w-4" />
-                </button>
+              <div className="rounded-2xl bg-lavender-100 border border-lavender-300 px-4 py-2 text-right">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-wood-700">
+                  Live Subtotal
+                </p>
+                <p className="font-display text-2xl text-wood-900">
+                  {formatINR(subtotal)}
+                </p>
               </div>
             </div>
-          </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              {products.map((product) => {
+                const available = product.stock[mess].available;
+                const qty = cart[product.id] || 0;
+                const outOfStock = available <= 0;
+                const lowStock =
+                  available > 0 && available <= product.low_stock_threshold;
+
+                return (
+                  <div
+                    key={product.id}
+                    className={`rounded-3xl border p-5 transition flex flex-col justify-between ${
+                      outOfStock
+                        ? "border-wood-200 bg-wood-100/70 opacity-65"
+                        : qty > 0
+                        ? "border-sakura-600 bg-white shadow-soft"
+                        : "border-wood-200 bg-white"
+                    }`}
+                  >
+                    <div>
+                      <div className="flex items-start justify-between gap-2">
+                        <Badge variant="neutral" className="font-mono text-[11px] px-2.5">
+                          {product.id}
+                        </Badge>
+                        {outOfStock ? (
+                          <Badge variant="danger">Out of Stock</Badge>
+                        ) : lowStock ? (
+                          <Badge variant="warning">Only {available} left</Badge>
+                        ) : (
+                          <Badge variant="success">{available} in stock</Badge>
+                        )}
+                      </div>
+                      <h3 className="mt-3 font-display text-2xl text-wood-900">
+                        {product.name}
+                      </h3>
+                      <p className="text-xs font-medium text-sakura-600 mt-0.5">
+                        {product.artisan_group}
+                      </p>
+                      <p className="mt-2 text-xs text-wood-700 leading-relaxed">
+                        {product.description}
+                      </p>
+                    </div>
+
+                    <div className="mt-4 pt-3 border-t border-wood-200/70 flex items-center justify-between">
+                      <span className="font-display text-2xl text-wood-900">
+                        {formatINR(product.price)}
+                      </span>
+
+                      {outOfStock ? (
+                        <span className="text-xs font-medium text-wood-700">
+                          Unavailable
+                        </span>
+                      ) : (
+                        <div className="flex items-center gap-2 rounded-full border border-wood-200 bg-cream p-1">
+                          <IconButton
+                            aria-label={`Decrease quantity of ${product.name}`}
+                            onClick={() => updateQty(product.id, -1, available)}
+                            disabled={qty === 0}
+                          >
+                            <Minus className="h-3.5 w-3.5" aria-hidden="true" />
+                          </IconButton>
+                          <span className="w-6 text-center text-sm font-semibold text-wood-900">
+                            {qty}
+                          </span>
+                          <IconButton
+                            aria-label={`Increase quantity of ${product.name}`}
+                            onClick={() => updateQty(product.id, 1, available)}
+                            disabled={qty >= available}
+                          >
+                            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                          </IconButton>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
+              <Button variant="secondary" onClick={() => setStep(1)}>
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                Buyer Details
+              </Button>
+              <Button
+                onClick={handleNextFromStep2}
+                disabled={selectedItems.length === 0}
+              >
+                Recipient Details ({formatINR(subtotal)})
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Button>
+            </div>
+          </GlassPanel>
         )}
 
         {/* STEP 3: Recipient Details */}
         {step === 3 && (
-          <div className="rounded-2xl border border-earth-200 bg-white p-6 shadow-sm sm:p-8">
-            <div className="flex items-center gap-2.5 mb-1">
-              <Gift className="h-5 w-5 text-terracotta-600" />
-              <h1 className="font-display text-2xl font-bold text-earth-900">
-                Recipient Details
-              </h1>
-            </div>
-            <p className="text-sm text-earth-600 mb-6">
-              Your Crafts of Joy is anonymous.
-            </p>
+          <>
+            <FloatingBalloons className="mb-3" />
+            <GlassPanel tone="form" className="p-6 sm:p-8">
+              <div className="flex items-center gap-2.5 mb-1">
+                <Gift className="h-5 w-5 text-sakura-600" aria-hidden="true" />
+                <h1 className="font-display text-3xl text-wood-900">
+                  Recipient Details
+                </h1>
+              </div>
+              <p className="text-sm text-wood-700 mb-6">
+                Your Crafts of Joy is anonymous.
+              </p>
 
-            <label className="mb-6 flex items-center gap-3 rounded-xl border border-terracotta-200 bg-terracotta-50/50 p-4 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={isSelfGift}
-                onChange={(e) => setIsSelfGift(e.target.checked)}
-                className="h-4 w-4 rounded border-terracotta-400 text-terracotta-600 focus:ring-terracotta-500"
-              />
-              <span className="text-sm font-semibold text-earth-900">
-                Gift to myself
-              </span>
-            </label>
+              <label className="mb-6 flex items-center gap-3 rounded-2xl border border-sakura-200 bg-lavender-100/55 p-4 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={isSelfGift}
+                  onChange={(e) => setIsSelfGift(e.target.checked)}
+                  className="h-4 w-4 rounded border-wood-200 text-sakura-600 focus:ring-sakura-600"
+                />
+                <span className="text-sm font-medium text-wood-900">
+                  Gift to myself
+                </span>
+              </label>
 
-            {!isSelfGift && (
-              <div className="grid gap-5 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-earth-700">
-                    Recipient Name
-                  </label>
-                  <input
-                    type="text"
-                    className="input-field"
+              {!isSelfGift && (
+                <div className="grid gap-5 sm:grid-cols-2">
+                  <Input
+                    label="Recipient Name"
                     value={recipientName}
                     onChange={(e) => setRecipientName(e.target.value)}
                     placeholder="e.g. Meera Nair"
                   />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-earth-700">
-                    Recipient Student ID
-                  </label>
-                  <input
-                    type="text"
-                    className="input-field uppercase font-mono"
+                  <Input
+                    label="Recipient Student ID"
+                    className="uppercase font-mono"
                     value={recipientId}
                     onChange={(e) => setRecipientId(e.target.value)}
                     placeholder="e.g. 2025H1030131G"
+                    error={
+                      recipientIdCheck && !recipientIdCheck.valid
+                        ? "Invalid ID."
+                        : undefined
+                    }
                   />
-                  {recipientIdCheck && !recipientIdCheck.valid && (
-                    <p className="mt-1 text-xs font-medium text-red-600">
-                      Invalid ID.
-                    </p>
-                  )}
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-earth-700">
-                    Recipient Hostel
-                  </label>
-                  <select
-                    className="input-field"
+                  <Select
+                    label="Recipient Hostel"
                     value={recipientHostel}
                     onChange={(e) => setRecipientHostel(e.target.value)}
                   >
@@ -742,242 +677,234 @@ export default function OrderPage() {
                         {h}
                       </option>
                     ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-earth-700">
-                    Recipient Phone Number
-                  </label>
-                  <input
+                  </Select>
+                  <Input
+                    label="Recipient Phone Number"
                     type="tel"
-                    className="input-field"
                     value={recipientPhone}
                     onChange={(e) => setRecipientPhone(e.target.value)}
                     placeholder="e.g. 9876543211"
                   />
                 </div>
-              </div>
-            )}
+              )}
 
-            <div className="mt-8 flex items-center justify-between">
-              <button
-                type="button"
-                onClick={() => setStep(2)}
-                className="btn-secondary"
-              >
-                <ArrowLeft className="h-4 w-4" />
-                Products
-              </button>
-              <button
-                type="button"
-                onClick={handleNextFromStep3}
-                className="btn-primary"
-              >
-                Review Order
-                <ArrowRight className="h-4 w-4" />
-              </button>
-            </div>
-          </div>
+              <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
+                <Button variant="secondary" onClick={() => setStep(2)}>
+                  <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                  Products
+                </Button>
+                <Button onClick={handleNextFromStep3}>
+                  Review Order
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Button>
+              </div>
+            </GlassPanel>
+          </>
         )}
 
         {/* STEP 4: Review Order */}
         {step === 4 && (
-          <div className="rounded-2xl border border-earth-200 bg-white p-6 shadow-sm sm:p-8">
-            <h1 className="font-display text-2xl font-bold text-earth-900">
+          <GlassPanel tone="form" className="p-6 sm:p-8">
+            <h1 className="font-display text-3xl text-wood-900">
               Review Order
             </h1>
-            <p className="text-sm text-earth-600 mt-1 mb-6">
+            <p className="text-sm text-wood-700 mt-1 mb-6">
               Double-check every detail before generating your stall OTP.
             </p>
 
             <div className="grid gap-4 sm:grid-cols-2 mb-6">
-              <div className="rounded-xl bg-cream p-4 border border-earth-200/70">
-                <p className="text-xs font-semibold uppercase tracking-wider text-earth-600">
+              <div className="rounded-2xl bg-white p-4 border border-wood-200">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-wood-700">
                   Buyer Details
                 </p>
-                <p className="mt-1.5 font-semibold text-earth-900">{buyerName}</p>
-                <p className="text-xs text-earth-700 font-mono">
+                <p className="mt-1.5 font-medium text-wood-900">{buyerName}</p>
+                <p className="text-xs text-wood-700 font-mono">
                   {buyerId.toUpperCase()}
                 </p>
-                <p className="text-xs text-earth-600">{buyerEmail}</p>
-                <p className="text-xs text-earth-600">{buyerPhone}</p>
-                <p className="mt-2 inline-flex rounded-full bg-terracotta-100 px-2.5 py-0.5 text-xs font-semibold text-terracotta-800">
+                <p className="text-xs text-wood-700">{buyerEmail}</p>
+                <p className="text-xs text-wood-700">{buyerPhone}</p>
+                <Badge variant="sakura" className="mt-2.5">
                   Stall: {mess}
-                </p>
+                </Badge>
               </div>
 
-              <div className="rounded-xl bg-cream p-4 border border-earth-200/70">
-                <p className="text-xs font-semibold uppercase tracking-wider text-earth-600">
+              <div className="rounded-2xl bg-white p-4 border border-wood-200">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-wood-700">
                   Recipient Details
                 </p>
                 {isSelfGift ? (
-                  <p className="mt-2 text-sm font-semibold text-emerald-700">
+                  <p className="mt-2 text-sm font-medium text-success">
                     Gift to myself — collect now at {mess}
                   </p>
                 ) : (
                   <>
-                    <p className="mt-1.5 font-semibold text-earth-900">
+                    <p className="mt-1.5 font-medium text-wood-900">
                       {recipientName}
                     </p>
-                    <p className="text-xs text-earth-700 font-mono">
+                    <p className="text-xs text-wood-700 font-mono">
                       {recipientId.toUpperCase()}
                     </p>
-                    <p className="text-xs text-earth-600">
+                    <p className="text-xs text-wood-700">
                       {recipientIdCheck?.email}
                     </p>
-                    <p className="text-xs text-earth-600">
+                    <p className="text-xs text-wood-700">
                       Hostel: {recipientHostel} · {recipientPhone}
                     </p>
-                    <p className="mt-2 inline-flex rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
+                    <Badge variant="lavender" className="mt-2.5">
                       Pickup Stall: {getMessFromHostel(recipientHostel, mess)}
-                    </p>
+                    </Badge>
                   </>
                 )}
               </div>
             </div>
 
-            <div className="rounded-xl border border-earth-200 overflow-hidden mb-6">
-              <div className="bg-earth-100/70 px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-earth-700">
+            <div className="rounded-2xl border border-wood-200 bg-white overflow-hidden mb-6">
+              <div className="bg-wood-100 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-wood-700">
                 Selected Items
               </div>
-              <div className="divide-y divide-earth-100">
+              <div className="divide-y divide-wood-200/70">
                 {selectedItems.map((item) => (
                   <div
                     key={item.product_id}
                     className="flex items-center justify-between px-4 py-3 text-sm"
                   >
                     <div>
-                      <p className="font-medium text-earth-900">{item.name}</p>
-                      <p className="text-xs text-earth-600">
+                      <p className="font-medium text-wood-900">{item.name}</p>
+                      <p className="text-xs text-wood-700">
                         {formatINR(item.price)} × {item.quantity}
                       </p>
                     </div>
-                    <p className="font-semibold text-earth-900">
+                    <p className="font-semibold text-wood-900">
                       {formatINR(item.price * item.quantity)}
                     </p>
                   </div>
                 ))}
               </div>
-              <div className="flex items-center justify-between bg-cream px-4 py-3.5 border-t border-earth-200">
-                <span className="font-semibold text-earth-800">Subtotal</span>
-                <span className="font-display text-2xl font-bold text-terracotta-700">
+              <div className="flex items-center justify-between bg-cream px-4 py-3.5 border-t border-wood-200">
+                <span className="font-medium text-wood-900">Subtotal</span>
+                <span className="font-display text-3xl text-sakura-600">
                   {formatINR(subtotal)}
                 </span>
               </div>
             </div>
 
-            <label className="mb-6 flex items-start gap-3 rounded-xl border border-earth-200 bg-cream p-4 cursor-pointer">
+            <label className="mb-6 flex items-start gap-3 rounded-2xl border border-wood-200 bg-white p-4 cursor-pointer">
               <input
                 type="checkbox"
                 checked={swdConsent}
                 onChange={(e) => setSwdConsent(e.target.checked)}
-                className="mt-0.5 h-4 w-4 rounded border-terracotta-400 text-terracotta-600 focus:ring-terracotta-500"
+                className="mt-0.5 h-4 w-4 rounded border-wood-200 text-sakura-600 focus:ring-sakura-600"
               />
-              <span className="text-sm text-earth-800">
+              <span className="text-sm text-wood-900">
                 The amount will be deducted from SWD account. I give my consent
                 to deduct <strong>{formatINR(subtotal)}</strong> from my SWD
                 account.
               </span>
             </label>
 
-            <div className="flex items-center justify-between">
-              <button
-                type="button"
-                onClick={() => setStep(3)}
-                className="btn-secondary"
-              >
-                <ArrowLeft className="h-4 w-4" />
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <Button variant="secondary" onClick={() => setStep(3)}>
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                 Edit Recipient
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
+                size="lg"
+                loading={submitting}
                 onClick={handleConfirmOrder}
-                disabled={submitting || !salesOpen || !swdConsent}
-                className="btn-primary px-6 py-3"
+                disabled={!salesOpen || !swdConsent}
               >
                 {submitting ? "Reserving Stock..." : "Confirm and Place Order"}
-                <ArrowRight className="h-4 w-4" />
-              </button>
+                {!submitting && <ArrowRight className="h-4 w-4" aria-hidden="true" />}
+              </Button>
             </div>
-          </div>
+          </GlassPanel>
         )}
 
         {/* STEP 5: OTP Verification */}
         {step === 5 && placedOrder && (
-          <div className="mx-auto max-w-md rounded-2xl border border-earth-200 bg-white p-6 shadow-sm sm:p-8 text-center">
-            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-terracotta-50 text-terracotta-600">
-              <KeyRound className="h-7 w-7" />
+          <GlassPanel
+            tone="form"
+            className="mx-auto max-w-md p-6 sm:p-8 text-center"
+          >
+            <div className="mx-auto mb-3 flex justify-center">
+              <KeyArt className="h-14 w-14" />
             </div>
-            <h1 className="font-display text-2xl font-bold text-earth-900">
+            <h1 className="font-display text-3xl text-wood-900">
               Enter Stall OTP
             </h1>
-            <p className="mt-2 text-sm text-earth-600">
+            <p className="mt-2 text-sm text-wood-700">
               Ask the admin at <strong>{placedOrder.mess}</strong> for the
               6-digit OTP for order{" "}
-              <span className="font-mono font-bold text-terracotta-700">
+              <span className="font-mono font-semibold text-sakura-600">
                 {placedOrder.order_code}
               </span>
               .
             </p>
 
-            <div className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-amber-50 border border-amber-200 px-3 py-1 text-xs font-semibold text-amber-800">
-              <Clock className="h-3.5 w-3.5" />
-              Expires in {formatCountdown(secondsLeft)}
+            <div className="mt-4 flex justify-center">
+              <Badge variant={secondsLeft <= 120 ? "warning" : "lavender"}>
+                <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                Expires in {formatCountdown(secondsLeft)}
+              </Badge>
             </div>
 
             <form onSubmit={handleVerifyOtp} className="mt-6 space-y-4">
-              <input
+              <Input
                 type="text"
                 inputMode="numeric"
                 maxLength={6}
                 value={otpInput}
                 onChange={(e) => setOtpInput(e.target.value.replace(/\D/g, ""))}
                 placeholder="• • • • • •"
-                className="input-field text-center font-mono text-2xl tracking-[0.4em] font-bold py-3"
+                className="text-center font-mono text-2xl tracking-[0.4em] py-3"
+                aria-label="6-digit stall OTP"
                 required
               />
-              <button
+              <Button
                 type="submit"
-                disabled={submitting || otpInput.length !== 6 || secondsLeft === 0}
-                className="btn-primary w-full py-3"
+                size="lg"
+                loading={submitting}
+                disabled={otpInput.length !== 6 || secondsLeft === 0}
+                className="w-full"
               >
                 {submitting ? "Verifying..." : "Verify OTP & Confirm Order"}
-              </button>
+              </Button>
             </form>
 
             {mode === "demo" && (
-              <p className="mt-4 text-[11px] text-earth-600">
+              <p className="mt-4 text-[11px] text-wood-700">
                 Demo tip: Open{" "}
                 <Link
                   href="/admin/otp"
                   target="_blank"
-                  className="underline font-semibold text-terracotta-700"
+                  className="underline font-medium text-sakura-600"
                 >
                   /admin/otp
                 </Link>{" "}
                 in a new tab to read this order&apos;s live OTP.
               </p>
             )}
-          </div>
+          </GlassPanel>
         )}
 
         {/* STEP 6: Thank-you & Printable Receipt */}
         {step === 6 && placedOrder && (
           <div className="space-y-6">
+            <FloatingBalloons className="no-print" />
             <div className="no-print text-center">
-              <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
-                <CheckCircle2 className="h-8 w-8" />
+              <div className="mx-auto mb-3 flex justify-center">
+                <WrappedGiftArt className="h-16 w-16" />
               </div>
-              <h1 className="font-display text-3xl font-bold text-earth-900">
+              <h1 className="font-display text-4xl text-wood-900">
                 Thank You!
               </h1>
-              <p className="mt-2 text-sm text-earth-700 max-w-md mx-auto">
+              <p className="mt-2 text-sm text-wood-700 max-w-md mx-auto">
                 {placedOrder.is_self_gift
                   ? `Your order is confirmed! Please collect your craft right now at ${placedOrder.mess}.`
                   : "Your order is received and will be delivered shortly."}
               </p>
               {!placedOrder.is_self_gift && emailStatus && (
-                <p className="mt-1.5 text-xs text-earth-600">
+                <p className="mt-1.5 text-xs text-wood-700">
                   {emailStatus === "queued"
                     ? "The recipient will be notified anonymously in our end-of-day collection email."
                     : emailStatus === "sent"
@@ -989,9 +916,9 @@ export default function OrderPage() {
 
             <ReceiptView order={placedOrder} showPrintButton />
 
-            <div className="no-print flex justify-center gap-3 pt-2">
-              <button
-                type="button"
+            <div className="no-print flex flex-wrap justify-center gap-3 pt-2">
+              <Button
+                variant="secondary"
                 onClick={() => {
                   setCart({});
                   setPlacedOrder(null);
@@ -1000,19 +927,24 @@ export default function OrderPage() {
                   setRecipientId("");
                   setRecipientPhone("");
                   setIsSelfGift(false);
+                  setSwdConsent(false);
                   setStep(1);
                 }}
-                className="btn-secondary"
               >
                 Place Another Order
-              </button>
-              <Link href="/" className="btn-primary">
+              </Button>
+              <Link
+                href="/"
+                className="inline-flex items-center justify-center rounded-full bg-sakura-600 px-5 py-2.5 text-sm font-medium text-white shadow-soft hover:bg-sakura-700 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sakura-600 focus-visible:ring-offset-2 focus-visible:ring-offset-cream"
+              >
                 Back to Home
               </Link>
             </div>
           </div>
         )}
       </main>
-    </div>
+
+      <Footer />
+    </PageBackground>
   );
 }
