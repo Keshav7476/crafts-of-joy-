@@ -8,22 +8,61 @@
   }
 
   body {
-    background-color: #fbf7f0;
-    color: #2c1e16;
-    -webkit-font-smoothing: antialiased;
+    @apply bg-cream text-wood-900 antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-display font-normal text-wood-900;
   }
 }
 
-.input-field {
-  @apply w-full rounded-xl border border-earth-200 bg-white px-4 py-2.5 text-sm text-earth-900 placeholder:text-earth-600/50 focus:border-terracotta-500 focus:outline-none focus:ring-2 focus:ring-terracotta-500/20 transition;
+@keyframes petal-drift {
+  0% {
+    transform: translate3d(0, -10px, 0) rotate(0deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.75;
+  }
+  85% {
+    opacity: 0.75;
+  }
+  100% {
+    transform: translate3d(28px, 110px, 0) rotate(42deg);
+    opacity: 0;
+  }
 }
 
-.btn-primary {
-  @apply inline-flex items-center justify-center gap-2 rounded-xl bg-terracotta-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-terracotta-700 active:scale-[0.99] transition disabled:cursor-not-allowed disabled:opacity-50;
+@keyframes balloon-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -10px, 0);
+  }
 }
 
-.btn-secondary {
-  @apply inline-flex items-center justify-center gap-2 rounded-xl border border-earth-200 bg-white px-5 py-2.5 text-sm font-semibold text-earth-800 hover:bg-earth-100 transition disabled:cursor-not-allowed disabled:opacity-50;
+.animate-petal-drift {
+  animation: petal-drift 11s ease-in-out infinite;
+}
+
+.animate-balloon-float {
+  animation: balloon-float 6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .animate-petal-drift,
+  .animate-balloon-float {
+    animation: none !important;
+  }
 }
 
 @media print {
