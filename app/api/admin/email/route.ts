@@ -27,11 +27,14 @@ export async function GET() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const [logs, template, pendingOrders] = await Promise.all([
+  const [allLogs, template, pendingOrders] = await Promise.all([
     getEmailLogs(),
     getEmailTemplate(),
     getPendingEmailOrders(),
   ]);
+
+  // Only show logs for actual mail packets sent from the Admin Mail section
+  const logs = allLogs.filter((l) => Boolean(l.batch_id) && l.status === "sent");
 
   return NextResponse.json({
     logs,
@@ -176,37 +179,44 @@ export async function POST(req: NextRequest) {
       body,
     });
 
+    if (!sendRes.ok || sendRes.simulated) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error: sendRes.simulated
+            ? "Gmail SMTP is not configured. Use 'Open in Gmail' and click 'Mark Packet as Sent'."
+            : sendRes.error || "Failed to send batch email.",
+        },
+        { status: 400 }
+      );
+    }
+
     const newLog = await logEmail({
       order_id: null,
       order_code: batchId,
       recipient_email: `BCC (${bccEmails.length} recipients)`,
       subject,
       body,
-      status: sendRes.ok ? "sent" : "failed",
-      error_message: sendRes.error || null,
+      status: "sent",
+      error_message: null,
       batch_id: batchId,
       recipient_count: bccEmails.length,
       bcc_recipients: bccEmails,
       mess_label: messFilter,
     });
 
-    // Only mark these orders as sent when the batch succeeds,
-    // so new orders coming in after this go into the NEXT packet!
-    if (sendRes.ok) {
-      await markOrdersEmailBatchSent(
-        selectedOrders.map((o) => o.id),
-        batchId
-      );
-    }
+    await markOrdersEmailBatchSent(
+      selectedOrders.map((o) => o.id),
+      batchId
+    );
 
     return NextResponse.json({
-      ok: sendRes.ok,
+      ok: true,
       batchId,
       recipientCount: bccEmails.length,
-      ordersMarkedSent: sendRes.ok ? selectedOrders.length : 0,
-      simulated: Boolean(sendRes.simulated),
+      ordersMarkedSent: selectedOrders.length,
+      simulated: false,
       log: newLog,
-      error: sendRes.error,
     });
   }
 

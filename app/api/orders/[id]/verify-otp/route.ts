@@ -1,9 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import {
-  hasOrderConfirmationEmailSent,
-  logEmail,
-  verifyOrderOtp,
-} from "@/lib/store";
+import { verifyOrderOtp } from "@/lib/store";
 import { renderOrderConfirmationEmail, sendGiftEmail } from "@/lib/email";
 
 export const dynamic = "force-dynamic";
@@ -38,24 +34,12 @@ export async function POST(
     : "queued";
 
   try {
-    const alreadySent = await hasOrderConfirmationEmailSent(order.id);
-    if (!alreadySent && order.buyer_email) {
+    if (order.buyer_email) {
       const { subject, body: emailBody } = renderOrderConfirmationEmail(order);
       const sendRes = await sendGiftEmail({
         to: order.buyer_email,
         subject,
         body: emailBody,
-      });
-
-      await logEmail({
-        order_id: order.id,
-        order_code: order.order_code,
-        recipient_email: order.buyer_email,
-        subject,
-        body: emailBody,
-        status: sendRes.ok ? "sent" : "failed",
-        error_message: sendRes.error || null,
-        mess_label: order.mess,
       });
 
       if (sendRes.ok && !sendRes.simulated) {
