@@ -1,8 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Clock, KeyRound, RefreshCw } from "lucide-react";
+import { Clock, RefreshCw } from "lucide-react";
 import { AdminShell } from "@/components/AdminShell";
+import { Badge, Button, SolidPanel } from "@/components/ui";
+import { KeyArt } from "@/components/artwork";
 import { formatINR } from "@/lib/constants";
 import { Order } from "@/lib/types";
 
@@ -33,8 +35,11 @@ function OtpContent() {
     };
   }, [loadOtps]);
 
-  function getRemaining(iso: string): string {
-    const sec = Math.max(0, Math.floor((new Date(iso).getTime() - now) / 1000));
+  function getSecondsLeft(iso: string): number {
+    return Math.max(0, Math.floor((new Date(iso).getTime() - now) / 1000));
+  }
+
+  function formatRemaining(sec: number): string {
     const m = Math.floor(sec / 60);
     const s = sec % 60;
     return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
@@ -44,79 +49,80 @@ function OtpContent() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-bold text-earth-900">
+          <h1 className="font-display text-3xl text-wood-900">
             Live Stall OTPs
           </h1>
-          <p className="text-sm text-earth-600">
+          <p className="text-sm text-wood-700">
             Auto-refreshes every 5 seconds. Give the matching 6-digit OTP to the
             buyer standing at the stall.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={loadOtps}
-          className="btn-secondary text-xs py-2"
-        >
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+        <Button variant="secondary" size="sm" onClick={loadOtps} loading={loading}>
+          {!loading && <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />}
           Refresh
-        </button>
+        </Button>
       </div>
 
       {pendingOrders.length === 0 ? (
-        <div className="rounded-2xl border border-earth-200 bg-white p-12 text-center shadow-sm">
-          <KeyRound className="mx-auto mb-3 h-10 w-10 text-earth-600/50" />
-          <p className="font-display text-lg font-bold text-earth-900">
+        <SolidPanel className="p-12 text-center">
+          <div className="mx-auto mb-3 flex justify-center">
+            <KeyArt className="h-12 w-12" />
+          </div>
+          <p className="font-display text-2xl text-wood-900">
             No orders waiting for OTP
           </p>
-          <p className="mt-1 text-sm text-earth-600">
+          <p className="mt-1 text-sm text-wood-700">
             When a buyer clicks &ldquo;Confirm and place order&rdquo;, their OTP
             will appear right here.
           </p>
-        </div>
+        </SolidPanel>
       ) : (
         <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {pendingOrders.map((order) => (
-            <div
-              key={order.id}
-              className="rounded-2xl border-2 border-terracotta-200 bg-white p-6 shadow-sm flex flex-col justify-between"
-            >
-              <div>
-                <div className="flex items-center justify-between">
-                  <span className="rounded-full bg-terracotta-100 px-2.5 py-0.5 text-xs font-bold text-terracotta-800">
-                    {order.mess}
-                  </span>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
-                    <Clock className="h-3 w-3" />
-                    {getRemaining(order.otp_expires_at)}
-                  </span>
-                </div>
+          {pendingOrders.map((order) => {
+            const secLeft = getSecondsLeft(order.otp_expires_at);
+            return (
+              <SolidPanel key={order.id} className="p-6 flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <Badge variant="sakura">{order.mess}</Badge>
+                    <Badge variant={secLeft <= 120 ? "warning" : "lavender"}>
+                      <Clock className="h-3 w-3" aria-hidden="true" />
+                      {formatRemaining(secLeft)}
+                    </Badge>
+                  </div>
 
-                <div className="my-5 rounded-2xl bg-cream border border-earth-200 py-5 text-center">
-                  <p className="text-[11px] font-semibold uppercase tracking-widest text-earth-600">
-                    Order OTP
-                  </p>
-                  <p className="mt-1 font-mono text-4xl font-extrabold tracking-[0.2em] text-terracotta-700">
-                    {order.otp_code}
-                  </p>
-                </div>
+                  <div className="my-5 rounded-2xl bg-white border border-wood-200 py-5 text-center">
+                    <p className="text-[11px] font-semibold uppercase tracking-widest text-wood-700">
+                      Order OTP
+                    </p>
+                    <p className="mt-1 font-mono text-4xl font-semibold tracking-[0.2em] text-sakura-600">
+                      {order.otp_code}
+                    </p>
+                  </div>
 
-                <div className="space-y-1 text-xs text-earth-700">
-                  <p>
-                    <span className="text-earth-600">Order:</span>{" "}
-                    <strong className="font-mono">{order.order_code}</strong>
-                  </p>
-                  <p>
-                    <span className="text-earth-600">Buyer:</span>{" "}
-                    <strong>{order.buyer_name}</strong> ({order.buyer_id})
-                  </p>
-                  <p>
-                    <span className="text-earth-600">Total:</span>{" "}
-                    <strong>{formatINR(order.subtotal)}</strong>
-                  </p>
+                  <div className="space-y-1 text-xs text-wood-700">
+                    <p>
+                      Order:{" "}
+                      <strong className="font-mono text-wood-900">
+                        {order.order_code}
+                      </strong>
+                    </p>
+                    <p>
+                      Buyer:{" "}
+                      <strong className="text-wood-900">{order.buyer_name}</strong>{" "}
+                      ({order.buyer_id})
+                    </p>
+                    <p>
+                      Total:{" "}
+                      <strong className="text-wood-900">
+                        {formatINR(order.subtotal)}
+                      </strong>
+                    </p>
+                  </div>
                 </div>
-              </div>
-            </div>
-          ))}
+              </SolidPanel>
+            );
+          })}
         </div>
       )}
     </div>

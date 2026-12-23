@@ -6,12 +6,24 @@ import {
   Copy,
   ExternalLink,
   Mail,
-  Package,
   RefreshCw,
   RotateCcw,
   Users,
 } from "lucide-react";
 import { AdminShell } from "@/components/AdminShell";
+import {
+  Alert,
+  Badge,
+  Button,
+  SolidPanel,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+} from "@/components/ui";
+import { EnvelopeArt } from "@/components/artwork";
 import {
   DEFAULT_EMAIL_TEMPLATE,
   MESSES,
@@ -103,7 +115,6 @@ function EmailContent() {
 
   async function handleOpenGmail() {
     if (uniqueBccEmails.length === 0) return;
-    // Also copy BCC list as a handy backup if there are many emails
     try {
       await navigator.clipboard.writeText(uniqueBccEmails.join(", "));
     } catch {
@@ -181,55 +192,48 @@ function EmailContent() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-bold text-earth-900">
+          <h1 className="font-display text-3xl text-wood-900">
             End-of-Day BCC Email Batches
           </h1>
-          <p className="text-sm text-earth-600">
+          <p className="text-sm text-wood-700">
             Queue undelivered orders and send them all at once via{" "}
             <strong>BCC</strong> (anonymous). Once sent, that packet is closed
             and new orders automatically enter the next packet.
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold border border-emerald-200 bg-emerald-50 text-emerald-700">
-            <Mail className="h-3.5 w-3.5" />
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant="success">
+            <Mail className="h-3.5 w-3.5" aria-hidden="true" />
             Send via Gmail (BCC)
-          </span>
-          <button
-            type="button"
+          </Badge>
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={loadData}
-            className="btn-secondary text-xs py-2"
+            loading={loading}
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+            {!loading && <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />}
             Refresh
-          </button>
+          </Button>
         </div>
       </div>
 
       {message && (
-        <div
-          className={`rounded-xl border px-4 py-3 text-sm font-medium ${
-            message.type === "ok"
-              ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-              : "border-red-200 bg-red-50 text-red-700"
-          }`}
-        >
+        <Alert variant={message.type === "ok" ? "success" : "danger"}>
           {message.text}
-        </div>
+        </Alert>
       )}
 
       {/* Pending BCC Packet Card */}
-      <div className="rounded-2xl border-2 border-terracotta-200 bg-white p-6 shadow-sm space-y-5">
+      <SolidPanel className="p-6 space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-terracotta-50 text-terracotta-600">
-              <Package className="h-5 w-5" />
-            </div>
+            <EnvelopeArt className="h-10 w-10 shrink-0" />
             <div>
-              <h2 className="font-display text-xl font-bold text-earth-900">
+              <h2 className="font-display text-2xl text-wood-900">
                 Current Unsent Packet
               </h2>
-              <p className="text-xs text-earth-600">
+              <p className="text-xs text-wood-700">
                 Confirmed (<strong>Placed</strong>) undelivered gifts not yet
                 included in any sent email packet.
               </p>
@@ -243,39 +247,38 @@ function EmailContent() {
               ).length;
               const active = messFilter === m;
               return (
-                <button
+                <Button
                   key={m}
-                  type="button"
+                  size="sm"
+                  variant={active ? "primary" : "secondary"}
                   onClick={() => setMessFilter(m)}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold border transition ${
-                    active
-                      ? "bg-terracotta-600 border-terracotta-600 text-white"
-                      : "bg-cream border-earth-200 text-earth-700 hover:bg-earth-100"
-                  }`}
                 >
                   {m} Mail ({count})
-                </button>
+                </Button>
               );
             })}
           </div>
         </div>
 
         {filteredOrders.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-earth-200 bg-cream p-8 text-center">
-            <CheckCircle2 className="mx-auto mb-2 h-8 w-8 text-emerald-600/70" />
-            <p className="text-sm font-semibold text-earth-900">
+          <div className="rounded-2xl border border-dashed border-wood-200 bg-white p-8 text-center">
+            <CheckCircle2
+              className="mx-auto mb-2 h-8 w-8 text-success"
+              aria-hidden="true"
+            />
+            <p className="text-sm font-medium text-wood-900">
               Packet is empty — all caught up!
             </p>
-            <p className="text-xs text-earth-600 mt-1">
+            <p className="text-xs text-wood-700 mt-1">
               Any new orders placed from now on will automatically queue here for
               the next packet.
             </p>
           </div>
         ) : (
           <div className="space-y-4">
-            <div className="rounded-xl bg-cream border border-earth-200 p-4">
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-earth-700 mb-2">
-                <Users className="h-3.5 w-3.5 text-terracotta-600" />
+            <div className="rounded-2xl bg-white border border-wood-200 p-4">
+              <div className="flex items-center gap-1.5 text-xs font-medium text-wood-700 mb-2">
+                <Users className="h-3.5 w-3.5 text-sakura-600" aria-hidden="true" />
                 BCC Recipients ({uniqueBccEmails.length} unique email
                 {uniqueBccEmails.length === 1 ? "" : "s"} across{" "}
                 {filteredOrders.length} order
@@ -283,137 +286,118 @@ function EmailContent() {
               </div>
               <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto">
                 {uniqueBccEmails.map((email) => (
-                  <span
+                  <Badge
                     key={email}
-                    className="rounded-full bg-white border border-earth-200 px-2.5 py-0.5 font-mono text-[11px] text-earth-800"
+                    variant="neutral"
+                    className="font-mono text-[11px] px-2.5"
                   >
                     {email}
-                  </span>
+                  </Badge>
                 ))}
               </div>
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-xs text-earth-600">
+              <p className="text-xs text-wood-700">
                 Recipients are placed in <strong>BCC</strong> in Gmail so nobody
                 can see anyone else&apos;s email or the sender&apos;s identity.
                 {smtpConfigured ? " (Gmail SMTP ready)" : " (No API key needed!)"}
               </p>
               <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleCopyBcc}
-                  className="btn-secondary text-xs py-2.5"
-                >
-                  <Copy className="h-3.5 w-3.5" />
+                <Button variant="secondary" size="sm" onClick={handleCopyBcc}>
+                  <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                   {copiedBcc ? "Copied!" : "Copy BCC List"}
-                </button>
-                <button
-                  type="button"
+                </Button>
+                <Button
+                  variant="primary"
                   onClick={handleOpenGmail}
                   disabled={uniqueBccEmails.length === 0}
-                  className="btn-primary px-5 py-2.5"
                 >
-                  <ExternalLink className="h-4 w-4" />
+                  <ExternalLink className="h-4 w-4" aria-hidden="true" />
                   Open in Gmail (BCC {uniqueBccEmails.length})
-                </button>
-                <button
-                  type="button"
+                </Button>
+                <Button
+                  variant={gmailOpenedForFilter === messFilter ? "primary" : "secondary"}
+                  loading={sendingBatch}
                   onClick={handleMarkPacketSent}
-                  disabled={sendingBatch || uniqueBccEmails.length === 0}
-                  className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold border transition disabled:opacity-50 ${
-                    gmailOpenedForFilter === messFilter
-                      ? "bg-emerald-600 border-emerald-600 text-white hover:bg-emerald-700 shadow-sm"
-                      : "bg-emerald-50 border-emerald-300 text-emerald-800 hover:bg-emerald-100"
-                  }`}
+                  disabled={uniqueBccEmails.length === 0}
                 >
-                  <CheckCircle2 className="h-4 w-4" />
+                  <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                   {sendingBatch ? "Saving..." : "Mark Packet as Sent"}
-                </button>
+                </Button>
               </div>
             </div>
           </div>
         )}
-      </div>
+      </SolidPanel>
 
       {/* Sent / Failed Packet History Log */}
-      <div className="overflow-x-auto rounded-2xl border border-earth-200 bg-white shadow-sm">
-        <div className="border-b border-earth-200 bg-earth-100/50 px-4 py-3 text-xs font-semibold uppercase tracking-wider text-earth-700">
-          Sent Packets & Email History
-        </div>
-        <table className="w-full text-left text-sm">
-          <thead className="border-b border-earth-200 bg-earth-100/70 text-xs font-semibold uppercase tracking-wider text-earth-700">
-            <tr>
-              <th className="px-4 py-3.5">Packet / Order</th>
-              <th className="px-4 py-3.5">Stall</th>
-              <th className="px-4 py-3.5">Recipients (BCC)</th>
-              <th className="px-4 py-3.5">Time</th>
-              <th className="px-4 py-3.5">Status</th>
-              <th className="px-4 py-3.5 text-right">Action</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-earth-100">
-            {logs.length === 0 ? (
-              <tr>
-                <td colSpan={6} className="px-4 py-10 text-center text-earth-600">
-                  No email packets sent yet.
-                </td>
-              </tr>
-            ) : (
-              logs.map((log) => (
-                <tr key={log.id}>
-                  <td className="px-4 py-3 font-mono text-xs font-bold text-terracotta-700 whitespace-nowrap">
-                    {log.batch_id || log.order_code}
-                  </td>
-                  <td className="px-4 py-3 text-xs font-semibold text-earth-800">
-                    {log.mess_label || "—"}
-                  </td>
-                  <td className="px-4 py-3 text-xs font-medium text-earth-900">
-                    {log.recipient_email}
-                    {log.bcc_recipients && log.bcc_recipients.length > 0 && (
-                      <p className="mt-0.5 text-[11px] font-mono text-earth-600 truncate max-w-xs">
-                        {log.bcc_recipients.join(", ")}
-                      </p>
-                    )}
-                  </td>
-                  <td className="px-4 py-3 text-xs text-earth-600 whitespace-nowrap">
-                    {formatDateTime(log.sent_at)}
-                  </td>
-                  <td className="px-4 py-3">
-                    <span
-                      className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase ${
-                        log.status === "sent"
-                          ? "bg-emerald-100 text-emerald-800"
-                          : "bg-red-100 text-red-800"
-                      }`}
+      <Table>
+        <TableHead>
+          <tr>
+            <TableHeaderCell>Packet / Order</TableHeaderCell>
+            <TableHeaderCell>Stall</TableHeaderCell>
+            <TableHeaderCell>Recipients (BCC)</TableHeaderCell>
+            <TableHeaderCell>Time</TableHeaderCell>
+            <TableHeaderCell>Status</TableHeaderCell>
+            <TableHeaderCell className="text-right">Action</TableHeaderCell>
+          </tr>
+        </TableHead>
+        <TableBody>
+          {logs.length === 0 ? (
+            <TableRow>
+              <TableCell colSpan={6} className="py-10 text-center text-wood-700">
+                No email packets sent yet.
+              </TableCell>
+            </TableRow>
+          ) : (
+            logs.map((log) => (
+              <TableRow key={log.id}>
+                <TableCell className="font-mono text-xs font-semibold text-sakura-600 whitespace-nowrap">
+                  {log.batch_id || log.order_code}
+                </TableCell>
+                <TableCell className="text-xs font-semibold text-wood-900">
+                  {log.mess_label || "—"}
+                </TableCell>
+                <TableCell className="text-xs font-medium text-wood-900">
+                  {log.recipient_email}
+                  {log.bcc_recipients && log.bcc_recipients.length > 0 && (
+                    <p className="mt-0.5 text-[11px] font-mono text-wood-700 truncate max-w-xs">
+                      {log.bcc_recipients.join(", ")}
+                    </p>
+                  )}
+                </TableCell>
+                <TableCell className="text-xs text-wood-700 whitespace-nowrap">
+                  {formatDateTime(log.sent_at)}
+                </TableCell>
+                <TableCell>
+                  <Badge variant={log.status === "sent" ? "success" : "danger"}>
+                    {log.status === "sent" ? "Sent" : "Failed"}
+                  </Badge>
+                  {log.error_message && (
+                    <p className="mt-0.5 text-[11px] text-danger">
+                      {log.error_message}
+                    </p>
+                  )}
+                </TableCell>
+                <TableCell className="text-right">
+                  {log.status === "failed" && (
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      loading={resendingId === log.id}
+                      onClick={() => resendEmail(log.id)}
                     >
-                      {log.status}
-                    </span>
-                    {log.error_message && (
-                      <p className="mt-0.5 text-[11px] text-red-600">
-                        {log.error_message}
-                      </p>
-                    )}
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    {log.status === "failed" && (
-                      <button
-                        type="button"
-                        disabled={resendingId === log.id}
-                        onClick={() => resendEmail(log.id)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-terracotta-200 bg-terracotta-50 px-2.5 py-1.5 text-xs font-semibold text-terracotta-800 hover:bg-terracotta-100"
-                      >
-                        <RotateCcw className="h-3.5 w-3.5" />
-                        Resend
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+                      <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                      Resend
+                    </Button>
+                  )}
+                </TableCell>
+              </TableRow>
+            ))
+          )}
+        </TableBody>
+      </Table>
     </div>
   );
 }

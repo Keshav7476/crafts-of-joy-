@@ -7,9 +7,22 @@ import {
   GitCommitHorizontal,
   Plus,
   RefreshCw,
-  X,
 } from "lucide-react";
 import { AdminShell } from "@/components/AdminShell";
+import {
+  Alert,
+  Badge,
+  Button,
+  Input,
+  Modal,
+  SolidPanel,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+} from "@/components/ui";
 import { MESSES, formatDateTime } from "@/lib/constants";
 import {
   InventoryHistoryEntry,
@@ -196,307 +209,284 @@ function InventoryContent() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-bold text-earth-900">
+          <h1 className="font-display text-3xl text-wood-900">
             Inventory (Reserve &amp; Per Mess)
           </h1>
-          <p className="text-sm text-earth-600">
+          <p className="text-sm text-wood-700">
             Add new stock into <strong>Reserve</strong>, then transfer units to{" "}
             <strong>A, C, and D Mess</strong>. Tracks <strong>Total</strong>,{" "}
             <strong>Delivered</strong>, and <strong>Available</strong> stock per SKU.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={loadData}
-          className="btn-secondary text-xs py-2"
-        >
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+        <Button variant="secondary" size="sm" onClick={loadData} loading={loading}>
+          {!loading && <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />}
           Refresh
-        </button>
+        </Button>
       </div>
 
       {/* Low / Out of stock alert banner */}
       {alerts.length > 0 && (
-        <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4">
-          <div className="flex items-center gap-2 text-sm font-semibold text-amber-900 mb-2">
-            <AlertTriangle className="h-4 w-4 text-amber-600" />
+        <SolidPanel className="p-4 border-warning bg-warning/15">
+          <div className="flex items-center gap-2 text-sm font-medium text-wood-900 mb-2">
+            <AlertTriangle className="h-4 w-4 text-wood-900" aria-hidden="true" />
             Stock Alerts ({alerts.length})
           </div>
           <div className="flex flex-wrap gap-2">
             {alerts.map((a) => (
-              <span
+              <Badge
                 key={`${a.sku}-${a.mess}`}
-                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium ${
-                  a.available === 0
-                    ? "bg-red-100 text-red-800 border border-red-200"
-                    : "bg-white text-amber-900 border border-amber-200"
-                }`}
+                variant={a.available === 0 ? "danger" : "warning"}
               >
                 <strong>{a.sku}</strong> · {a.mess}:{" "}
                 {a.available === 0 ? "OUT OF STOCK" : `${a.available} left`}
-              </span>
+              </Badge>
             ))}
           </div>
-        </div>
+        </SolidPanel>
       )}
 
-      {error && (
-        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700">
-          {error}
-        </div>
-      )}
+      {error && <Alert variant="danger">{error}</Alert>}
 
       {/* SKU × Reserve × Mess Table */}
-      <div className="overflow-x-auto rounded-2xl border border-earth-200 bg-white shadow-sm">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b border-earth-200 bg-earth-100/70 text-xs font-semibold uppercase tracking-wider text-earth-700">
-            <tr>
-              <th className="px-4 py-3.5">SKU / Product</th>
-              <th className="px-4 py-3.5 text-center bg-saffron-50/90 text-earth-900">
-                Reserve
-              </th>
-              {MESSES.map((m) => (
-                <th key={m} className="px-4 py-3.5 text-center">
-                  {m}
-                </th>
-              ))}
-              <th className="px-4 py-3.5 text-center bg-terracotta-50/70 text-terracotta-900">
-                Aggregate Total
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-earth-100">
-            {products.length === 0 && !loading ? (
-              <tr>
-                <td colSpan={6} className="px-4 py-10 text-center">
-                  <p className="text-sm font-semibold text-earth-900">
-                    No inventory items found in the database yet.
-                  </p>
-                  <p className="mt-1 text-xs text-earth-600">
-                    Click below to insert 6 sample SHG products across A, C, and
-                    D Mess (or run <code>supabase/schema.sql</code> in Supabase).
-                  </p>
-                  <button
-                    type="button"
-                    onClick={handleSeedSample}
-                    disabled={seeding}
-                    className="btn-primary mt-4 text-xs py-2"
-                  >
-                    {seeding
-                      ? "Adding Sample Items..."
-                      : "Load Sample Inventory (6 SKUs)"}
-                  </button>
-                </td>
-              </tr>
-            ) : null}
-            {products.map((product) => {
-              const aggTotal = MESSES.reduce(
-                (s, m) => s + product.stock[m].total,
-                0
-              );
-              const aggSold = MESSES.reduce(
-                (s, m) => s + product.stock[m].reserved,
-                0
-              );
-              const aggAvail = Math.max(0, aggTotal - aggSold);
+      <Table>
+        <TableHead>
+          <tr>
+            <TableHeaderCell>SKU / Product</TableHeaderCell>
+            <TableHeaderCell className="text-center bg-lavender-100/70 text-wood-900">
+              Reserve
+            </TableHeaderCell>
+            {MESSES.map((m) => (
+              <TableHeaderCell key={m} className="text-center">
+                {m}
+              </TableHeaderCell>
+            ))}
+            <TableHeaderCell className="text-center bg-sakura-100 text-wood-900">
+              Aggregate Total
+            </TableHeaderCell>
+          </tr>
+        </TableHead>
+        <TableBody>
+          {products.length === 0 && !loading ? (
+            <TableRow>
+              <TableCell colSpan={6} className="py-10 text-center">
+                <p className="text-sm font-medium text-wood-900">
+                  No inventory items found in the database yet.
+                </p>
+                <p className="mt-1 text-xs text-wood-700">
+                  Click below to insert 6 sample SHG products across A, C, and
+                  D Mess (or run <code>supabase/schema.sql</code> in Supabase).
+                </p>
+                <Button
+                  size="sm"
+                  loading={seeding}
+                  onClick={handleSeedSample}
+                  className="mt-4"
+                >
+                  {seeding
+                    ? "Adding Sample Items..."
+                    : "Load Sample Inventory (6 SKUs)"}
+                </Button>
+              </TableCell>
+            </TableRow>
+          ) : null}
+          {products.map((product) => {
+            const aggTotal = MESSES.reduce(
+              (s, m) => s + product.stock[m].total,
+              0
+            );
+            const aggSold = MESSES.reduce(
+              (s, m) => s + product.stock[m].reserved,
+              0
+            );
+            const aggAvail = Math.max(0, aggTotal - aggSold);
 
-              return (
-                <tr key={product.id} className="hover:bg-cream/60">
-                  <td className="px-4 py-3.5">
-                    <span className="font-mono text-xs font-semibold text-earth-600">
-                      {product.id}
-                    </span>
-                    <p className="font-semibold text-earth-900">{product.name}</p>
-                  </td>
+            return (
+              <TableRow key={product.id}>
+                <TableCell>
+                  <span className="font-mono text-xs font-medium text-wood-700">
+                    {product.id}
+                  </span>
+                  <p className="font-medium text-wood-900">{product.name}</p>
+                </TableCell>
 
-                  {/* Reserve Column (with Add & Transfer buttons) */}
-                  <td className="px-4 py-3 text-center bg-saffron-50/40">
-                    <div className="inline-flex flex-col items-center rounded-xl border border-saffron-200 bg-white px-3 py-2 min-w-[140px]">
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-lg font-bold text-earth-900">
-                          {product.reserve}
-                        </span>
-                        <span className="text-[10px] font-semibold uppercase text-earth-600">
-                          in reserve
-                        </span>
-                      </div>
-                      <div className="mt-2 flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => openAddReserveModal(product)}
-                          className="inline-flex items-center gap-0.5 rounded-lg border border-earth-200 bg-cream px-2 py-1 text-[11px] font-semibold text-earth-800 hover:bg-earth-100"
-                          title="Add new stock to Reserve"
-                        >
-                          <Plus className="h-3 w-3" />
-                          Add
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => openTransferModal(product, "Reserve")}
-                          disabled={product.reserve <= 0}
-                          className="inline-flex items-center gap-1 rounded-lg bg-terracotta-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-terracotta-700 disabled:opacity-40 disabled:cursor-not-allowed"
-                          title="Transfer from Reserve to A, C, D Mess"
-                        >
-                          <ArrowRightLeft className="h-3 w-3" />
-                          Transfer
-                        </button>
-                      </div>
+                {/* Reserve Column */}
+                <TableCell className="text-center bg-lavender-100/35">
+                  <div className="inline-flex flex-col items-center rounded-2xl border border-lavender-300 bg-white px-3 py-2.5 min-w-[152px]">
+                    <div className="flex items-baseline gap-1.5">
+                      <span className="text-lg font-semibold text-wood-900">
+                        {product.reserve}
+                      </span>
+                      <span className="text-[10px] font-semibold uppercase text-wood-700">
+                        in reserve
+                      </span>
                     </div>
-                  </td>
+                    <div className="mt-2 flex items-center gap-1.5">
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => openAddReserveModal(product)}
+                        className="px-2.5 py-1"
+                        title="Add new stock to Reserve"
+                      >
+                        <Plus className="h-3 w-3" aria-hidden="true" />
+                        Add
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="primary"
+                        onClick={() => openTransferModal(product, "Reserve")}
+                        disabled={product.reserve <= 0}
+                        className="px-2.5 py-1"
+                        title="Transfer from Reserve to A, C, D Mess"
+                      >
+                        <ArrowRightLeft className="h-3 w-3" aria-hidden="true" />
+                        Transfer
+                      </Button>
+                    </div>
+                  </div>
+                </TableCell>
 
-                  {/* Read-only A, C, D Mess Columns (no edit buttons) */}
-                  {MESSES.map((m) => {
-                    const cell = product.stock[m];
-                    const isOut = cell.available === 0;
-                    const isLow =
-                      cell.available > 0 &&
-                      cell.available <= product.low_stock_threshold;
+                {/* A, C, D Mess Columns */}
+                {MESSES.map((m) => {
+                  const cell = product.stock[m];
+                  const isOut = cell.available === 0;
+                  const isLow =
+                    cell.available > 0 &&
+                    cell.available <= product.low_stock_threshold;
 
-                    return (
-                      <td key={m} className="px-4 py-3 text-center">
-                        <div
-                          className={`inline-flex flex-col items-center rounded-xl border px-3 py-2 min-w-[116px] ${
-                            isOut
-                              ? "border-red-200 bg-red-50"
-                              : isLow
-                              ? "border-amber-200 bg-amber-50"
-                              : "border-earth-200 bg-white"
-                          }`}
-                        >
-                          <div className="flex items-center gap-1.5">
-                            <span
-                              className={`text-base font-bold ${
-                                isOut
-                                  ? "text-red-700"
-                                  : isLow
-                                  ? "text-amber-800"
-                                  : "text-earth-900"
-                              }`}
-                            >
-                              {cell.available}
-                            </span>
-                            <span className="text-[10px] font-semibold uppercase text-earth-600">
-                              avail
-                            </span>
-                          </div>
-                          <p className="text-[11px] text-earth-600">
-                            Total: {cell.total} · Delivered: {cell.reserved}
-                          </p>
-                          <button
-                            type="button"
-                            onClick={() => openTransferModal(product, m)}
-                            disabled={cell.available <= 0}
-                            className="mt-1.5 inline-flex items-center gap-1 rounded-lg border border-earth-200 bg-cream px-2 py-1 text-[11px] font-semibold text-earth-800 hover:bg-earth-100 disabled:opacity-40 disabled:cursor-not-allowed"
-                            title={`Transfer from ${m} to Reserve or another mess`}
+                  return (
+                    <TableCell key={m} className="text-center">
+                      <div
+                        className={`inline-flex flex-col items-center rounded-2xl border px-3 py-2.5 min-w-[126px] ${
+                          isOut
+                            ? "border-danger/40 bg-danger/5"
+                            : isLow
+                            ? "border-warning bg-warning/15"
+                            : "border-wood-200 bg-white"
+                        }`}
+                      >
+                        <div className="flex items-baseline gap-1.5">
+                          <span
+                            className={`text-base font-semibold ${
+                              isOut ? "text-danger" : "text-wood-900"
+                            }`}
                           >
-                            <ArrowRightLeft className="h-3 w-3" />
-                            Transfer
-                          </button>
+                            {cell.available}
+                          </span>
+                          <span className="text-[10px] font-semibold uppercase text-wood-700">
+                            avail
+                          </span>
                         </div>
-                      </td>
-                    );
-                  })}
+                        <p className="text-[11px] text-wood-700">
+                          Total: {cell.total} · Delivered: {cell.reserved}
+                        </p>
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => openTransferModal(product, m)}
+                          disabled={cell.available <= 0}
+                          className="mt-2 px-2.5 py-1"
+                          title={`Transfer from ${m} to Reserve or another mess`}
+                        >
+                          <ArrowRightLeft className="h-3 w-3" aria-hidden="true" />
+                          Transfer
+                        </Button>
+                      </div>
+                    </TableCell>
+                  );
+                })}
 
-                  <td className="px-4 py-3.5 text-center bg-terracotta-50/40">
-                    <p className="text-base font-bold text-terracotta-900">
-                      {aggAvail} avail
-                    </p>
-                    <p className="text-[11px] text-earth-600">
-                      Total: {aggTotal} · Delivered: {aggSold}
-                    </p>
-                    <p className="text-[10px] text-earth-600 mt-0.5">
-                      + {product.reserve} in Reserve
-                    </p>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+                <TableCell className="text-center bg-sakura-100/50">
+                  <p className="text-base font-semibold text-wood-900">
+                    {aggAvail} avail
+                  </p>
+                  <p className="text-[11px] text-wood-700">
+                    Total: {aggTotal} · Delivered: {aggSold}
+                  </p>
+                  <p className="text-[10px] text-wood-700 mt-0.5">
+                    + {product.reserve} in Reserve
+                  </p>
+                </TableCell>
+              </TableRow>
+            );
+          })}
+        </TableBody>
+      </Table>
 
       {/* Excel-style Audit History Table */}
-      <div className="rounded-2xl border border-earth-200 bg-white shadow-sm overflow-hidden">
-        <div className="flex items-center justify-between gap-2 border-b border-earth-200 bg-earth-100/60 px-5 py-3.5">
+      <SolidPanel className="overflow-hidden">
+        <div className="flex items-center justify-between gap-2 border-b border-wood-200 bg-wood-100 px-5 py-3.5">
           <div className="flex items-center gap-2">
-            <GitCommitHorizontal className="h-4 w-4 text-terracotta-700" />
-            <h2 className="font-semibold text-sm text-earth-900">
+            <GitCommitHorizontal className="h-4 w-4 text-sakura-600" aria-hidden="true" />
+            <h2 className="font-medium text-sm text-wood-900">
               Inventory Change History (Audit Log)
             </h2>
           </div>
-          <span className="text-[11px] font-medium text-earth-600">
+          <span className="text-[11px] font-medium text-wood-700">
             {history.length} record{history.length === 1 ? "" : "s"}
           </span>
         </div>
 
         {history.length === 0 ? (
-          <p className="p-6 text-sm text-earth-600">
+          <p className="p-6 text-sm text-wood-700">
             No inventory transfers or reserve additions recorded yet.
           </p>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto bg-white">
             <table className="w-full text-left text-xs border-collapse">
-              <thead className="border-b border-earth-200 bg-earth-100/70 text-[11px] font-semibold uppercase tracking-wider text-earth-700">
+              <thead className="border-b border-wood-200 bg-wood-100/70 text-[11px] font-semibold uppercase tracking-wider text-wood-700">
                 <tr>
-                  <th className="px-4 py-3 border-r border-earth-200/70">Changed By</th>
-                  <th className="px-4 py-3 border-r border-earth-200/70">Date &amp; Time</th>
-                  <th className="px-4 py-3 border-r border-earth-200/70">SKU</th>
-                  <th className="px-4 py-3 border-r border-earth-200/70">Product</th>
-                  <th className="px-4 py-3 border-r border-earth-200/70">Location</th>
-                  <th className="px-4 py-3 border-r border-earth-200/70 text-right">Old Qty</th>
-                  <th className="px-4 py-3 border-r border-earth-200/70 text-right">New Qty</th>
-                  <th className="px-4 py-3 border-r border-earth-200/70 text-center">Change</th>
+                  <th className="px-4 py-3 border-r border-wood-200/70">Changed By</th>
+                  <th className="px-4 py-3 border-r border-wood-200/70">Date &amp; Time</th>
+                  <th className="px-4 py-3 border-r border-wood-200/70">SKU</th>
+                  <th className="px-4 py-3 border-r border-wood-200/70">Product</th>
+                  <th className="px-4 py-3 border-r border-wood-200/70">Location</th>
+                  <th className="px-4 py-3 border-r border-wood-200/70 text-right">Old Qty</th>
+                  <th className="px-4 py-3 border-r border-wood-200/70 text-right">New Qty</th>
+                  <th className="px-4 py-3 border-r border-wood-200/70 text-center">Change</th>
                   <th className="px-4 py-3">Details / Reason</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-earth-200/70">
+              <tbody className="divide-y divide-wood-200/70">
                 {history.map((entry) => {
                   const diff = entry.new_value - entry.old_value;
                   return (
-                    <tr key={entry.id} className="hover:bg-cream/60">
-                      <td className="px-4 py-2.5 border-r border-earth-200/50 font-semibold text-terracotta-800 whitespace-nowrap">
+                    <tr key={entry.id} className="hover:bg-cream">
+                      <td className="px-4 py-2.5 border-r border-wood-200/50 font-semibold text-sakura-600 whitespace-nowrap">
                         {entry.changed_by}
                       </td>
-                      <td className="px-4 py-2.5 border-r border-earth-200/50 text-earth-600 whitespace-nowrap">
+                      <td className="px-4 py-2.5 border-r border-wood-200/50 text-wood-700 whitespace-nowrap">
                         {formatDateTime(entry.created_at)}
                       </td>
-                      <td className="px-4 py-2.5 border-r border-earth-200/50 font-mono font-semibold text-earth-800 whitespace-nowrap">
+                      <td className="px-4 py-2.5 border-r border-wood-200/50 font-mono font-semibold text-wood-900 whitespace-nowrap">
                         {entry.product_id}
                       </td>
-                      <td className="px-4 py-2.5 border-r border-earth-200/50 font-medium text-earth-900 min-w-[160px]">
+                      <td className="px-4 py-2.5 border-r border-wood-200/50 font-medium text-wood-900 min-w-[160px]">
                         {entry.product_name}
                       </td>
-                      <td className="px-4 py-2.5 border-r border-earth-200/50 whitespace-nowrap">
-                        <span
-                          className={`inline-flex rounded-md px-2 py-0.5 text-[11px] font-semibold ${
-                            entry.mess === "Reserve"
-                              ? "bg-saffron-100 text-earth-900"
-                              : "bg-earth-100 text-earth-800"
-                          }`}
+                      <td className="px-4 py-2.5 border-r border-wood-200/50 whitespace-nowrap">
+                        <Badge
+                          variant={entry.mess === "Reserve" ? "lavender" : "neutral"}
+                          className="text-[11px] px-2.5"
                         >
                           {entry.mess}
-                        </span>
+                        </Badge>
                       </td>
-                      <td className="px-4 py-2.5 border-r border-earth-200/50 text-right font-mono text-earth-600">
+                      <td className="px-4 py-2.5 border-r border-wood-200/50 text-right font-mono text-wood-700">
                         {entry.old_value}
                       </td>
-                      <td className="px-4 py-2.5 border-r border-earth-200/50 text-right font-mono font-bold text-earth-900">
+                      <td className="px-4 py-2.5 border-r border-wood-200/50 text-right font-mono font-semibold text-wood-900">
                         {entry.new_value}
                       </td>
-                      <td className="px-4 py-2.5 border-r border-earth-200/50 text-center whitespace-nowrap">
-                        <span
-                          className={`inline-flex rounded-full px-2 py-0.5 font-mono text-[11px] font-bold ${
-                            diff > 0
-                              ? "bg-emerald-100 text-emerald-800"
-                              : diff < 0
-                              ? "bg-amber-100 text-amber-900"
-                              : "bg-earth-100 text-earth-700"
-                          }`}
+                      <td className="px-4 py-2.5 border-r border-wood-200/50 text-center whitespace-nowrap">
+                        <Badge
+                          variant={diff > 0 ? "success" : diff < 0 ? "warning" : "neutral"}
+                          className="font-mono text-[11px] px-2"
                         >
                           {diff > 0 ? `+${diff}` : diff}
-                        </span>
+                        </Badge>
                       </td>
-                      <td className="px-4 py-2.5 text-earth-700 min-w-[180px]">
+                      <td className="px-4 py-2.5 text-wood-700 min-w-[180px]">
                         {entry.reason || "—"}
                       </td>
                     </tr>
@@ -506,187 +496,134 @@ function InventoryContent() {
             </table>
           </div>
         )}
-      </div>
+      </SolidPanel>
 
-      {/* Transfer Between Reserve / A / C / D Mess Modal */}
-      {transferState && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-earth-900/50 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl border border-earth-200 bg-white p-6 shadow-xl">
-            <div className="flex items-start justify-between">
-              <div>
-                <h3 className="font-display text-xl font-bold text-earth-900">
-                  Transfer from {transferState.source}
-                </h3>
-                <p className="mt-1 text-xs text-earth-600">
-                  {transferState.product.id} — {transferState.product.name}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setTransferState(null)}
-                className="rounded-lg p-1 text-earth-600 hover:bg-earth-100"
-              >
-                <X className="h-4 w-4" />
-              </button>
+      {/* Transfer Modal */}
+      <Modal
+        open={Boolean(transferState)}
+        onClose={() => setTransferState(null)}
+        surface="solid"
+        title={transferState ? `Transfer from ${transferState.source}` : ""}
+        subtitle={
+          transferState
+            ? `${transferState.product.id} — ${transferState.product.name}`
+            : ""
+        }
+      >
+        {transferState && (
+          <form onSubmit={handleConfirmTransfer} className="space-y-4">
+            <div className="rounded-2xl bg-lavender-100 p-3 text-xs text-wood-900 border border-lavender-300 flex items-center justify-between">
+              <span>
+                Available in {transferState.source}:{" "}
+                <strong className="text-base">{transferState.available}</strong>
+              </span>
+              <span>
+                Remaining after transfer:{" "}
+                <strong
+                  className={
+                    transferState.available - transferSum < 0
+                      ? "text-danger"
+                      : "text-success"
+                  }
+                >
+                  {transferState.available - transferSum}
+                </strong>
+              </span>
             </div>
 
-            <form onSubmit={handleConfirmTransfer} className="mt-5 space-y-4">
-              <div className="rounded-xl bg-saffron-50 p-3 text-xs text-earth-800 border border-saffron-200 flex items-center justify-between">
-                <span>
-                  Available in {transferState.source}:{" "}
-                  <strong className="text-base">{transferState.available}</strong>
-                </span>
-                <span>
-                  Remaining after transfer:{" "}
-                  <strong
-                    className={
-                      transferState.available - transferSum < 0
-                        ? "text-red-700"
-                        : "text-emerald-700"
-                    }
-                  >
-                    {transferState.available - transferSum}
-                  </strong>
-                </span>
-              </div>
-
-              <div className="grid grid-cols-3 gap-3">
-                {transferTargets.map((loc) => (
-                  <div key={loc}>
-                    <label className="mb-1 block text-xs font-semibold text-earth-700">
-                      To {loc}
-                    </label>
-                    <input
-                      type="number"
-                      min={0}
-                      max={transferState.available}
-                      className="input-field font-mono text-center"
-                      value={allocations[loc] ?? "0"}
-                      onChange={(e) =>
-                        setAllocations((prev) => ({
-                          ...prev,
-                          [loc]: e.target.value,
-                        }))
-                      }
-                    />
-                  </div>
-                ))}
-              </div>
-
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-earth-700">
-                  Note / Reason (optional)
-                </label>
-                <input
-                  type="text"
-                  className="input-field"
-                  value={transferReason}
-                  onChange={(e) => setTransferReason(e.target.value)}
-                  placeholder="e.g. Stall rebalancing"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setTransferState(null)}
-                  className="btn-secondary"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={
-                    savingTransfer ||
-                    transferSum <= 0 ||
-                    transferSum > transferState.available
+            <div className="grid grid-cols-3 gap-3">
+              {transferTargets.map((loc) => (
+                <Input
+                  key={loc}
+                  label={`To ${loc}`}
+                  type="number"
+                  min={0}
+                  max={transferState.available}
+                  className="font-mono text-center"
+                  value={allocations[loc] ?? "0"}
+                  onChange={(e) =>
+                    setAllocations((prev) => ({
+                      ...prev,
+                      [loc]: e.target.value,
+                    }))
                   }
-                  className="btn-primary"
-                >
-                  {savingTransfer
-                    ? "Transferring..."
-                    : `Transfer ${transferSum} Unit${transferSum === 1 ? "" : "s"}`}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+                />
+              ))}
+            </div>
+
+            <Input
+              label="Note / Reason (optional)"
+              value={transferReason}
+              onChange={(e) => setTransferReason(e.target.value)}
+              placeholder="e.g. Stall rebalancing"
+            />
+
+            <div className="flex justify-end gap-2 pt-2">
+              <Button variant="secondary" onClick={() => setTransferState(null)}>
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                loading={savingTransfer}
+                disabled={
+                  transferSum <= 0 || transferSum > transferState.available
+                }
+              >
+                {savingTransfer
+                  ? "Transferring..."
+                  : `Transfer ${transferSum} Unit${transferSum === 1 ? "" : "s"}`}
+              </Button>
+            </div>
+          </form>
+        )}
+      </Modal>
 
       {/* Add Stock to Reserve Modal */}
-      {addReserveProduct && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-earth-900/50 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl border border-earth-200 bg-white p-6 shadow-xl">
-            <div className="flex items-start justify-between">
-              <div>
-                <h3 className="font-display text-xl font-bold text-earth-900">
-                  Add Stock to Reserve
-                </h3>
-                <p className="mt-1 text-xs text-earth-600">
-                  {addReserveProduct.id} — {addReserveProduct.name}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setAddReserveProduct(null)}
-                className="rounded-lg p-1 text-earth-600 hover:bg-earth-100"
-              >
-                <X className="h-4 w-4" />
-              </button>
+      <Modal
+        open={Boolean(addReserveProduct)}
+        onClose={() => setAddReserveProduct(null)}
+        surface="solid"
+        title="Add Stock to Reserve"
+        subtitle={
+          addReserveProduct
+            ? `${addReserveProduct.id} — ${addReserveProduct.name}`
+            : ""
+        }
+      >
+        {addReserveProduct && (
+          <form onSubmit={handleConfirmAddReserve} className="space-y-4">
+            <div className="rounded-2xl bg-white p-3 text-xs text-wood-700 border border-wood-200">
+              Current Reserve: <strong className="text-wood-900">{addReserveProduct.reserve}</strong>
             </div>
 
-            <form onSubmit={handleConfirmAddReserve} className="mt-5 space-y-4">
-              <div className="rounded-xl bg-cream p-3 text-xs text-earth-700 border border-earth-200">
-                Current Reserve: <strong>{addReserveProduct.reserve}</strong>
-              </div>
+            <Input
+              label="Quantity to Add"
+              type="number"
+              min={1}
+              className="font-mono"
+              value={addQty}
+              onChange={(e) => setAddQty(e.target.value)}
+              required
+            />
 
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-earth-700">
-                  Quantity to Add
-                </label>
-                <input
-                  type="number"
-                  min={1}
-                  className="input-field font-mono"
-                  value={addQty}
-                  onChange={(e) => setAddQty(e.target.value)}
-                  required
-                />
-              </div>
+            <Input
+              label="Note / Reason (optional)"
+              value={addReason}
+              onChange={(e) => setAddReason(e.target.value)}
+              placeholder="e.g. Received new batch from SHG"
+            />
 
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-earth-700">
-                  Note / Reason (optional)
-                </label>
-                <input
-                  type="text"
-                  className="input-field"
-                  value={addReason}
-                  onChange={(e) => setAddReason(e.target.value)}
-                  placeholder="e.g. Received new batch from SHG"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setAddReserveProduct(null)}
-                  className="btn-secondary"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={savingAdd}
-                  className="btn-primary"
-                >
-                  {savingAdd ? "Adding..." : "Add to Reserve"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+            <div className="flex justify-end gap-2 pt-2">
+              <Button variant="secondary" onClick={() => setAddReserveProduct(null)}>
+                Cancel
+              </Button>
+              <Button type="submit" loading={savingAdd}>
+                {savingAdd ? "Adding..." : "Add to Reserve"}
+              </Button>
+            </div>
+          </form>
+        )}
+      </Modal>
     </div>
   );
 }
