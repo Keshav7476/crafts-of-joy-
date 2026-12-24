@@ -62,7 +62,7 @@ export default function OrderPage() {
   const [buyerEmail, setBuyerEmail] = useState("");
   const [buyerId, setBuyerId] = useState("");
   const [buyerPhone, setBuyerPhone] = useState("");
-  const [mess, setMess] = useState<MessName>("D Mess");
+  const [mess, setMess] = useState<MessName | "">("");
   const [authChecked, setAuthChecked] = useState(false);
 
   // Cart state: product_id -> quantity
@@ -198,6 +198,10 @@ export default function OrderPage() {
     }
     if (!isValidPhone(buyerPhone)) {
       setErrorMsg("Please enter a valid 10-digit phone number.");
+      return;
+    }
+    if (!mess) {
+      setErrorMsg("Please select a stall / mess.");
       return;
     }
     setStep(2);
@@ -549,7 +553,7 @@ export default function OrderPage() {
                     </h1>
                   </div>
                   <p className="text-sm text-earth-600 mt-1">
-                    Showing live stock available at <strong>{mess}</strong>.
+                    Showing live stock available across all stalls &amp; reserve.
                   </p>
                 </div>
                 <div className="rounded-xl bg-terracotta-50 border border-terracotta-200 px-4 py-2 text-right">
@@ -564,7 +568,12 @@ export default function OrderPage() {
 
               <div className="grid gap-4 sm:grid-cols-2">
                 {products.map((product) => {
-                  const available = product.stock[mess].available;
+                  const available =
+                    (product.reserve ?? 0) +
+                    MESSES.reduce(
+                      (sum, m) => sum + product.stock[m].available,
+                      0
+                    );
                   const qty = cart[product.id] || 0;
                   const outOfStock = available <= 0;
                   const lowStock =
@@ -829,7 +838,7 @@ export default function OrderPage() {
                       Hostel: {recipientHostel} · {recipientPhone}
                     </p>
                     <p className="mt-2 inline-flex rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
-                      Pickup Stall: {getMessFromHostel(recipientHostel, mess)}
+                      Pickup Stall: {getMessFromHostel(recipientHostel, mess || undefined)}
                     </p>
                   </>
                 )}
