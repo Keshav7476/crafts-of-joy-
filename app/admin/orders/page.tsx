@@ -96,6 +96,21 @@ function OrdersContent() {
     });
   }, [activeOrders, activeTab, searchQuery]);
 
+  const deliverySummary = useMemo(() => {
+    let deliveredProducts = 0;
+    let notDeliveredProducts = 0;
+    for (const o of activeOrders) {
+      if (activeTab !== "ALL" && getAssignedMess(o) !== activeTab) continue;
+      const qty = (o.items || []).reduce((sum, item) => sum + Number(item.quantity || 0), 0);
+      if (o.status === "Delivered") {
+        deliveredProducts += qty;
+      } else if (o.status === "Placed") {
+        notDeliveredProducts += qty;
+      }
+    }
+    return { deliveredProducts, notDeliveredProducts };
+  }, [activeOrders, activeTab]);
+
   const loadOrders = useCallback(async () => {
     setLoading(true);
     try {
@@ -243,6 +258,26 @@ function OrdersContent() {
           {error}
         </div>
       )}
+
+      {/* Delivered & Not Delivered Summary */}
+      <div className="no-print grid grid-cols-2 gap-3 sm:max-w-md">
+        <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 px-4 py-3">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-800">
+            Delivered ({activeTab === "ALL" ? "All" : activeTab})
+          </p>
+          <p className="mt-0.5 text-2xl font-bold text-emerald-900">
+            {deliverySummary.deliveredProducts}
+          </p>
+        </div>
+        <div className="rounded-2xl border border-red-200 bg-red-50/70 px-4 py-3">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-red-800">
+            Not Delivered ({activeTab === "ALL" ? "All" : activeTab})
+          </p>
+          <p className="mt-0.5 text-2xl font-bold text-red-900">
+            {deliverySummary.notDeliveredProducts}
+          </p>
+        </div>
+      </div>
 
       {/* Search Bar & Mess-Based Tabs */}
       <div className="no-print flex flex-col gap-3 rounded-2xl border border-earth-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">

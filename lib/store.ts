@@ -175,24 +175,29 @@ function buildProductsWithStock(
   products: Product[],
   inventory: InventoryItem[],
   reserveMap: Record<string, number> = {},
-  deliveredMap: Record<string, Record<MessName, number>> = {}
+  statsMap: {
+    delivered: Record<string, Record<MessName, number>>;
+    notDelivered: Record<string, Record<MessName, number>>;
+  } = { delivered: {}, notDelivered: {} }
 ): ProductWithStock[] {
   return products.map((product) => {
     const stock = {
-      "A Mess": { total: 0, reserved: 0, delivered: 0, available: 0 },
-      "C Mess": { total: 0, reserved: 0, delivered: 0, available: 0 },
-      "D Mess": { total: 0, reserved: 0, delivered: 0, available: 0 },
+      "A Mess": { total: 0, reserved: 0, delivered: 0, not_delivered: 0, available: 0 },
+      "C Mess": { total: 0, reserved: 0, delivered: 0, not_delivered: 0, available: 0 },
+      "D Mess": { total: 0, reserved: 0, delivered: 0, not_delivered: 0, available: 0 },
     };
     for (const mess of MESSES) {
       const entry = inventory.find(
         (i) => i.product_id === product.id && i.mess === mess
       );
       const total = entry?.total ?? 0;
-      const delivered = deliveredMap[product.id]?.[mess] ?? 0;
+      const delivered = statsMap.delivered[product.id]?.[mess] ?? 0;
+      const notDelivered = statsMap.notDelivered[product.id]?.[mess] ?? 0;
       stock[mess] = {
         total,
         reserved: 0,
         delivered,
+        not_delivered: notDelivered,
         available: Math.max(0, total),
       };
     }
@@ -204,22 +209,32 @@ function buildProductsWithStock(
   });
 }
 
-function computeDeliveredMap(
+function computeDeliveryStatsMap(
   orders: Pick<Order, "status" | "mess" | "items">[]
-): Record<string, Record<MessName, number>> {
-  const map: Record<string, Record<MessName, number>> = {};
+): {
+  delivered: Record<string, Record<MessName, number>>;
+  notDelivered: Record<string, Record<MessName, number>>;
+} {
+  const delivered: Record<string, Record<MessName, number>> = {};
+  const notDelivered: Record<string, Record<MessName, number>> = {};
   for (const order of orders) {
-    if (order.status !== "Delivered") continue;
+    const target =
+      order.status === "Delivered"
+        ? delivered
+        : order.status === "Placed"
+        ? notDelivered
+        : null;
+    if (!target) continue;
     for (const item of order.items || []) {
-      if (!map[item.product_id]) {
-        map[item.product_id] = { "A Mess": 0, "C Mess": 0, "D Mess": 0 };
+      if (!target[item.product_id]) {
+        target[item.product_id] = { "A Mess": 0, "C Mess": 0, "D Mess": 0 };
       }
       if (MESSES.includes(order.mess)) {
-        map[item.product_id][order.mess] += item.quantity;
+        target[item.product_id][order.mess] += item.quantity;
       }
     }
   }
-  return map;
+  return { delivered, notDelivered };
 }
 
 // ============================================================================
@@ -241,7 +256,7 @@ export async function getCatalog(): Promise<{
       sb
         .from("orders")
         .select("status, mess, items")
-        .eq("status", "Delivered"),
+        .in("status", ["Delivered", "Placed"]),
     ]);
     const products = (prodRes.data || []) as Product[];
     const inventory = (invRes.data || []) as InventoryItem[];
@@ -251,24 +266,24 @@ export async function getCatalog(): Promise<{
       resvRes.data?.value && typeof resvRes.data.value === "object"
         ? (resvRes.data.value as Record<string, number>)
         : {};
-    const deliveredMap = computeDeliveredMap(
+    const statsMap = computeDeliveryStatsMap(
       (delRes.data || []) as Pick<Order, "status" | "mess" | "items">[]
     );
     return {
-      products: buildProductsWithStock(products, inventory, reserveMap, deliveredMap),
+      products: buildProductsWithStock(products, inventory, reserveMap, statsMap),
       salesOpen,
       mode: "supabase",
     };
   }
 
   const store = getMemoryStore();
-  const deliveredMap = computeDeliveredMap(store.orders);
+  const statsMap = computeDeliveryStatsMap(store.orders);
   return {
     products: buildProductsWithStock(
       store.products,
       store.inventory,
       store.reserveStock,
-      deliveredMap
+      statsMap
     ),
     salesOpen: store.salesOpen,
     mode: "demo",
@@ -1254,54 +1269,75 @@ export async function markOrderDelivered(
   if (isSupabaseConfigured) {
     const sb = getSupabaseAdminClient()!;
 
+    // Aggregate quantities per product_id in case an order has duplicate entries
+    const qtyByProduct = new Map<string, { name: string; quantity: number }>();
+    for (const item of order.items) {
+      const prev = qtyByProduct.get(item.product_id);
+      qtyByProduct.set(item.product_id, {
+        name: item.name,
+        quantity: (prev?.quantity ?? 0) + Number(item.quantity || 0),
+      });
+    }
+
     // Block delivery if any item is out of stock at the assigned mess
     if (delivered) {
-      for (const item of order.items) {
-        const { data: inv } = await sb
+      for (const [productId, { name, quantity }] of qtyByProduct.entries()) {
+        const { data: inv, error: fetchErr } = await sb
           .from("inventory")
-          .select("total, reserved")
-          .eq("product_id", item.product_id)
+          .select("total")
+          .eq("product_id", productId)
           .eq("mess", order.mess)
           .maybeSingle();
-        const stockTotal = inv?.total ?? 0;
-        if (stockTotal < item.quantity) {
+        if (fetchErr) {
           return {
             ok: false,
-            error: `Warning: Delivery won't happen because "${item.name}" is out of stock at ${order.mess} (${stockTotal} available, ${item.quantity} needed). Please transfer stock from another mess or Reserve first.`,
+            error: `Could not check stock at ${order.mess}: ${fetchErr.message}`,
+          };
+        }
+        const stockTotal = inv?.total ?? 0;
+        if (stockTotal < quantity) {
+          return {
+            ok: false,
+            error: `Warning: Delivery won't happen because "${name}" is out of stock at ${order.mess} (${stockTotal} available, ${quantity} needed). Please transfer stock from another mess or Reserve first.`,
           };
         }
       }
     }
 
-    for (const item of order.items) {
-      const { data: inv } = await sb
+    for (const [productId, { quantity }] of qtyByProduct.entries()) {
+      const { data: inv, error: fetchErr } = await sb
         .from("inventory")
-        .select("total, reserved")
-        .eq("product_id", item.product_id)
+        .select("total")
+        .eq("product_id", productId)
         .eq("mess", order.mess)
-        .single();
-      if (!inv) continue;
+        .maybeSingle();
+      if (fetchErr || !inv) {
+        return {
+          ok: false,
+          error:
+            fetchErr?.message ||
+            `Inventory row not found for ${productId} at ${order.mess}.`,
+        };
+      }
 
-      if (delivered) {
-        // Deduct from total ONLY when marked Delivered
-        await sb
-          .from("inventory")
-          .update({
-            total: Math.max(0, inv.total - item.quantity),
-            updated_at: now,
-          })
-          .eq("product_id", item.product_id)
-          .eq("mess", order.mess);
-      } else {
-        // Revert to Placed: restore total
-        await sb
-          .from("inventory")
-          .update({
-            total: inv.total + item.quantity,
-            updated_at: now,
-          })
-          .eq("product_id", item.product_id)
-          .eq("mess", order.mess);
+      const nextTotal = delivered
+        ? Math.max(0, inv.total - quantity)
+        : inv.total + quantity;
+
+      const { error: updateErr } = await sb
+        .from("inventory")
+        .update({
+          total: nextTotal,
+          updated_at: now,
+        })
+        .eq("product_id", productId)
+        .eq("mess", order.mess);
+
+      if (updateErr) {
+        return {
+          ok: false,
+          error: `Failed to update inventory for ${productId} at ${order.mess}: ${updateErr.message}`,
+        };
       }
     }
 

@@ -99,6 +99,7 @@ export interface ProductWithStock extends Product {
       total: number;
       reserved: number;
       delivered: number;
+      not_delivered: number;
       available: number;
     }
   >;

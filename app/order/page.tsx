@@ -553,7 +553,7 @@ export default function OrderPage() {
                     </h1>
                   </div>
                   <p className="text-sm text-earth-600 mt-1">
-                    Showing live stock available across all stalls &amp; reserve.
+                    Choose the handmade gifts you&apos;d like to send.
                   </p>
                 </div>
                 <div className="rounded-xl bg-terracotta-50 border border-terracotta-200 px-4 py-2 text-right">
@@ -576,8 +576,6 @@ export default function OrderPage() {
                     );
                   const qty = cart[product.id] || 0;
                   const outOfStock = available <= 0;
-                  const lowStock =
-                    available > 0 && available <= product.low_stock_threshold;
 
                   return (
                     <div
@@ -595,17 +593,9 @@ export default function OrderPage() {
                           <span className="rounded-md bg-earth-100 px-2 py-0.5 text-[11px] font-mono font-semibold text-earth-700">
                             {product.id}
                           </span>
-                          {outOfStock ? (
+                          {outOfStock && (
                             <span className="rounded-full bg-red-100 px-2.5 py-0.5 text-[11px] font-semibold text-red-700">
                               Out of Stock
-                            </span>
-                          ) : lowStock ? (
-                            <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
-                              Only {available} left
-                            </span>
-                          ) : (
-                            <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
-                              {available} in stock
                             </span>
                           )}
                         </div>

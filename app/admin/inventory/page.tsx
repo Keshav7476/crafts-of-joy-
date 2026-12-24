@@ -330,15 +330,10 @@ function InventoryContent() {
               </tr>
             ) : null}
             {products.map((product) => {
-              const aggTotal = MESSES.reduce(
-                (s, m) => s + product.stock[m].total,
+              const aggAvail = MESSES.reduce(
+                (s, m) => s + product.stock[m].available,
                 0
               );
-              const aggDelivered = MESSES.reduce(
-                (s, m) => s + product.stock[m].delivered,
-                0
-              );
-              const aggAvail = aggTotal;
 
               return (
                 <tr key={product.id} className="hover:bg-cream/60">
@@ -419,9 +414,6 @@ function InventoryContent() {
                               avail
                             </span>
                           </div>
-                          <p className="text-[11px] text-earth-600">
-                            Delivered: {cell.delivered}
-                          </p>
                           <button
                             type="button"
                             onClick={() => openTransferModal(product, m)}
@@ -440,9 +432,6 @@ function InventoryContent() {
                   <td className="px-4 py-3.5 text-center bg-terracotta-50/40">
                     <p className="text-base font-bold text-terracotta-900">
                       {aggAvail} avail
-                    </p>
-                    <p className="text-[11px] text-earth-600">
-                      Delivered: {aggDelivered}
                     </p>
                     <p className="text-[10px] text-earth-600 mt-0.5">
                       + {product.reserve} in Reserve
