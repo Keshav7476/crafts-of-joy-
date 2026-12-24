@@ -589,22 +589,16 @@ export default function OrderPage() {
                       }`}
                     >
                       <div>
-                        <div className="flex items-start justify-between gap-2">
-                          <span className="rounded-md bg-earth-100 px-2 py-0.5 text-[11px] font-mono font-semibold text-earth-700">
-                            {product.id}
-                          </span>
-                          {outOfStock && (
+                        {outOfStock && (
+                          <div className="mb-2 flex justify-end">
                             <span className="rounded-full bg-red-100 px-2.5 py-0.5 text-[11px] font-semibold text-red-700">
                               Out of Stock
                             </span>
-                          )}
-                        </div>
-                        <h3 className="mt-3 font-display text-lg font-bold text-earth-900">
+                          </div>
+                        )}
+                        <h3 className="font-display text-lg font-bold text-earth-900">
                           {product.name}
                         </h3>
-                        <p className="text-xs font-medium text-terracotta-700 mt-0.5">
-                          {product.artisan_group}
-                        </p>
                         <p className="mt-2 text-xs text-earth-600 leading-relaxed">
                           {product.description}
                         </p>
@@ -978,7 +972,7 @@ export default function OrderPage() {
               {!placedOrder.is_self_gift && emailStatus && (
                 <p className="mt-1.5 text-xs text-earth-600">
                   {emailStatus === "queued"
-                    ? "The recipient will be notified anonymously in our end-of-day collection email."
+                    ? "The recipient will be notified anonymously through emails and calls."
                     : emailStatus === "sent"
                     ? "An anonymous collection email has been sent to the recipient."
                     : "The recipient email will be handled by the stall admin."}

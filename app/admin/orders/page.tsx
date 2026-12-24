@@ -68,7 +68,10 @@ function OrdersContent() {
         return false;
       }
       if (!q) return true;
-      return (o.recipient_name || "").toLowerCase().includes(q);
+      return (
+        (o.recipient_name || "").toLowerCase().includes(q) ||
+        (o.recipient_id || "").toLowerCase().includes(q)
+      );
     });
   }, [orders, activeTab, searchQuery]);
 
@@ -92,7 +95,10 @@ function OrdersContent() {
         return false;
       }
       if (!q) return true;
-      return (o.recipient_name || "").toLowerCase().includes(q);
+      return (
+        (o.recipient_name || "").toLowerCase().includes(q) ||
+        (o.recipient_id || "").toLowerCase().includes(q)
+      );
     });
   }, [activeOrders, activeTab, searchQuery]);
 
@@ -314,9 +320,9 @@ function OrdersContent() {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search by recipient name..."
+            placeholder="Search by recipient name or ID..."
             className="input-field pl-9 pr-8 py-2 text-xs"
-            aria-label="Search orders by recipient name"
+            aria-label="Search orders by recipient name or ID"
           />
           {searchQuery && (
             <button

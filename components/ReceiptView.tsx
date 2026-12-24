@@ -23,7 +23,7 @@ export function ReceiptView({
               Crafts of Joy
             </h2>
             <p className="text-xs text-earth-600">
-              Official Order Receipt · No Online Payment
+              Official Order Receipt
             </p>
           </div>
         </div>
@@ -54,7 +54,7 @@ export function ReceiptView({
         </div>
         <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-earth-600">
-            Buyer (Account Deduction)
+            Buyer
           </p>
           <p className="mt-1 font-medium text-earth-900">{order.buyer_name}</p>
           <p className="text-xs text-earth-600">{order.buyer_id}</p>
