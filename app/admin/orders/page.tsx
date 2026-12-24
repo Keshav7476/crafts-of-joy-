@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import {
+  AlertTriangle,
   Copy,
   FileSpreadsheet,
   Link2,
@@ -46,6 +48,11 @@ function OrdersContent() {
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [receiptOrder, setReceiptOrder] = useState<Order | null>(null);
+  const [stockWarningModal, setStockWarningModal] = useState<{
+    orderCode: string;
+    mess: string;
+    message: string;
+  } | null>(null);
   const [error, setError] = useState("");
 
   const activeOrders = useMemo(
@@ -122,7 +129,15 @@ function OrdersContent() {
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || "Could not update delivery status.");
+        const message = data.error || "Could not update delivery status.";
+        setError(message);
+        if (order.status !== "Delivered") {
+          setStockWarningModal({
+            orderCode: order.order_code,
+            mess: getAssignedMess(order),
+            message,
+          });
+        }
         return;
       }
       await loadOrders();
@@ -659,6 +674,68 @@ function OrdersContent() {
                 <strong>Extensions → Apps Script</strong>, paste the copied script, save, and add a{" "}
                 <strong>1-minute time trigger</strong> for <code>syncCraftsOfJoy</code>.
               </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Out-of-Stock / Delivery Blocked Popup */}
+      {stockWarningModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delivery-warning-title"
+          onClick={() => setStockWarningModal(null)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl border border-red-200 bg-white p-6 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-100 text-red-700">
+                <AlertTriangle className="h-5 w-5" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <h2
+                  id="delivery-warning-title"
+                  className="font-display text-lg font-bold text-earth-900"
+                >
+                  Delivery Blocked
+                </h2>
+                <p className="mt-0.5 text-xs font-medium text-earth-600">
+                  Order <span className="font-mono font-semibold">{stockWarningModal.orderCode}</span> · {stockWarningModal.mess}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setStockWarningModal(null)}
+                className="rounded-lg p-1 text-earth-600 hover:bg-earth-100"
+                aria-label="Close warning popup"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+              {stockWarningModal.message}
+            </div>
+
+            <div className="mt-5 flex flex-wrap items-center justify-end gap-2">
+              <Link
+                href="/admin/inventory"
+                className="btn-secondary text-xs py-2"
+                onClick={() => setStockWarningModal(null)}
+              >
+                Go to Inventory
+              </Link>
+              <button
+                type="button"
+                onClick={() => setStockWarningModal(null)}
+                className="btn-primary text-xs py-2"
+              >
+                OK, Got It
+              </button>
             </div>
           </div>
         </div>

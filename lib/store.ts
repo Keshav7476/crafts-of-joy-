@@ -188,13 +188,12 @@ function buildProductsWithStock(
         (i) => i.product_id === product.id && i.mess === mess
       );
       const total = entry?.total ?? 0;
-      const reserved = entry?.reserved ?? 0;
       const delivered = deliveredMap[product.id]?.[mess] ?? 0;
       stock[mess] = {
         total,
-        reserved,
+        reserved: 0,
         delivered,
-        available: Math.max(0, total - reserved),
+        available: Math.max(0, total),
       };
     }
     return {

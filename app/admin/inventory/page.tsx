@@ -334,15 +334,11 @@ function InventoryContent() {
                 (s, m) => s + product.stock[m].total,
                 0
               );
-              const aggSold = MESSES.reduce(
-                (s, m) => s + product.stock[m].reserved,
-                0
-              );
               const aggDelivered = MESSES.reduce(
                 (s, m) => s + product.stock[m].delivered,
                 0
               );
-              const aggAvail = Math.max(0, aggTotal - aggSold);
+              const aggAvail = aggTotal;
 
               return (
                 <tr key={product.id} className="hover:bg-cream/60">
@@ -424,13 +420,8 @@ function InventoryContent() {
                             </span>
                           </div>
                           <p className="text-[11px] text-earth-600">
-                            Total: {cell.total} · Delivered: {cell.delivered}
+                            Delivered: {cell.delivered}
                           </p>
-                          {cell.reserved > 0 && (
-                            <p className="text-[10px] font-medium text-amber-800">
-                              Pending delivery: {cell.reserved}
-                            </p>
-                          )}
                           <button
                             type="button"
                             onClick={() => openTransferModal(product, m)}
@@ -451,13 +442,8 @@ function InventoryContent() {
                       {aggAvail} avail
                     </p>
                     <p className="text-[11px] text-earth-600">
-                      Total: {aggTotal} · Delivered: {aggDelivered}
+                      Delivered: {aggDelivered}
                     </p>
-                    {aggSold > 0 && (
-                      <p className="text-[10px] font-medium text-amber-800">
-                        Pending delivery: {aggSold}
-                      </p>
-                    )}
                     <p className="text-[10px] text-earth-600 mt-0.5">
                       + {product.reserve} in Reserve
                     </p>
