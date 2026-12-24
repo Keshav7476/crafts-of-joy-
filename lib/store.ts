@@ -1160,10 +1160,12 @@ export async function verifyOrderOtp(
   }
 
   const now = new Date().toISOString();
+  // Do NOT deduct or reserve stock during OTP verification.
+  // Stock is ONLY deducted inside markOrderDelivered() when the order is marked Delivered.
   if (isSupabaseConfigured) {
     const sb = getSupabaseAdminClient()!;
 
-    // Load current reserve map once for shortfall pulls
+    // Verify global available stock (Reserve + A + C + D) still exists
     const { data: resvData } = await sb
       .from("settings")
       .select("value")
@@ -1171,16 +1173,15 @@ export async function verifyOrderOtp(
       .maybeSingle();
     const reserveMap: Record<string, number> =
       resvData?.value && typeof resvData.value === "object"
-        ? { ...(resvData.value as Record<string, number>) }
+        ? (resvData.value as Record<string, number>)
         : {};
 
-    // Re-check global available stock (Reserve + A + C + D) across all items first
     for (const item of order.items) {
       const { data: invRows } = await sb
         .from("inventory")
-        .select("*")
+        .select("total, reserved")
         .eq("product_id", item.product_id);
-      const rows = (invRows || []) as InventoryItem[];
+      const rows = (invRows || []) as Pick<InventoryItem, "total" | "reserved">[];
       const messAvail = rows.reduce(
         (sum, r) => sum + Math.max(0, r.total - r.reserved),
         0
@@ -1195,84 +1196,6 @@ export async function verifyOrderOtp(
       }
     }
 
-    // Reserve/deduct stock NOW that OTP is verified and order is placed.
-    // If order.mess doesn't have enough, auto-pull the shortfall from Reserve then other messes
-    // so Postgres constraint `reserved <= total` always holds.
-    let reserveDirty = false;
-    for (const item of order.items) {
-      const { data: invRows } = await sb
-        .from("inventory")
-        .select("*")
-        .eq("product_id", item.product_id);
-      const rows = (invRows || []) as InventoryItem[];
-      const target = rows.find((r) => r.mess === order.mess);
-      const targetTotal = target?.total ?? 0;
-      const targetReserved = target?.reserved ?? 0;
-      const targetAvail = Math.max(0, targetTotal - targetReserved);
-      let shortfall = Math.max(0, item.quantity - targetAvail);
-      let newTargetTotal = targetTotal;
-
-      // 1. Pull shortfall from Reserve first
-      if (shortfall > 0) {
-        const resvAvail = Math.max(0, Number(reserveMap[item.product_id] ?? 0));
-        const take = Math.min(shortfall, resvAvail);
-        if (take > 0) {
-          reserveMap[item.product_id] = resvAvail - take;
-          reserveDirty = true;
-          newTargetTotal += take;
-          shortfall -= take;
-        }
-      }
-
-      // 2. Pull any remaining shortfall from other messes
-      if (shortfall > 0) {
-        for (const otherMess of MESSES) {
-          if (otherMess === order.mess || shortfall <= 0) continue;
-          const other = rows.find((r) => r.mess === otherMess);
-          if (!other) continue;
-          const otherAvail = Math.max(0, other.total - other.reserved);
-          const take = Math.min(shortfall, otherAvail);
-          if (take > 0) {
-            await sb
-              .from("inventory")
-              .update({ total: other.total - take, updated_at: now })
-              .eq("product_id", item.product_id)
-              .eq("mess", otherMess);
-            newTargetTotal += take;
-            shortfall -= take;
-          }
-        }
-      }
-
-      if (target) {
-        await sb
-          .from("inventory")
-          .update({
-            total: newTargetTotal,
-            reserved: targetReserved + item.quantity,
-            updated_at: now,
-          })
-          .eq("product_id", item.product_id)
-          .eq("mess", order.mess);
-      } else {
-        await sb.from("inventory").insert({
-          product_id: item.product_id,
-          mess: order.mess,
-          total: newTargetTotal,
-          reserved: item.quantity,
-          updated_at: now,
-        });
-      }
-    }
-
-    if (reserveDirty) {
-      await sb.from("settings").upsert({
-        key: "reserve_stock",
-        value: reserveMap,
-        updated_at: now,
-      });
-    }
-
     const { data, error } = await sb
       .from("orders")
       .update({ status: "Placed", otp_verified_at: now })
@@ -1285,7 +1208,7 @@ export async function verifyOrderOtp(
     return { ok: true, order: data as Order };
   }
 
-  // Demo mode: check global available (Reserve + A + C + D) and auto-pull shortfall on OTP confirm
+  // Demo mode: verify global stock exists, without deducting until Delivered
   const store = getMemoryStore();
   for (const item of order.items) {
     const messAvail = MESSES.reduce((sum, m) => {
@@ -1302,45 +1225,6 @@ export async function verifyOrderOtp(
         error: `Only ${totalAvailable} unit(s) of "${item.name}" are still available across all stalls & reserve.`,
       };
     }
-  }
-  for (const item of order.items) {
-    const target = store.inventory.find(
-      (i) => i.product_id === item.product_id && i.mess === order.mess
-    );
-    if (!target) continue;
-    const targetAvail = Math.max(0, target.total - target.reserved);
-    let shortfall = Math.max(0, item.quantity - targetAvail);
-
-    if (shortfall > 0) {
-      const resvAvail = Math.max(0, Number(store.reserveStock[item.product_id] ?? 0));
-      const take = Math.min(shortfall, resvAvail);
-      if (take > 0) {
-        store.reserveStock[item.product_id] = resvAvail - take;
-        target.total += take;
-        shortfall -= take;
-      }
-    }
-
-    if (shortfall > 0) {
-      for (const otherMess of MESSES) {
-        if (otherMess === order.mess || shortfall <= 0) continue;
-        const other = store.inventory.find(
-          (i) => i.product_id === item.product_id && i.mess === otherMess
-        );
-        if (!other) continue;
-        const otherAvail = Math.max(0, other.total - other.reserved);
-        const take = Math.min(shortfall, otherAvail);
-        if (take > 0) {
-          other.total -= take;
-          other.updated_at = now;
-          target.total += take;
-          shortfall -= take;
-        }
-      }
-    }
-
-    target.reserved += item.quantity;
-    target.updated_at = now;
   }
 
   order.status = "Placed";
@@ -1400,23 +1284,21 @@ export async function markOrderDelivered(
       if (!inv) continue;
 
       if (delivered) {
-        // Finalize deduction: remove from both total and reserved
+        // Deduct from total ONLY when marked Delivered
         await sb
           .from("inventory")
           .update({
             total: Math.max(0, inv.total - item.quantity),
-            reserved: Math.max(0, inv.reserved - item.quantity),
             updated_at: now,
           })
           .eq("product_id", item.product_id)
           .eq("mess", order.mess);
       } else {
-        // Revert to Placed: restore total & reserved
+        // Revert to Placed: restore total
         await sb
           .from("inventory")
           .update({
             total: inv.total + item.quantity,
-            reserved: inv.reserved + item.quantity,
             updated_at: now,
           })
           .eq("product_id", item.product_id)
@@ -1464,10 +1346,8 @@ export async function markOrderDelivered(
     if (!inv) continue;
     if (delivered) {
       inv.total = Math.max(0, inv.total - item.quantity);
-      inv.reserved = Math.max(0, inv.reserved - item.quantity);
     } else {
       inv.total += item.quantity;
-      inv.reserved += item.quantity;
     }
     inv.updated_at = now;
   }
@@ -1488,32 +1368,10 @@ export async function cancelOrder(
   }
 
   const now = new Date().toISOString();
-  // Only release reserved stock if the order had already passed OTP verification (status === "Placed").
-  // Pending OTP orders have not deducted stock yet.
-  const hadReservedStock = order.status === "Placed";
+  // Stock is only deducted when marked Delivered, so cancelling never needs to adjust inventory.
 
   if (isSupabaseConfigured) {
     const sb = getSupabaseAdminClient()!;
-    if (hadReservedStock) {
-      for (const item of order.items) {
-        const { data: inv } = await sb
-          .from("inventory")
-          .select("reserved")
-          .eq("product_id", item.product_id)
-          .eq("mess", order.mess)
-          .single();
-        if (inv) {
-          await sb
-            .from("inventory")
-            .update({
-              reserved: Math.max(0, inv.reserved - item.quantity),
-              updated_at: now,
-            })
-            .eq("product_id", item.product_id)
-            .eq("mess", order.mess);
-        }
-      }
-    }
 
     const { data, error } = await sb
       .from("orders")
@@ -1526,19 +1384,6 @@ export async function cancelOrder(
       return { ok: false, error: error?.message || "Failed to cancel order." };
     }
     return { ok: true, order: data as Order };
-  }
-
-  const store = getMemoryStore();
-  if (hadReservedStock) {
-    for (const item of order.items) {
-      const inv = store.inventory.find(
-        (i) => i.product_id === item.product_id && i.mess === order.mess
-      );
-      if (inv) {
-        inv.reserved = Math.max(0, inv.reserved - item.quantity);
-        inv.updated_at = now;
-      }
-    }
   }
 
   order.status = "Cancelled";
