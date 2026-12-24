@@ -10,9 +10,7 @@ import {
   Receipt,
   RefreshCw,
   Search,
-  Trash2,
   X,
-  XCircle,
 } from "lucide-react";
 import { AdminShell } from "@/components/AdminShell";
 import { ReceiptView } from "@/components/ReceiptView";
@@ -59,21 +57,6 @@ function OrdersContent() {
     () => orders.filter((o) => o.status !== "Cancelled"),
     [orders]
   );
-
-  const cancelledOrders = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return orders.filter((o) => {
-      if (o.status !== "Cancelled") return false;
-      if (activeTab !== "ALL" && getAssignedMess(o) !== activeTab) {
-        return false;
-      }
-      if (!q) return true;
-      return (
-        (o.recipient_name || "").toLowerCase().includes(q) ||
-        (o.recipient_id || "").toLowerCase().includes(q)
-      );
-    });
-  }, [orders, activeTab, searchQuery]);
 
   const tabCounts = useMemo(() => {
     const counts: Record<OrdersTab, number> = {
@@ -159,55 +142,6 @@ function OrdersContent() {
             message,
           });
         }
-        return;
-      }
-      await loadOrders();
-    } finally {
-      setBusyId(null);
-    }
-  }
-
-  async function cancelOrder(order: Order) {
-    if (!confirm(`Cancel order ${order.order_code} and release reserved stock?`)) {
-      return;
-    }
-    setBusyId(order.id);
-    setError("");
-    try {
-      const res = await fetch("/api/admin/orders", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ orderId: order.id, action: "cancel" }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error || "Could not cancel order.");
-        return;
-      }
-      await loadOrders();
-    } finally {
-      setBusyId(null);
-    }
-  }
-
-  async function removeOrder(order: Order) {
-    if (
-      !confirm(
-        `Permanently remove cancelled order ${order.order_code} from the list?`
-      )
-    ) {
-      return;
-    }
-    setBusyId(order.id);
-    setError("");
-    try {
-      const res = await fetch(
-        `/api/admin/orders?orderId=${encodeURIComponent(order.id)}`,
-        { method: "DELETE" }
-      );
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error || "Could not remove order.");
         return;
       }
       await loadOrders();
@@ -468,17 +402,6 @@ function OrdersContent() {
                         >
                           <Receipt className="h-3.5 w-3.5" />
                         </button>
-                        {!isDelivered && !isCancelled && (
-                          <button
-                            type="button"
-                            disabled={busyId === order.id}
-                            onClick={() => cancelOrder(order)}
-                            className="rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100"
-                            title="Cancel order & release stock"
-                          >
-                            <XCircle className="h-3.5 w-3.5" />
-                          </button>
-                        )}
                       </div>
                     </td>
                   </tr>
@@ -488,117 +411,6 @@ function OrdersContent() {
           </tbody>
         </table>
       </div>
-
-      {/* Separate Cancelled Orders Section */}
-      {cancelledOrders.length > 0 && (
-        <div className="no-print overflow-x-auto rounded-2xl border border-red-200 bg-white shadow-sm">
-          <div className="flex items-center justify-between border-b border-red-200 bg-red-50/70 px-4 py-3">
-            <h2 className="font-display text-base font-bold text-red-900">
-              Cancelled Orders ({cancelledOrders.length})
-            </h2>
-            <span className="text-xs text-red-700">
-              Stock from these orders has already been released.
-            </span>
-          </div>
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-earth-200 bg-earth-100/60 text-xs font-semibold uppercase tracking-wider text-earth-700">
-              <tr>
-                <th className="px-4 py-3">Order</th>
-                <th className="px-4 py-3">Sender Name</th>
-                <th className="px-4 py-3">Recipient Name</th>
-                <th className="px-4 py-3">Hostel</th>
-                <th className="px-4 py-3">Items</th>
-                <th className="px-4 py-3">Date &amp; Time</th>
-                <th className="px-4 py-3">Assigned Mess</th>
-                <th className="px-4 py-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-earth-100">
-              {cancelledOrders.map((order) => {
-                const assignedMess = getAssignedMess(order);
-                return (
-                  <tr key={order.id} className="bg-red-50/20">
-                    <td className="px-4 py-3 font-mono text-xs font-bold text-earth-700 whitespace-nowrap">
-                      {order.order_code}
-                      <p className="text-[11px] font-sans font-normal text-earth-600">
-                        {formatINR(order.subtotal)}
-                      </p>
-                    </td>
-                    <td className="px-4 py-3">
-                      <p className="font-medium text-earth-900">
-                        {order.buyer_name}
-                      </p>
-                      <p className="text-[11px] text-earth-600 font-mono">
-                        {order.buyer_id}
-                      </p>
-                    </td>
-                    <td className="px-4 py-3">
-                      {order.is_self_gift ? (
-                        <span className="rounded-full bg-saffron-100 px-2 py-0.5 text-[11px] font-semibold text-terracotta-800">
-                          Self (At Stall)
-                        </span>
-                      ) : (
-                        <>
-                          <p className="font-medium text-earth-900">
-                            {order.recipient_name}
-                          </p>
-                          <p className="text-[11px] text-earth-600 font-mono">
-                            {order.recipient_id}
-                          </p>
-                        </>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 text-xs font-semibold text-earth-800">
-                      {order.is_self_gift ? "—" : order.recipient_hostel}
-                    </td>
-                    <td className="px-4 py-3 text-xs text-earth-700 min-w-[160px]">
-                      {order.items.map((i) => (
-                        <div key={i.product_id}>
-                          {i.name} × <strong>{i.quantity}</strong>
-                        </div>
-                      ))}
-                    </td>
-                    <td className="px-4 py-3 text-xs text-earth-600 whitespace-nowrap">
-                      {formatDateTime(order.created_at)}
-                    </td>
-                    <td className="px-4 py-3 whitespace-nowrap">
-                      <span
-                        className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-semibold ${getMessBadgeClass(
-                          assignedMess
-                        )}`}
-                      >
-                        {assignedMess}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-right whitespace-nowrap">
-                      <div className="inline-flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => setReceiptOrder(order)}
-                          className="rounded-lg border border-earth-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-earth-700 hover:bg-earth-100"
-                          title="View stored receipt"
-                        >
-                          <Receipt className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          disabled={busyId === order.id}
-                          onClick={() => removeOrder(order)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100 disabled:opacity-50"
-                          title="Remove cancelled order"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                          Remove
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
 
       {/* Stored Receipt Modal */}
       {receiptOrder && (
