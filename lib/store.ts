@@ -1370,6 +1370,26 @@ export async function markOrderDelivered(
 
   if (isSupabaseConfigured) {
     const sb = getSupabaseAdminClient()!;
+
+    // Block delivery if any item is out of stock at the assigned mess
+    if (delivered) {
+      for (const item of order.items) {
+        const { data: inv } = await sb
+          .from("inventory")
+          .select("total, reserved")
+          .eq("product_id", item.product_id)
+          .eq("mess", order.mess)
+          .maybeSingle();
+        const stockTotal = inv?.total ?? 0;
+        if (stockTotal < item.quantity) {
+          return {
+            ok: false,
+            error: `Warning: Delivery won't happen because "${item.name}" is out of stock at ${order.mess} (${stockTotal} available, ${item.quantity} needed). Please transfer stock from another mess or Reserve first.`,
+          };
+        }
+      }
+    }
+
     for (const item of order.items) {
       const { data: inv } = await sb
         .from("inventory")
@@ -1421,6 +1441,22 @@ export async function markOrderDelivered(
   }
 
   const store = getMemoryStore();
+  // Block delivery if any item is out of stock at the assigned mess
+  if (delivered) {
+    for (const item of order.items) {
+      const inv = store.inventory.find(
+        (i) => i.product_id === item.product_id && i.mess === order.mess
+      );
+      const stockTotal = inv?.total ?? 0;
+      if (stockTotal < item.quantity) {
+        return {
+          ok: false,
+          error: `Warning: Delivery won't happen because "${item.name}" is out of stock at ${order.mess} (${stockTotal} available, ${item.quantity} needed). Please transfer stock from another mess or Reserve first.`,
+        };
+      }
+    }
+  }
+
   for (const item of order.items) {
     const inv = store.inventory.find(
       (i) => i.product_id === item.product_id && i.mess === order.mess
