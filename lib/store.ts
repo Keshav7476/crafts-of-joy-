@@ -1021,24 +1021,8 @@ export async function createOrder(input: {
 
   if (isSupabaseConfigured) {
     const sb = getSupabaseAdminClient()!;
-    // Reserve stock
-    for (const item of orderItems) {
-      const { data: inv } = await sb
-        .from("inventory")
-        .select("reserved")
-        .eq("product_id", item.product_id)
-        .eq("mess", input.mess)
-        .single();
-      await sb
-        .from("inventory")
-        .update({
-          reserved: (inv?.reserved ?? 0) + item.quantity,
-          updated_at: now,
-        })
-        .eq("product_id", item.product_id)
-        .eq("mess", input.mess);
-    }
-
+    // Do NOT reserve/deduct stock before OTP is verified.
+    // Stock is only reserved/deducted inside verifyOrderOtp() once the order is placed.
     const { data, error } = await sb
       .from("orders")
       .insert({
@@ -1069,17 +1053,8 @@ export async function createOrder(input: {
     return { ok: true, order: data as Order };
   }
 
-  // Demo mode reserve stock
+  // Demo mode: do NOT deduct stock before OTP verification
   const store = getMemoryStore();
-  for (const item of orderItems) {
-    const inv = store.inventory.find(
-      (i) => i.product_id === item.product_id && i.mess === input.mess
-    );
-    if (inv) {
-      inv.reserved += item.quantity;
-      inv.updated_at = now;
-    }
-  }
 
   const order: Order = {
     id: crypto.randomUUID(),
@@ -1155,6 +1130,42 @@ export async function verifyOrderOtp(
   const now = new Date().toISOString();
   if (isSupabaseConfigured) {
     const sb = getSupabaseAdminClient()!;
+
+    // Re-check available stock at OTP confirmation time before deducting
+    for (const item of order.items) {
+      const { data: inv } = await sb
+        .from("inventory")
+        .select("total, reserved")
+        .eq("product_id", item.product_id)
+        .eq("mess", order.mess)
+        .single();
+      const available = Math.max(0, (inv?.total ?? 0) - (inv?.reserved ?? 0));
+      if (item.quantity > available) {
+        return {
+          ok: false,
+          error: `Only ${available} unit(s) of "${item.name}" are still available at ${order.mess}.`,
+        };
+      }
+    }
+
+    // Reserve/deduct stock NOW that OTP is verified and order is placed
+    for (const item of order.items) {
+      const { data: inv } = await sb
+        .from("inventory")
+        .select("reserved")
+        .eq("product_id", item.product_id)
+        .eq("mess", order.mess)
+        .single();
+      await sb
+        .from("inventory")
+        .update({
+          reserved: (inv?.reserved ?? 0) + item.quantity,
+          updated_at: now,
+        })
+        .eq("product_id", item.product_id)
+        .eq("mess", order.mess);
+    }
+
     const { data, error } = await sb
       .from("orders")
       .update({ status: "Placed", otp_verified_at: now })
@@ -1165,6 +1176,30 @@ export async function verifyOrderOtp(
       return { ok: false, error: error?.message || "Failed to confirm order." };
     }
     return { ok: true, order: data as Order };
+  }
+
+  // Demo mode: re-check and deduct stock on OTP confirmation
+  const store = getMemoryStore();
+  for (const item of order.items) {
+    const inv = store.inventory.find(
+      (i) => i.product_id === item.product_id && i.mess === order.mess
+    );
+    const available = Math.max(0, (inv?.total ?? 0) - (inv?.reserved ?? 0));
+    if (item.quantity > available) {
+      return {
+        ok: false,
+        error: `Only ${available} unit(s) of "${item.name}" are still available at ${order.mess}.`,
+      };
+    }
+  }
+  for (const item of order.items) {
+    const inv = store.inventory.find(
+      (i) => i.product_id === item.product_id && i.mess === order.mess
+    );
+    if (inv) {
+      inv.reserved += item.quantity;
+      inv.updated_at = now;
+    }
   }
 
   order.status = "Placed";
@@ -1276,25 +1311,30 @@ export async function cancelOrder(
   }
 
   const now = new Date().toISOString();
+  // Only release reserved stock if the order had already passed OTP verification (status === "Placed").
+  // Pending OTP orders have not deducted stock yet.
+  const hadReservedStock = order.status === "Placed";
 
   if (isSupabaseConfigured) {
     const sb = getSupabaseAdminClient()!;
-    for (const item of order.items) {
-      const { data: inv } = await sb
-        .from("inventory")
-        .select("reserved")
-        .eq("product_id", item.product_id)
-        .eq("mess", order.mess)
-        .single();
-      if (inv) {
-        await sb
+    if (hadReservedStock) {
+      for (const item of order.items) {
+        const { data: inv } = await sb
           .from("inventory")
-          .update({
-            reserved: Math.max(0, inv.reserved - item.quantity),
-            updated_at: now,
-          })
+          .select("reserved")
           .eq("product_id", item.product_id)
-          .eq("mess", order.mess);
+          .eq("mess", order.mess)
+          .single();
+        if (inv) {
+          await sb
+            .from("inventory")
+            .update({
+              reserved: Math.max(0, inv.reserved - item.quantity),
+              updated_at: now,
+            })
+            .eq("product_id", item.product_id)
+            .eq("mess", order.mess);
+        }
       }
     }
 
@@ -1312,13 +1352,15 @@ export async function cancelOrder(
   }
 
   const store = getMemoryStore();
-  for (const item of order.items) {
-    const inv = store.inventory.find(
-      (i) => i.product_id === item.product_id && i.mess === order.mess
-    );
-    if (inv) {
-      inv.reserved = Math.max(0, inv.reserved - item.quantity);
-      inv.updated_at = now;
+  if (hadReservedStock) {
+    for (const item of order.items) {
+      const inv = store.inventory.find(
+        (i) => i.product_id === item.product_id && i.mess === order.mess
+      );
+      if (inv) {
+        inv.reserved = Math.max(0, inv.reserved - item.quantity);
+        inv.updated_at = now;
+      }
     }
   }
 
