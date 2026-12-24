@@ -135,12 +135,12 @@ on conflict (id) do nothing;
 
 insert into public.inventory (product_id, mess, total, reserved)
 values
-  ('SKU-01', 'A Mess', 30, 0), ('SKU-01', 'C Mess', 25, 0), ('SKU-01', 'D Mess', 30, 0),
-  ('SKU-02', 'A Mess', 15, 0), ('SKU-02', 'C Mess', 20, 0), ('SKU-02', 'D Mess', 20, 0),
-  ('SKU-03', 'A Mess', 20, 0), ('SKU-03', 'C Mess', 18, 0), ('SKU-03', 'D Mess', 15, 0),
-  ('SKU-04', 'A Mess', 12, 0), ('SKU-04', 'C Mess', 4, 0),  ('SKU-04', 'D Mess', 10, 0),
-  ('SKU-05', 'A Mess', 25, 0), ('SKU-05', 'C Mess', 0, 0),  ('SKU-05', 'D Mess', 22, 0),
-  ('SKU-06', 'A Mess', 40, 0), ('SKU-06', 'C Mess', 35, 0), ('SKU-06', 'D Mess', 30, 0)
+  ('SKU-01', 'A Mess', 0, 0), ('SKU-01', 'C Mess', 0, 0), ('SKU-01', 'D Mess', 0, 0),
+  ('SKU-02', 'A Mess', 0, 0), ('SKU-02', 'C Mess', 0, 0), ('SKU-02', 'D Mess', 0, 0),
+  ('SKU-03', 'A Mess', 0, 0), ('SKU-03', 'C Mess', 0, 0), ('SKU-03', 'D Mess', 0, 0),
+  ('SKU-04', 'A Mess', 0, 0), ('SKU-04', 'C Mess', 0, 0), ('SKU-04', 'D Mess', 0, 0),
+  ('SKU-05', 'A Mess', 0, 0), ('SKU-05', 'C Mess', 0, 0), ('SKU-05', 'D Mess', 0, 0),
+  ('SKU-06', 'A Mess', 0, 0), ('SKU-06', 'C Mess', 0, 0), ('SKU-06', 'D Mess', 0, 0)
 on conflict (product_id, mess) do nothing;
 
 insert into public.settings (key, value)

@@ -103,12 +103,12 @@ const INITIAL_PRODUCTS: Product[] = [
 function createSeedInventory(): InventoryItem[] {
   const now = new Date().toISOString();
   const stockMatrix: Record<string, Record<MessName, number>> = {
-    "SKU-01": { "A Mess": 30, "C Mess": 25, "D Mess": 30 },
-    "SKU-02": { "A Mess": 15, "C Mess": 20, "D Mess": 20 },
-    "SKU-03": { "A Mess": 20, "C Mess": 18, "D Mess": 15 },
-    "SKU-04": { "A Mess": 12, "C Mess": 4, "D Mess": 10 },
-    "SKU-05": { "A Mess": 25, "C Mess": 0, "D Mess": 22 },
-    "SKU-06": { "A Mess": 40, "C Mess": 35, "D Mess": 30 },
+    "SKU-01": { "A Mess": 0, "C Mess": 0, "D Mess": 0 },
+    "SKU-02": { "A Mess": 0, "C Mess": 0, "D Mess": 0 },
+    "SKU-03": { "A Mess": 0, "C Mess": 0, "D Mess": 0 },
+    "SKU-04": { "A Mess": 0, "C Mess": 0, "D Mess": 0 },
+    "SKU-05": { "A Mess": 0, "C Mess": 0, "D Mess": 0 },
+    "SKU-06": { "A Mess": 0, "C Mess": 0, "D Mess": 0 },
   };
   const rows: InventoryItem[] = [];
   for (const product of INITIAL_PRODUCTS) {
@@ -133,12 +133,12 @@ function getMemoryStore(): MemoryStore {
       products: structuredClone(INITIAL_PRODUCTS),
       inventory: createSeedInventory(),
       reserveStock: {
-        "SKU-01": 50,
-        "SKU-02": 50,
-        "SKU-03": 50,
-        "SKU-04": 50,
-        "SKU-05": 50,
-        "SKU-06": 50,
+        "SKU-01": 0,
+        "SKU-02": 0,
+        "SKU-03": 0,
+        "SKU-04": 0,
+        "SKU-05": 0,
+        "SKU-06": 0,
       },
       inventoryHistory: [
         {
