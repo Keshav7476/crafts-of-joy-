@@ -698,6 +698,67 @@ export async function transferStockBetweenLocations(params: {
   return { ok: true };
 }
 
+export async function resetAllInventoryToZero(params: {
+  changedBy: string;
+}): Promise<{ ok: boolean; error?: string }> {
+  const now = new Date().toISOString();
+
+  if (isSupabaseConfigured) {
+    const sb = getSupabaseAdminClient()!;
+    const { error: invErr } = await sb
+      .from("inventory")
+      .update({ total: 0, reserved: 0, updated_at: now })
+      .neq("product_id", "");
+
+    if (invErr) {
+      return { ok: false, error: invErr.message };
+    }
+
+    await sb.from("settings").upsert({
+      key: "reserve_stock",
+      value: {},
+      updated_at: now,
+    });
+
+    await appendReserveHistory({
+      id: crypto.randomUUID(),
+      product_id: "ALL",
+      product_name: "All Products",
+      mess: "Reserve",
+      changed_by: params.changedBy,
+      old_value: 0,
+      new_value: 0,
+      reason: "Reset all inventory (Reserve, A, C, D Mess) to 0",
+      created_at: now,
+    });
+
+    return { ok: true };
+  }
+
+  const store = getMemoryStore();
+  for (const inv of store.inventory) {
+    inv.total = 0;
+    inv.reserved = 0;
+    inv.updated_at = now;
+  }
+  for (const p of store.products) {
+    store.reserveStock[p.id] = 0;
+  }
+  store.inventoryHistory.unshift({
+    id: crypto.randomUUID(),
+    product_id: "ALL",
+    product_name: "All Products",
+    mess: "Reserve",
+    changed_by: params.changedBy,
+    old_value: 0,
+    new_value: 0,
+    reason: "Reset all inventory (Reserve, A, C, D Mess) to 0",
+    created_at: now,
+  });
+
+  return { ok: true };
+}
+
 export async function transferReserveToMesses(params: {
   productId: string;
   allocations: Record<MessName, number>;

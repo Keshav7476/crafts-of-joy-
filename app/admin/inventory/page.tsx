@@ -25,6 +25,7 @@ function InventoryContent() {
   const [history, setHistory] = useState<InventoryHistoryEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [seeding, setSeeding] = useState(false);
+  const [resetting, setResetting] = useState(false);
   const [error, setError] = useState("");
 
   // Transfer modal (supports Reserve, A Mess, C Mess, D Mess -> any of the other 3)
@@ -63,6 +64,35 @@ function InventoryContent() {
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  async function handleResetAllToZero() {
+    if (
+      !confirm(
+        "Reset ALL inventory quantities (Reserve, A Mess, C Mess, D Mess) to 0?"
+      )
+    ) {
+      return;
+    }
+    setResetting(true);
+    setError("");
+    try {
+      const res = await fetch("/api/admin/inventory", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "reset_all_zero" }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Failed to reset inventory.");
+        return;
+      }
+      await loadData();
+    } catch {
+      setError("Network error while resetting inventory.");
+    } finally {
+      setResetting(false);
+    }
+  }
 
   async function handleSeedSample() {
     setSeeding(true);
@@ -205,14 +235,24 @@ function InventoryContent() {
             <strong>Delivered</strong>, and <strong>Available</strong> stock per SKU.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={loadData}
-          className="btn-secondary text-xs py-2"
-        >
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-          Refresh
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleResetAllToZero}
+            disabled={resetting}
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-red-300 bg-red-50 px-3.5 py-2 text-xs font-semibold text-red-700 hover:bg-red-100 transition disabled:opacity-50"
+          >
+            {resetting ? "Resetting..." : "Reset All to 0"}
+          </button>
+          <button
+            type="button"
+            onClick={loadData}
+            className="btn-secondary text-xs py-2"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+            Refresh
+          </button>
+        </div>
       </div>
 
       {/* Low / Out of stock alert banner */}

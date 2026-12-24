@@ -4,6 +4,7 @@ import {
   addReserveStock,
   getCatalog,
   getInventoryHistory,
+  resetAllInventoryToZero,
   seedSampleInventory,
   transferStockBetweenLocations,
 } from "@/lib/store";
@@ -48,6 +49,16 @@ export async function PATCH(req: NextRequest) {
   try {
     const body = await req.json();
     const { action, productId, reason } = body;
+
+    if (action === "reset_all_zero") {
+      const result = await resetAllInventoryToZero({
+        changedBy: session.username,
+      });
+      if (!result.ok) {
+        return NextResponse.json({ error: result.error }, { status: 400 });
+      }
+      return NextResponse.json({ ok: true });
+    }
 
     if (!productId) {
       return NextResponse.json({ error: "Missing productId." }, { status: 400 });
