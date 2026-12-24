@@ -338,6 +338,10 @@ function InventoryContent() {
                 (s, m) => s + product.stock[m].reserved,
                 0
               );
+              const aggDelivered = MESSES.reduce(
+                (s, m) => s + product.stock[m].delivered,
+                0
+              );
               const aggAvail = Math.max(0, aggTotal - aggSold);
 
               return (
@@ -420,8 +424,13 @@ function InventoryContent() {
                             </span>
                           </div>
                           <p className="text-[11px] text-earth-600">
-                            Total: {cell.total} · Delivered: {cell.reserved}
+                            Total: {cell.total} · Delivered: {cell.delivered}
                           </p>
+                          {cell.reserved > 0 && (
+                            <p className="text-[10px] font-medium text-amber-800">
+                              Pending delivery: {cell.reserved}
+                            </p>
+                          )}
                           <button
                             type="button"
                             onClick={() => openTransferModal(product, m)}
@@ -442,8 +451,13 @@ function InventoryContent() {
                       {aggAvail} avail
                     </p>
                     <p className="text-[11px] text-earth-600">
-                      Total: {aggTotal} · Delivered: {aggSold}
+                      Total: {aggTotal} · Delivered: {aggDelivered}
                     </p>
+                    {aggSold > 0 && (
+                      <p className="text-[10px] font-medium text-amber-800">
+                        Pending delivery: {aggSold}
+                      </p>
+                    )}
                     <p className="text-[10px] text-earth-600 mt-0.5">
                       + {product.reserve} in Reserve
                     </p>

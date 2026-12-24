@@ -174,13 +174,14 @@ function generateOtp(): string {
 function buildProductsWithStock(
   products: Product[],
   inventory: InventoryItem[],
-  reserveMap: Record<string, number> = {}
+  reserveMap: Record<string, number> = {},
+  deliveredMap: Record<string, Record<MessName, number>> = {}
 ): ProductWithStock[] {
   return products.map((product) => {
     const stock = {
-      "A Mess": { total: 0, reserved: 0, available: 0 },
-      "C Mess": { total: 0, reserved: 0, available: 0 },
-      "D Mess": { total: 0, reserved: 0, available: 0 },
+      "A Mess": { total: 0, reserved: 0, delivered: 0, available: 0 },
+      "C Mess": { total: 0, reserved: 0, delivered: 0, available: 0 },
+      "D Mess": { total: 0, reserved: 0, delivered: 0, available: 0 },
     };
     for (const mess of MESSES) {
       const entry = inventory.find(
@@ -188,9 +189,11 @@ function buildProductsWithStock(
       );
       const total = entry?.total ?? 0;
       const reserved = entry?.reserved ?? 0;
+      const delivered = deliveredMap[product.id]?.[mess] ?? 0;
       stock[mess] = {
         total,
         reserved,
+        delivered,
         available: Math.max(0, total - reserved),
       };
     }
@@ -200,6 +203,24 @@ function buildProductsWithStock(
       stock,
     };
   });
+}
+
+function computeDeliveredMap(
+  orders: Pick<Order, "status" | "mess" | "items">[]
+): Record<string, Record<MessName, number>> {
+  const map: Record<string, Record<MessName, number>> = {};
+  for (const order of orders) {
+    if (order.status !== "Delivered") continue;
+    for (const item of order.items || []) {
+      if (!map[item.product_id]) {
+        map[item.product_id] = { "A Mess": 0, "C Mess": 0, "D Mess": 0 };
+      }
+      if (MESSES.includes(order.mess)) {
+        map[item.product_id][order.mess] += item.quantity;
+      }
+    }
+  }
+  return map;
 }
 
 // ============================================================================
@@ -213,11 +234,15 @@ export async function getCatalog(): Promise<{
 }> {
   if (isSupabaseConfigured) {
     const sb = getSupabaseAdminClient()!;
-    const [prodRes, invRes, setRes, resvRes] = await Promise.all([
+    const [prodRes, invRes, setRes, resvRes, delRes] = await Promise.all([
       sb.from("products").select("*").eq("active", true).order("id"),
       sb.from("inventory").select("*"),
       sb.from("settings").select("value").eq("key", "sales_open").maybeSingle(),
       sb.from("settings").select("value").eq("key", "reserve_stock").maybeSingle(),
+      sb
+        .from("orders")
+        .select("status, mess, items")
+        .eq("status", "Delivered"),
     ]);
     const products = (prodRes.data || []) as Product[];
     const inventory = (invRes.data || []) as InventoryItem[];
@@ -227,19 +252,24 @@ export async function getCatalog(): Promise<{
       resvRes.data?.value && typeof resvRes.data.value === "object"
         ? (resvRes.data.value as Record<string, number>)
         : {};
+    const deliveredMap = computeDeliveredMap(
+      (delRes.data || []) as Pick<Order, "status" | "mess" | "items">[]
+    );
     return {
-      products: buildProductsWithStock(products, inventory, reserveMap),
+      products: buildProductsWithStock(products, inventory, reserveMap, deliveredMap),
       salesOpen,
       mode: "supabase",
     };
   }
 
   const store = getMemoryStore();
+  const deliveredMap = computeDeliveredMap(store.orders);
   return {
     products: buildProductsWithStock(
       store.products,
       store.inventory,
-      store.reserveStock
+      store.reserveStock,
+      deliveredMap
     ),
     salesOpen: store.salesOpen,
     mode: "demo",
