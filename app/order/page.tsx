@@ -568,12 +568,20 @@ export default function OrderPage() {
 
               <div className="grid gap-4 sm:grid-cols-2">
                 {products.map((product) => {
-                  const available =
+                  const aggAvail =
                     (product.reserve ?? 0) +
                     MESSES.reduce(
                       (sum, m) => sum + product.stock[m].available,
                       0
                     );
+                  const aggUndelivered = MESSES.reduce(
+                    (sum, m) => sum + (product.stock[m].not_delivered ?? 0),
+                    0
+                  );
+                  const available =
+                    aggUndelivered >= aggAvail
+                      ? 0
+                      : Math.max(0, aggAvail - aggUndelivered);
                   const qty = cart[product.id] || 0;
                   const outOfStock = available <= 0;
 

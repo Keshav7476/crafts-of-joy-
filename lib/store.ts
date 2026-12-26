@@ -1040,13 +1040,21 @@ export async function createOrder(input: {
     if (!prod) {
       return { ok: false, error: `Unknown product: ${req.product_id}` };
     }
-    const available =
+    const aggAvail =
       (prod.reserve ?? 0) +
       MESSES.reduce((sum, m) => sum + prod.stock[m].available, 0);
+    const aggUndelivered = MESSES.reduce(
+      (sum, m) => sum + (prod.stock[m].not_delivered ?? 0),
+      0
+    );
+    const available = Math.max(0, aggAvail - aggUndelivered);
     if (req.quantity > available) {
       return {
         ok: false,
-        error: `Only ${available} unit(s) of "${prod.name}" available across all stalls & reserve.`,
+        error:
+          available === 0
+            ? `"${prod.name}" is currently out of stock.`
+            : `Only ${available} unit(s) of "${prod.name}" available to order.`,
       };
     }
     orderItems.push({
@@ -1179,33 +1187,51 @@ export async function verifyOrderOtp(
   if (isSupabaseConfigured) {
     const sb = getSupabaseAdminClient()!;
 
-    // Verify global available stock (Reserve + A + C + D) still exists
-    const { data: resvData } = await sb
-      .from("settings")
-      .select("value")
-      .eq("key", "reserve_stock")
-      .maybeSingle();
+    // Verify global sellable stock (Reserve + A + C + D minus already Placed/undelivered orders)
+    const [{ data: resvData }, { data: placedOrders }] = await Promise.all([
+      sb
+        .from("settings")
+        .select("value")
+        .eq("key", "reserve_stock")
+        .maybeSingle(),
+      sb
+        .from("orders")
+        .select("items")
+        .eq("status", "Placed"),
+    ]);
     const reserveMap: Record<string, number> =
       resvData?.value && typeof resvData.value === "object"
         ? (resvData.value as Record<string, number>)
         : {};
+    const undeliveredByProduct: Record<string, number> = {};
+    for (const po of (placedOrders || []) as Pick<Order, "items">[]) {
+      for (const it of po.items || []) {
+        undeliveredByProduct[it.product_id] =
+          (undeliveredByProduct[it.product_id] ?? 0) + Number(it.quantity || 0);
+      }
+    }
 
     for (const item of order.items) {
       const { data: invRows } = await sb
         .from("inventory")
-        .select("total, reserved")
+        .select("total")
         .eq("product_id", item.product_id);
-      const rows = (invRows || []) as Pick<InventoryItem, "total" | "reserved">[];
+      const rows = (invRows || []) as Pick<InventoryItem, "total">[];
       const messAvail = rows.reduce(
-        (sum, r) => sum + Math.max(0, r.total - r.reserved),
+        (sum, r) => sum + Math.max(0, r.total),
         0
       );
       const reserveAvail = Math.max(0, Number(reserveMap[item.product_id] ?? 0));
-      const totalAvailable = messAvail + reserveAvail;
+      const aggAvail = messAvail + reserveAvail;
+      const aggUndelivered = undeliveredByProduct[item.product_id] ?? 0;
+      const totalAvailable = Math.max(0, aggAvail - aggUndelivered);
       if (item.quantity > totalAvailable) {
         return {
           ok: false,
-          error: `Only ${totalAvailable} unit(s) of "${item.name}" are still available across all stalls & reserve.`,
+          error:
+            totalAvailable === 0
+              ? `"${item.name}" is now out of stock.`
+              : `Only ${totalAvailable} unit(s) of "${item.name}" are still available to order.`,
         };
       }
     }
@@ -1222,21 +1248,34 @@ export async function verifyOrderOtp(
     return { ok: true, order: data as Order };
   }
 
-  // Demo mode: verify global stock exists, without deducting until Delivered
+  // Demo mode: verify global sellable stock exists, without deducting until Delivered
   const store = getMemoryStore();
+  const undeliveredByProduct: Record<string, number> = {};
+  for (const po of store.orders) {
+    if (po.status !== "Placed") continue;
+    for (const it of po.items || []) {
+      undeliveredByProduct[it.product_id] =
+        (undeliveredByProduct[it.product_id] ?? 0) + Number(it.quantity || 0);
+    }
+  }
   for (const item of order.items) {
     const messAvail = MESSES.reduce((sum, m) => {
       const inv = store.inventory.find(
         (i) => i.product_id === item.product_id && i.mess === m
       );
-      return sum + Math.max(0, (inv?.total ?? 0) - (inv?.reserved ?? 0));
+      return sum + Math.max(0, inv?.total ?? 0);
     }, 0);
     const reserveAvail = Math.max(0, Number(store.reserveStock[item.product_id] ?? 0));
-    const totalAvailable = messAvail + reserveAvail;
+    const aggAvail = messAvail + reserveAvail;
+    const aggUndelivered = undeliveredByProduct[item.product_id] ?? 0;
+    const totalAvailable = Math.max(0, aggAvail - aggUndelivered);
     if (item.quantity > totalAvailable) {
       return {
         ok: false,
-        error: `Only ${totalAvailable} unit(s) of "${item.name}" are still available across all stalls & reserve.`,
+        error:
+          totalAvailable === 0
+            ? `"${item.name}" is now out of stock.`
+            : `Only ${totalAvailable} unit(s) of "${item.name}" are still available to order.`,
       };
     }
   }

@@ -1,9 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
   ArrowRightLeft,
+  BarChart3,
+  Boxes,
   GitCommitHorizontal,
   Plus,
   RefreshCw,
@@ -23,6 +25,7 @@ const ALL_LOCATIONS: StockLocation[] = ["Reserve", ...MESSES];
 function InventoryContent() {
   const [products, setProducts] = useState<ProductWithStock[]>([]);
   const [history, setHistory] = useState<InventoryHistoryEntry[]>([]);
+  const [activeSubTab, setActiveSubTab] = useState<"stock" | "sales">("stock");
   const [loading, setLoading] = useState(true);
   const [seeding, setSeeding] = useState(false);
   const [resetting, setResetting] = useState(false);
@@ -203,6 +206,53 @@ function InventoryContent() {
     }
   }
 
+  const salesSummary = useMemo(() => {
+    const rows = products.map((product) => {
+      const avail =
+        product.reserve +
+        MESSES.reduce((s, m) => s + product.stock[m].available, 0);
+      const delivered = MESSES.reduce(
+        (s, m) => s + product.stock[m].delivered,
+        0
+      );
+      const undelivered = MESSES.reduce(
+        (s, m) => s + (product.stock[m].not_delivered ?? 0),
+        0
+      );
+      const sold = delivered + undelivered;
+      const totalAdded = avail + delivered;
+      const percent =
+        totalAdded > 0 ? Math.min(100, (sold / totalAdded) * 100) : 0;
+      return {
+        id: product.id,
+        name: product.name,
+        avail,
+        delivered,
+        undelivered,
+        sold,
+        totalAdded,
+        percent,
+      };
+    });
+
+    const totals = rows.reduce(
+      (acc, r) => ({
+        avail: acc.avail + r.avail,
+        delivered: acc.delivered + r.delivered,
+        undelivered: acc.undelivered + r.undelivered,
+        sold: acc.sold + r.sold,
+        totalAdded: acc.totalAdded + r.totalAdded,
+      }),
+      { avail: 0, delivered: 0, undelivered: 0, sold: 0, totalAdded: 0 }
+    );
+    const totalPercent =
+      totals.totalAdded > 0
+        ? Math.min(100, (totals.sold / totals.totalAdded) * 100)
+        : 0;
+
+    return { rows, totals, totalPercent };
+  }, [products]);
+
   // Compute low/out-of-stock alerts
   const alerts: { sku: string; name: string; mess: MessName; available: number }[] = [];
   for (const p of products) {
@@ -255,6 +305,164 @@ function InventoryContent() {
         </div>
       </div>
 
+      {/* Sub-Tabs under Inventory */}
+      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-earth-200 bg-white p-2 shadow-sm w-fit">
+        <button
+          type="button"
+          onClick={() => setActiveSubTab("stock")}
+          className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold border transition ${
+            activeSubTab === "stock"
+              ? "bg-terracotta-600 border-terracotta-600 text-white shadow-sm"
+              : "bg-cream border-earth-200 text-earth-700 hover:bg-earth-100"
+          }`}
+        >
+          <Boxes className="h-3.5 w-3.5" />
+          Stock &amp; Transfers
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveSubTab("sales")}
+          className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold border transition ${
+            activeSubTab === "sales"
+              ? "bg-terracotta-600 border-terracotta-600 text-white shadow-sm"
+              : "bg-cream border-earth-200 text-earth-700 hover:bg-earth-100"
+          }`}
+        >
+          <BarChart3 className="h-3.5 w-3.5" />
+          Units Sold ({salesSummary.totals.sold}/{salesSummary.totals.totalAdded})
+        </button>
+      </div>
+
+      {error && (
+        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700">
+          {error}
+        </div>
+      )}
+
+      {activeSubTab === "sales" ? (
+        <div className="space-y-5">
+          {/* Overall Sold Summary Cards */}
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="rounded-2xl border border-terracotta-200 bg-terracotta-50/60 px-5 py-4">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-terracotta-800">
+                Total Units Sold
+              </p>
+              <div className="mt-1 flex items-baseline gap-2">
+                <p className="text-2xl font-bold text-terracotta-900">
+                  {salesSummary.totals.sold}
+                  <span className="text-sm font-semibold text-terracotta-700">
+                    {" "}
+                    / {salesSummary.totals.totalAdded}
+                  </span>
+                </p>
+                <span className="rounded-full bg-terracotta-600 px-2 py-0.5 text-[11px] font-bold text-white">
+                  {salesSummary.totalPercent.toFixed(1)}%
+                </span>
+              </div>
+              <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-terracotta-200/70">
+                <div
+                  className="h-full rounded-full bg-terracotta-600 transition-all"
+                  style={{ width: `${salesSummary.totalPercent}%` }}
+                />
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 px-5 py-4">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-800">
+                Delivered
+              </p>
+              <p className="mt-1 text-2xl font-bold text-emerald-900">
+                {salesSummary.totals.delivered}
+              </p>
+              <p className="mt-1 text-[11px] text-emerald-700">
+                Handed over at mess stalls
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-amber-200 bg-amber-50/60 px-5 py-4">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-amber-800">
+                Undelivered
+              </p>
+              <p className="mt-1 text-2xl font-bold text-amber-900">
+                {salesSummary.totals.undelivered}
+              </p>
+              <p className="mt-1 text-[11px] text-amber-700">
+                Ordered &amp; pending pickup
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-earth-200 bg-white px-5 py-4">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-earth-600">
+                Remaining Unsold
+              </p>
+              <p className="mt-1 text-2xl font-bold text-earth-900">
+                {Math.max(0, salesSummary.totals.totalAdded - salesSummary.totals.sold)}
+              </p>
+              <p className="mt-1 text-[11px] text-earth-600">
+                Out of {salesSummary.totals.totalAdded} total added
+              </p>
+            </div>
+          </div>
+
+          {/* Per-Product Units Sold Breakdown */}
+          <div className="overflow-x-auto rounded-2xl border border-earth-200 bg-white shadow-sm">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-earth-200 bg-earth-100/70 text-xs font-semibold uppercase tracking-wider text-earth-700">
+                <tr>
+                  <th className="px-4 py-3.5">SKU / Product</th>
+                  <th className="px-4 py-3.5 text-center">Delivered</th>
+                  <th className="px-4 py-3.5 text-center">Undelivered</th>
+                  <th className="px-4 py-3.5 text-center">
+                    Sold (Del + Undel)
+                  </th>
+                  <th className="px-4 py-3.5 text-center">
+                    Total Added Till Now
+                  </th>
+                  <th className="px-4 py-3.5 min-w-[180px]">% Sold</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-earth-100">
+                {salesSummary.rows.map((row) => (
+                  <tr key={row.id} className="hover:bg-cream/60">
+                    <td className="px-4 py-3.5">
+                      <span className="font-mono text-xs font-semibold text-earth-600">
+                        {row.id}
+                      </span>
+                      <p className="font-semibold text-earth-900">{row.name}</p>
+                    </td>
+                    <td className="px-4 py-3.5 text-center font-semibold text-emerald-700">
+                      {row.delivered}
+                    </td>
+                    <td className="px-4 py-3.5 text-center font-semibold text-amber-800">
+                      {row.undelivered}
+                    </td>
+                    <td className="px-4 py-3.5 text-center font-bold text-terracotta-800">
+                      {row.sold}
+                    </td>
+                    <td className="px-4 py-3.5 text-center font-semibold text-earth-800">
+                      {row.totalAdded}
+                    </td>
+                    <td className="px-4 py-3.5">
+                      <div className="flex items-center gap-2.5">
+                        <div className="h-2 flex-1 overflow-hidden rounded-full bg-earth-100">
+                          <div
+                            className="h-full rounded-full bg-terracotta-600"
+                            style={{ width: `${row.percent}%` }}
+                          />
+                        </div>
+                        <span className="w-12 text-right font-mono text-xs font-bold text-earth-900">
+                          {row.percent.toFixed(1)}%
+                        </span>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : (
+        <>
       {/* Low / Out of stock alert banner */}
       {alerts.length > 0 && (
         <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4">
@@ -277,12 +485,6 @@ function InventoryContent() {
               </span>
             ))}
           </div>
-        </div>
-      )}
-
-      {error && (
-        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700">
-          {error}
         </div>
       )}
 
@@ -335,6 +537,10 @@ function InventoryContent() {
                 MESSES.reduce((s, m) => s + product.stock[m].available, 0);
               const aggDelivered = MESSES.reduce(
                 (s, m) => s + product.stock[m].delivered,
+                0
+              );
+              const aggUndelivered = MESSES.reduce(
+                (s, m) => s + (product.stock[m].not_delivered ?? 0),
                 0
               );
 
@@ -418,7 +624,8 @@ function InventoryContent() {
                             </span>
                           </div>
                           <p className="text-[11px] text-earth-600">
-                            Delivered: {cell.delivered}
+                            Delivered: {cell.delivered} · Undelivered:{" "}
+                            {cell.not_delivered ?? 0}
                           </p>
                           <button
                             type="button"
@@ -440,7 +647,7 @@ function InventoryContent() {
                       {aggAvail} avail
                     </p>
                     <p className="text-[11px] text-earth-600">
-                      Delivered: {aggDelivered}
+                      Delivered: {aggDelivered} · Undelivered: {aggUndelivered}
                     </p>
                   </td>
                 </tr>
@@ -542,6 +749,8 @@ function InventoryContent() {
           </div>
         )}
       </div>
+        </>
+      )}
 
       {/* Transfer Between Reserve / A / C / D Mess Modal */}
       {transferState && (
