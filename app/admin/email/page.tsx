@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Copy,
   ExternalLink,
+  Eye,
   Mail,
   Package,
   RefreshCw,
@@ -18,6 +19,7 @@ import {
   formatDateTime,
   getMessFromHostel,
 } from "@/lib/constants";
+import { NIRMAAN_LOGO_PATH, buildFormattedEmailHtml } from "@/lib/email-html";
 import { EmailLog, MessName, Order } from "@/lib/types";
 
 function EmailContent() {
@@ -29,6 +31,8 @@ function EmailContent() {
   const [sendingBatch, setSendingBatch] = useState(false);
   const [gmailOpenedForFilter, setGmailOpenedForFilter] = useState<string | null>(null);
   const [copiedBcc, setCopiedBcc] = useState(false);
+  const [copiedEmailHtml, setCopiedEmailHtml] = useState(false);
+  const [showPreview, setShowPreview] = useState(false);
   const [resendingId, setResendingId] = useState<string | null>(null);
   const [message, setMessage] = useState<{ type: "ok" | "err"; text: string } | null>(null);
 
@@ -68,16 +72,39 @@ function EmailContent() {
     [filteredOrders]
   );
 
-  function buildGmailComposeUrl(): string {
-    const filledSubject = DEFAULT_EMAIL_TEMPLATE.subject.replaceAll(
-      "[Stall name]",
-      messFilter
-    );
-    const filledBody = DEFAULT_EMAIL_TEMPLATE.body.replaceAll(
-      "[Stall name]",
-      messFilter
-    );
+  const filledSubject = useMemo(
+    () => DEFAULT_EMAIL_TEMPLATE.subject.replaceAll("[Stall name]", messFilter),
+    [messFilter]
+  );
 
+  const filledBody = useMemo(
+    () => DEFAULT_EMAIL_TEMPLATE.body.replaceAll("[Stall name]", messFilter),
+    [messFilter]
+  );
+
+  const previewHtml = useMemo(
+    () => buildFormattedEmailHtml(filledBody, NIRMAAN_LOGO_PATH),
+    [filledBody]
+  );
+
+  function getPublicLogoUrl(): string {
+    const envUrl = (process.env.NEXT_PUBLIC_APP_URL || "")
+      .trim()
+      .replace(/\/$/, "");
+    if (envUrl && /^https:\/\//i.test(envUrl) && !envUrl.includes("localhost")) {
+      return `${envUrl}${NIRMAAN_LOGO_PATH}`;
+    }
+    if (
+      typeof window !== "undefined" &&
+      window.location.protocol === "https:" &&
+      !window.location.hostname.includes("localhost")
+    ) {
+      return `${window.location.origin}${NIRMAAN_LOGO_PATH}`;
+    }
+    return `https://crafts-of-joy.vercel.app${NIRMAAN_LOGO_PATH}`;
+  }
+
+  function buildGmailComposeUrl(): string {
     const params = new URLSearchParams({
       view: "cm",
       fs: "1",
@@ -86,6 +113,33 @@ function EmailContent() {
       body: filledBody,
     });
     return `https://mail.google.com/mail/?${params.toString()}`;
+  }
+
+  async function handleCopyFormattedEmail() {
+    const richHtml = buildFormattedEmailHtml(filledBody, getPublicLogoUrl());
+    try {
+      if (typeof ClipboardItem !== "undefined" && navigator.clipboard?.write) {
+        await navigator.clipboard.write([
+          new ClipboardItem({
+            "text/html": new Blob([richHtml], { type: "text/html" }),
+            "text/plain": new Blob([filledBody], { type: "text/plain" }),
+          }),
+        ]);
+      } else {
+        await navigator.clipboard.writeText(filledBody);
+      }
+      setCopiedEmailHtml(true);
+      setTimeout(() => setCopiedEmailHtml(false), 2500);
+      setMessage({
+        type: "ok",
+        text: "Copied formatted email (with Nirmaan logo & clickable links)! In Gmail compose, press Ctrl+A then Ctrl+V to replace the plain text body.",
+      });
+    } catch {
+      setMessage({
+        type: "err",
+        text: "Could not copy formatted email automatically. Try previewing and selecting the email manually.",
+      });
+    }
   }
 
   async function handleCopyBcc() {
@@ -302,6 +356,25 @@ function EmailContent() {
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
+                  onClick={() => setShowPreview((v) => !v)}
+                  className="btn-secondary text-xs py-2.5"
+                >
+                  <Eye className="h-3.5 w-3.5" />
+                  {showPreview ? "Hide Preview" : "Preview Email"}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCopyFormattedEmail}
+                  className="btn-secondary text-xs py-2.5"
+                  title="Copies formatted HTML with Nirmaan logo and clickable Instagram links for pasting into Gmail"
+                >
+                  <Copy className="h-3.5 w-3.5" />
+                  {copiedEmailHtml
+                    ? "Copied Logo + Links!"
+                    : "Copy Email (Logo + Links)"}
+                </button>
+                <button
+                  type="button"
                   onClick={handleCopyBcc}
                   className="btn-secondary text-xs py-2.5"
                 >
@@ -332,6 +405,34 @@ function EmailContent() {
                 </button>
               </div>
             </div>
+
+            <p className="text-[11px] text-earth-600 bg-saffron-50/70 border border-saffron-200/80 rounded-lg px-3 py-2">
+              <strong>Tip for Nirmaan Logo &amp; Hyperlinks in Gmail:</strong>{" "}
+              Gmail compose links only allow plain text. Click{" "}
+              <strong>Copy Email (Logo + Links)</strong>, then inside the Gmail
+              compose box press <strong>Ctrl+A</strong> then{" "}
+              <strong>Ctrl+V</strong> to insert the Nirmaan logo, clean
+              formatting, and clickable links.
+            </p>
+
+            {showPreview && (
+              <div className="rounded-xl border border-earth-200 overflow-hidden bg-cream">
+                <div className="flex items-center justify-between border-b border-earth-200 bg-earth-100/70 px-4 py-2 text-xs text-earth-700">
+                  <span>
+                    <strong>Subject:</strong> {filledSubject}
+                  </span>
+                  <span className="font-semibold text-terracotta-700">
+                    {messFilter} Preview
+                  </span>
+                </div>
+                <iframe
+                  title={`Formatted Email Preview for ${messFilter}`}
+                  srcDoc={`<!doctype html><html><head><meta charset="utf-8" /></head><body style="margin:0;padding:0;background:#f6f1ea;">${previewHtml}</body></html>`}
+                  sandbox="allow-popups allow-popups-to-escape-sandbox"
+                  className="w-full h-[640px] border-0 bg-[#f6f1ea]"
+                />
+              </div>
+            )}
           </div>
         )}
       </div>

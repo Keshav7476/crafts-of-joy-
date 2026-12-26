@@ -1,5 +1,8 @@
+import fs from "fs";
+import path from "path";
 import nodemailer, { Transporter } from "nodemailer";
 import { formatINR, getMessFromHostel } from "./constants";
+import { NIRMAAN_LOGO_PATH, buildFormattedEmailHtml } from "./email-html";
 import { EmailTemplate, Order } from "./types";
 
 const gmailUser = (process.env.GMAIL_USER || "").trim();
@@ -21,13 +24,55 @@ function getTransporter(): Transporter {
   });
 }
 
-function escapeHtml(text: string): string {
-  return text
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
+let cachedNirmaanLogo: Buffer | null | undefined;
+
+function getNirmaanLogoBuffer(): Buffer | null {
+  if (cachedNirmaanLogo !== undefined) return cachedNirmaanLogo;
+  try {
+    const filePath = path.join(process.cwd(), "public", "logos", "nirmaan-logo.png");
+    cachedNirmaanLogo = fs.readFileSync(filePath);
+  } catch {
+    cachedNirmaanLogo = null;
+  }
+  return cachedNirmaanLogo;
+}
+
+function getEmailLogoPayload(): {
+  logoSrc: string;
+  attachments: {
+    filename: string;
+    content: Buffer;
+    cid: string;
+    contentDisposition: "inline";
+  }[];
+} {
+  const logoBuffer = getNirmaanLogoBuffer();
+  if (logoBuffer) {
+    return {
+      logoSrc: "cid:nirmaan-logo",
+      attachments: [
+        {
+          filename: "nirmaan-logo.png",
+          content: logoBuffer,
+          cid: "nirmaan-logo",
+          contentDisposition: "inline",
+        },
+      ],
+    };
+  }
+
+  const appUrl = (process.env.NEXT_PUBLIC_APP_URL || "")
+    .trim()
+    .replace(/\/$/, "");
+  const fallbackBase =
+    appUrl && /^https:\/\//i.test(appUrl) && !appUrl.includes("localhost")
+      ? appUrl
+      : "https://crafts-of-joy.vercel.app";
+
+  return {
+    logoSrc: `${fallbackBase}${NIRMAAN_LOGO_PATH}`,
+    attachments: [],
+  };
 }
 
 function sanitizeErrorMessage(err: unknown): string {
@@ -128,19 +173,6 @@ export function renderOrderConfirmationEmail(order: Order): {
   return { subject, body };
 }
 
-function buildEmailHtml(body: string): string {
-  return `
-    <div style="font-family: Georgia, serif; max-width: 560px; margin: 0 auto; padding: 32px; background: #fbf7f0; border: 1px solid #e7ddd1; border-radius: 12px; color: #2c1e16;">
-      <h2 style="color: #c04520; margin-top: 0;">Crafts of Joy</h2>
-      <div style="font-family: system-ui, sans-serif; line-height: 1.6; white-space: pre-line;">${escapeHtml(body)}</div>
-      <hr style="border: none; border-top: 1px solid #e7ddd1; margin: 24px 0;" />
-      <p style="font-family: system-ui, sans-serif; font-size: 12px; color: #7a5b47; margin: 0;">
-        Handmade by SHG Women · BITS Pilani K.K. Birla Goa Campus
-      </p>
-    </div>
-  `;
-}
-
 export async function sendGiftEmail(params: {
   to: string;
   subject: string;
@@ -159,12 +191,14 @@ export async function sendGiftEmail(params: {
 
   try {
     const transporter = getTransporter();
+    const { logoSrc, attachments } = getEmailLogoPayload();
     await transporter.sendMail({
       from: getSenderAddress(),
       to,
       subject: params.subject,
       text: params.body,
-      html: buildEmailHtml(params.body),
+      html: buildFormattedEmailHtml(params.body, logoSrc),
+      attachments,
     });
 
     return { ok: true };
@@ -201,13 +235,15 @@ export async function sendBatchBccEmail(params: {
 
   try {
     const transporter = getTransporter();
+    const { logoSrc, attachments } = getEmailLogoPayload();
     await transporter.sendMail({
       from: getSenderAddress(),
       to: gmailUser,
       bcc: uniqueBcc,
       subject: params.subject,
       text: params.body,
-      html: buildEmailHtml(params.body),
+      html: buildFormattedEmailHtml(params.body, logoSrc),
+      attachments,
     });
 
     return { ok: true };

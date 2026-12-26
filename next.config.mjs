@@ -4,6 +4,9 @@ const nextConfig = {
   images: {
     unoptimized: true,
   },
+  outputFileTracingIncludes: {
+    "/api/**": ["./public/logos/nirmaan-logo.png"],
+  },
 };
 
 export default nextConfig;
