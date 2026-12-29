@@ -83,8 +83,8 @@ export default function LandingPage() {
         <section className="relative overflow-hidden border-b border-earth-200/70">
           <div className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_top_right,_rgba(212,90,47,0.12),_transparent_45%),radial-gradient(circle_at_bottom_left,_rgba(245,158,11,0.10),_transparent_45%)]" />
           <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14 lg:py-16">
-            <div className="grid gap-8 lg:grid-cols-12 lg:items-center lg:gap-10">
-              <div className="lg:col-span-7">
+            <div className="grid gap-y-7 lg:grid-cols-12 lg:gap-x-10 lg:gap-y-7">
+              <div className="lg:col-span-7 lg:row-start-1 lg:self-end">
                 <h1 className="font-display text-4xl font-bold tracking-tight text-earth-900 sm:text-5xl lg:text-6xl leading-[1.08]">
                   Gift handmade{" "}
                   <span className="text-terracotta-600">Crafts of Joy</span>{" "}
@@ -120,31 +120,10 @@ export default function LandingPage() {
                     </code>
                   </p>
                 </div>
-
-                <div className="mt-7 sm:mt-8 grid grid-cols-3 gap-4 border-t border-earth-200/80 pt-5 max-w-lg">
-                  <div>
-                    <p className="font-display text-2xl font-bold text-earth-900">
-                      8 Days
-                    </p>
-                    <p className="text-xs text-earth-600">Sales & distribution</p>
-                  </div>
-                  <div>
-                    <p className="font-display text-2xl font-bold text-earth-900">
-                      3 Stalls
-                    </p>
-                    <p className="text-xs text-earth-600">A, C & D Mess</p>
-                  </div>
-                  <div>
-                    <p className="font-display text-2xl font-bold text-earth-900">
-                      100%
-                    </p>
-                    <p className="text-xs text-earth-600">SHG women made</p>
-                  </div>
-                </div>
               </div>
 
               {/* Making-Of Video Showcase */}
-              <div className="lg:col-span-5">
+              <div className="lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:row-span-2 lg:self-center">
                 <div className="overflow-hidden rounded-3xl border border-earth-200 bg-white p-3 shadow-lg">
                   <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-gradient-to-br from-terracotta-800 via-terracotta-700 to-earth-900 flex flex-col items-center justify-center p-6 text-center text-white">
                     <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-white/15 backdrop-blur-sm border border-white/30">
@@ -173,6 +152,28 @@ export default function LandingPage() {
                     </span>
                     <span>2026 Edition</span>
                   </div>
+                </div>
+              </div>
+
+              {/* Quick Stats (below video on mobile, below CTA on desktop) */}
+              <div className="lg:col-span-7 lg:row-start-2 lg:self-start grid grid-cols-3 gap-4 border-t border-earth-200/80 pt-5 max-w-lg w-full">
+                <div>
+                  <p className="font-display text-2xl font-bold text-earth-900">
+                    8 Days
+                  </p>
+                  <p className="text-xs text-earth-600">Sales & distribution</p>
+                </div>
+                <div>
+                  <p className="font-display text-2xl font-bold text-earth-900">
+                    3 Stalls
+                  </p>
+                  <p className="text-xs text-earth-600">A, C & D Mess</p>
+                </div>
+                <div>
+                  <p className="font-display text-2xl font-bold text-earth-900">
+                    100%
+                  </p>
+                  <p className="text-xs text-earth-600">SHG women made</p>
                 </div>
               </div>
             </div>
