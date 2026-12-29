@@ -14,10 +14,10 @@ export function Navbar({ showAdminLink = true }: { showAdminLink?: boolean }) {
             />
           </div>
           <div className="min-w-0">
-            <span className="block truncate font-display text-base sm:text-lg font-bold tracking-tight text-earth-900">
+            <span className="block truncate font-display text-sm sm:text-base font-bold tracking-tight text-earth-900 leading-tight">
               Crafts of Joy
             </span>
-            <p className="truncate text-[10px] font-medium leading-none text-earth-600">
+            <p className="truncate text-[9px] sm:text-[9.5px] font-medium leading-none text-earth-600 mt-0.5">
               Nirmaan Goa · JOGW
             </p>
           </div>
