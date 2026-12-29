@@ -82,15 +82,15 @@ export default function LandingPage() {
         {/* Hero Section */}
         <section className="relative overflow-hidden border-b border-earth-200/70">
           <div className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_top_right,_rgba(212,90,47,0.12),_transparent_45%),radial-gradient(circle_at_bottom_left,_rgba(245,158,11,0.10),_transparent_45%)]" />
-          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
-            <div className="grid gap-12 lg:grid-cols-12 lg:items-center">
+          <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14 lg:py-16">
+            <div className="grid gap-8 lg:grid-cols-12 lg:items-center lg:gap-10">
               <div className="lg:col-span-7">
-                <h1 className="font-display text-4xl font-bold tracking-tight text-earth-900 sm:text-5xl lg:text-6xl leading-[1.1]">
+                <h1 className="font-display text-4xl font-bold tracking-tight text-earth-900 sm:text-5xl lg:text-6xl leading-[1.08]">
                   Gift handmade{" "}
                   <span className="text-terracotta-600">Crafts of Joy</span>{" "}
                   anonymously
                 </h1>
-                <p className="mt-6 max-w-xl text-base text-earth-700 sm:text-lg leading-relaxed">
+                <p className="mt-4 sm:mt-5 max-w-xl text-base text-earth-700 sm:text-lg leading-relaxed">
                   Every gift is handcrafted by{" "}
                   <img
                     src="/logos/samruddhi-logo-inline.png"
@@ -102,18 +102,18 @@ export default function LandingPage() {
                   and D Mess stalls.
                 </p>
 
-                <div className="mt-8 flex flex-wrap items-center gap-4">
+                <div className="mt-6 sm:mt-7 flex flex-wrap items-center gap-3.5">
                   <button
                     type="button"
                     onClick={handleLoginClick}
                     disabled={loading}
-                    className="btn-primary px-6 py-3.5 text-base"
+                    className="btn-primary px-6 py-3 text-base"
                   >
                     {loading ? "Redirecting..." : `Login with BITS Google`}
                     <ArrowRight className="h-4 w-4" />
                   </button>
                   <p className="text-xs text-earth-600 flex items-center gap-1.5">
-                    <ShieldCheck className="h-4 w-4 text-emerald-600" />
+                    <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600" />
                     Restricted to{" "}
                     <code className="rounded bg-earth-100 px-1.5 py-0.5 font-mono text-earth-800">
                       {ALLOWED_DOMAIN}
@@ -121,7 +121,7 @@ export default function LandingPage() {
                   </p>
                 </div>
 
-                <div className="mt-10 grid grid-cols-3 gap-4 border-t border-earth-200/80 pt-6 max-w-lg">
+                <div className="mt-7 sm:mt-8 grid grid-cols-3 gap-4 border-t border-earth-200/80 pt-5 max-w-lg">
                   <div>
                     <p className="font-display text-2xl font-bold text-earth-900">
                       8 Days
@@ -180,25 +180,25 @@ export default function LandingPage() {
         </section>
 
         {/* Schedule & Stalls */}
-        <section className="border-t border-earth-200/70 bg-earth-100/60">
-          <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-            <div className="grid gap-8 md:grid-cols-2">
-              <div className="rounded-2xl border border-earth-200 bg-white p-6">
-                <div className="flex items-center gap-2 text-terracotta-700 font-semibold text-sm mb-4">
+        <section className="bg-earth-100/60">
+          <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
+            <div className="grid gap-6 md:grid-cols-2">
+              <div className="rounded-2xl border border-earth-200 bg-white p-5 sm:p-6">
+                <div className="flex items-center gap-2 text-terracotta-700 font-semibold text-sm mb-3.5">
                   <CalendarDays className="h-4 w-4" />
                   8-Day Schedule
                 </div>
-                <div className="space-y-4">
+                <div className="space-y-3">
                   {EVENT_SCHEDULE.map((row) => (
                     <div
                       key={row.days}
-                      className="rounded-xl bg-cream p-4 border border-earth-200/70"
+                      className="rounded-xl bg-cream p-3.5 sm:p-4 border border-earth-200/70"
                     >
-                      <div className="flex items-center justify-between">
+                      <div className="flex items-center justify-between gap-2">
                         <span className="font-semibold text-earth-900 text-sm">
                           {row.label}
                         </span>
-                        <span className="rounded-full bg-terracotta-100 px-2.5 py-0.5 text-xs font-semibold text-terracotta-800">
+                        <span className="shrink-0 rounded-full bg-terracotta-100 px-2.5 py-0.5 text-xs font-semibold text-terracotta-800">
                           {row.days}
                         </span>
                       </div>
@@ -210,8 +210,8 @@ export default function LandingPage() {
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-earth-200 bg-white p-6">
-                <div className="flex items-center gap-2 text-terracotta-700 font-semibold text-sm mb-4">
+              <div className="rounded-2xl border border-earth-200 bg-white p-5 sm:p-6">
+                <div className="flex items-center gap-2 text-terracotta-700 font-semibold text-sm mb-3.5">
                   <MapPin className="h-4 w-4" />
                   How Stall-Only Buying Works
                 </div>
