@@ -108,7 +108,7 @@ function OtpContent() {
       </div>
 
       {/* Mess Filter Tabs */}
-      <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-earth-200 bg-white p-3 shadow-sm">
+      <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-earth-200 bg-white p-2.5 shadow-sm sm:flex sm:flex-wrap sm:items-center sm:p-3">
         {OTP_TABS.map((tab) => {
           const active = activeTab === tab.key;
           return (
@@ -116,7 +116,7 @@ function OtpContent() {
               key={tab.key}
               type="button"
               onClick={() => setActiveTab(tab.key)}
-              className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold border transition ${
+              className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold border transition ${
                 active
                   ? "bg-terracotta-600 border-terracotta-600 text-white shadow-sm"
                   : "bg-cream border-earth-200 text-earth-700 hover:bg-earth-100"
@@ -172,10 +172,10 @@ function OtpContent() {
                   {group.orders.map((order) => (
                     <div
                       key={order.id}
-                      className="rounded-2xl border-2 border-terracotta-200 bg-white p-6 shadow-sm flex flex-col justify-between"
+                      className="min-w-0 overflow-hidden rounded-2xl border-2 border-terracotta-200 bg-white p-4 sm:p-6 shadow-sm flex flex-col justify-between"
                     >
                       <div>
-                        <div className="flex items-center justify-between">
+                        <div className="flex items-center justify-between gap-2">
                           <span
                             className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${getMessBadgeClass(
                               order.mess
@@ -189,11 +189,11 @@ function OtpContent() {
                           </span>
                         </div>
 
-                        <div className="my-5 rounded-2xl bg-cream border border-earth-200 py-5 text-center">
+                        <div className="my-4 sm:my-5 rounded-2xl bg-cream border border-earth-200 px-2 py-4 sm:py-5 text-center">
                           <p className="text-[11px] font-semibold uppercase tracking-widest text-earth-600">
                             Order OTP
                           </p>
-                          <p className="mt-1 font-mono text-4xl font-extrabold tracking-[0.2em] text-terracotta-700">
+                          <p className="mt-1 font-mono text-3xl sm:text-4xl font-extrabold tracking-[0.14em] sm:tracking-[0.2em] text-terracotta-700">
                             {order.otp_code}
                           </p>
                         </div>

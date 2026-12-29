@@ -5,36 +5,17 @@ import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   CalendarDays,
-  Gift,
   HeartHandshake,
+  Instagram,
   MapPin,
   Play,
   ShieldCheck,
-  Sparkles,
   X,
 } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { ALLOWED_DOMAIN, EVENT_SCHEDULE, MESSES } from "@/lib/constants";
 import { getSupabaseBrowserClient, isSupabaseClientConfigured } from "@/lib/supabase";
 import { isValidBitsEmail } from "@/lib/id-validator";
-
-const ARTISAN_HIGHLIGHTS = [
-  {
-    name: "Sattari Mahila SHG",
-    craft: "Hand-Painted Terracotta Diyas",
-    story: "14 women artisans shaping, kiln-firing, and hand-painting festive clay pieces.",
-  },
-  {
-    name: "Canacona Bamboo Collective",
-    craft: "Woven Bamboo Gift Baskets",
-    story: "Locally harvested bamboo crafted into durable, plastic-free hampers.",
-  },
-  {
-    name: "Mapusa Craft Circle",
-    craft: "Embroidered Cotton Totes",
-    story: "Traditional hand-embroidery motifs stitched onto natural unbleached cotton.",
-  },
-];
 
 export default function LandingPage() {
   const router = useRouter();
@@ -104,19 +85,21 @@ export default function LandingPage() {
           <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
             <div className="grid gap-12 lg:grid-cols-12 lg:items-center">
               <div className="lg:col-span-7">
-                <div className="inline-flex items-center gap-2 rounded-full border border-terracotta-200 bg-terracotta-50 px-3.5 py-1 text-xs font-semibold text-terracotta-700 mb-6">
-                  <Sparkles className="h-3.5 w-3.5" />
-                  8-Day Campus Gifting Festival
-                </div>
                 <h1 className="font-display text-4xl font-bold tracking-tight text-earth-900 sm:text-5xl lg:text-6xl leading-[1.1]">
-                  Send a handmade{" "}
-                  <span className="text-terracotta-600">Craft of Joy</span>{" "}
-                  anonymously.
+                  Gift handmade{" "}
+                  <span className="text-terracotta-600">Crafts of Joy</span>{" "}
+                  anonymously
                 </h1>
                 <p className="mt-6 max-w-xl text-base text-earth-700 sm:text-lg leading-relaxed">
-                  Every gift is handcrafted by local Self-Help Group (SHG) women
-                  across Goa. Surprise a friend with an anonymous gift, or treat
-                  yourself at our A, C, and D Mess stalls.
+                  Every gift is handcrafted by{" "}
+                  <img
+                    src="/logos/samruddhi-logo-inline.png"
+                    alt="Samruddhi"
+                    className="mx-0.5 inline-block h-[1.15em] w-auto align-[-0.14em]"
+                  />{" "}
+                  Self Help Group (SHG) women from Lamani and Birla. Surprise a
+                  friend with an anonymous gift, or treat yourself at our A, C,
+                  and D Mess stalls.
                 </p>
 
                 <div className="mt-8 flex flex-wrap items-center gap-4">
@@ -178,48 +161,13 @@ export default function LandingPage() {
                   <div className="flex items-center justify-between px-2 pt-3 pb-1 text-xs text-earth-600">
                     <span className="flex items-center gap-1.5 font-medium text-earth-800">
                       <HeartHandshake className="h-4 w-4 text-terracotta-600" />
-                      Supporting 6 Goan Women Collectives
+                      Supporting Samruddhi SHG Women
                     </span>
                     <span>2026 Edition</span>
                   </div>
                 </div>
               </div>
             </div>
-          </div>
-        </section>
-
-        {/* SHG Artisans Section */}
-        <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-          <div className="max-w-2xl">
-            <h2 className="font-display text-3xl font-bold text-earth-900">
-              Meet the SHG Women Behind Every Gift
-            </h2>
-            <p className="mt-2 text-sm text-earth-600 sm:text-base">
-              No online payment is collected — the amount is deducted from your
-              SWD account, supporting women-led livelihoods.
-            </p>
-          </div>
-
-          <div className="mt-8 grid gap-6 md:grid-cols-3">
-            {ARTISAN_HIGHLIGHTS.map((item) => (
-              <div
-                key={item.name}
-                className="rounded-2xl border border-earth-200 bg-white p-6 shadow-sm hover:border-terracotta-300 transition"
-              >
-                <div className="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-saffron-100 text-terracotta-700">
-                  <Gift className="h-5 w-5" />
-                </div>
-                <h3 className="font-display text-lg font-bold text-earth-900">
-                  {item.name}
-                </h3>
-                <p className="text-xs font-semibold uppercase tracking-wider text-terracotta-600 mt-1">
-                  {item.craft}
-                </p>
-                <p className="mt-3 text-sm text-earth-700 leading-relaxed">
-                  {item.story}
-                </p>
-              </div>
-            ))}
           </div>
         </section>
 
@@ -304,8 +252,73 @@ export default function LandingPage() {
         </section>
       </main>
 
-      <footer className="border-t border-earth-200 bg-white py-6 text-center text-xs text-earth-600">
-        Crafts of Joy · Handmade by SHG Women · BITS Pilani K.K. Birla Goa Campus
+      <footer className="border-t border-earth-200 bg-white px-4 py-10 sm:px-6">
+        <div className="mx-auto max-w-6xl">
+          <div className="flex flex-col items-center justify-between gap-6 sm:flex-row sm:items-start">
+            <div className="text-center sm:text-left">
+              <p className="font-display text-lg font-bold text-earth-900">
+                Crafts of Joy
+              </p>
+              <p className="mt-1.5 max-w-md text-xs leading-relaxed text-earth-600">
+                An event under Joy of Giving Week (JOGW) by Nirmaan Goa Chapter,
+                BITS Pilani K.K. Birla Goa Campus. Handcrafted by Samruddhi SHG.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-center gap-5 sm:gap-7">
+              <img
+                src="/logos/nirmaan-logo.png"
+                alt="Nirmaan.org"
+                className="h-8 sm:h-9 w-auto object-contain"
+              />
+              <span className="hidden sm:block h-6 w-px bg-earth-200" aria-hidden="true" />
+              <img
+                src="/logos/jogw-logo.png"
+                alt="JOGW — Joy of Giving Week"
+                className="h-9 sm:h-10 w-auto object-contain"
+              />
+              <span className="hidden sm:block h-6 w-px bg-earth-200" aria-hidden="true" />
+              <img
+                src="/logos/samruddhi-logo-inline.png"
+                alt="Samruddhi SHG"
+                className="h-5 sm:h-6 w-auto object-contain"
+              />
+            </div>
+          </div>
+
+          <div className="mt-8 flex flex-col items-center justify-between gap-4 border-t border-earth-100 pt-5 text-xs text-earth-600 sm:flex-row">
+            <p className="text-[11px] text-center sm:text-left">
+              &copy; 2026 Nirmaan Goa Chapter &middot; All rights reserved.
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-2.5">
+              <span className="text-[11px] font-medium text-earth-600 mr-0.5">
+                Follow us:
+              </span>
+              <a
+                href="https://www.instagram.com/nirmaangoa/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group inline-flex items-center gap-2 rounded-full border border-earth-200 bg-cream/60 px-3 py-1.5 text-[11px] font-semibold text-earth-800 hover:border-terracotta-300 hover:bg-terracotta-50/50 transition"
+              >
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-gradient-to-tr from-[#f09433] via-[#dc2743] to-[#bc1888] text-white shrink-0">
+                  <Instagram className="h-3 w-3" />
+                </span>
+                <span>@nirmaangoa</span>
+              </a>
+              <a
+                href="https://www.instagram.com/samruddhi.nirmaangoa/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group inline-flex items-center gap-2 rounded-full border border-earth-200 bg-cream/60 px-3 py-1.5 text-[11px] font-semibold text-earth-800 hover:border-terracotta-300 hover:bg-terracotta-50/50 transition"
+              >
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-gradient-to-tr from-[#f09433] via-[#dc2743] to-[#bc1888] text-white shrink-0">
+                  <Instagram className="h-3 w-3" />
+                </span>
+                <span>@samruddhi.nirmaangoa</span>
+              </a>
+            </div>
+          </div>
+        </div>
       </footer>
 
       {/* Demo / Fallback Login Modal */}

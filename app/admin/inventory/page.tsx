@@ -306,30 +306,32 @@ function InventoryContent() {
       </div>
 
       {/* Sub-Tabs under Inventory */}
-      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-earth-200 bg-white p-2 shadow-sm w-fit">
+      <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-earth-200 bg-white p-2 shadow-sm w-full sm:flex sm:w-fit sm:flex-wrap sm:items-center sm:gap-2">
         <button
           type="button"
           onClick={() => setActiveSubTab("stock")}
-          className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold border transition ${
+          className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-3 sm:px-4 py-2 text-xs font-semibold border transition ${
             activeSubTab === "stock"
               ? "bg-terracotta-600 border-terracotta-600 text-white shadow-sm"
               : "bg-cream border-earth-200 text-earth-700 hover:bg-earth-100"
           }`}
         >
-          <Boxes className="h-3.5 w-3.5" />
-          Stock &amp; Transfers
+          <Boxes className="h-3.5 w-3.5 shrink-0" />
+          <span className="truncate">Stock &amp; Transfers</span>
         </button>
         <button
           type="button"
           onClick={() => setActiveSubTab("sales")}
-          className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold border transition ${
+          className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-3 sm:px-4 py-2 text-xs font-semibold border transition ${
             activeSubTab === "sales"
               ? "bg-terracotta-600 border-terracotta-600 text-white shadow-sm"
               : "bg-cream border-earth-200 text-earth-700 hover:bg-earth-100"
           }`}
         >
-          <BarChart3 className="h-3.5 w-3.5" />
-          Units Sold ({salesSummary.totals.sold}/{salesSummary.totals.totalAdded})
+          <BarChart3 className="h-3.5 w-3.5 shrink-0" />
+          <span className="truncate">
+            Units Sold ({salesSummary.totals.sold}/{salesSummary.totals.totalAdded})
+          </span>
         </button>
       </div>
 
@@ -404,8 +406,72 @@ function InventoryContent() {
             </div>
           </div>
 
-          {/* Per-Product Units Sold Breakdown */}
-          <div className="overflow-x-auto rounded-2xl border border-earth-200 bg-white shadow-sm">
+          {/* Mobile Units Sold Cards */}
+          <div className="space-y-3 md:hidden">
+            {salesSummary.rows.map((row) => (
+              <div
+                key={row.id}
+                className="rounded-2xl border border-earth-200 bg-white p-4 shadow-sm space-y-3"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <span className="font-mono text-[11px] font-semibold text-earth-600">
+                      {row.id}
+                    </span>
+                    <p className="font-semibold text-sm text-earth-900 break-words">
+                      {row.name}
+                    </p>
+                  </div>
+                  <span className="shrink-0 rounded-full bg-terracotta-600 px-2.5 py-0.5 font-mono text-xs font-bold text-white">
+                    {row.percent.toFixed(1)}%
+                  </span>
+                </div>
+                <div className="h-2 w-full overflow-hidden rounded-full bg-earth-100">
+                  <div
+                    className="h-full rounded-full bg-terracotta-600"
+                    style={{ width: `${row.percent}%` }}
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  <div className="rounded-xl bg-emerald-50 border border-emerald-100 px-3 py-2">
+                    <p className="text-[10px] font-semibold uppercase text-emerald-800">
+                      Delivered
+                    </p>
+                    <p className="font-bold text-emerald-900 text-sm">
+                      {row.delivered}
+                    </p>
+                  </div>
+                  <div className="rounded-xl bg-amber-50 border border-amber-100 px-3 py-2">
+                    <p className="text-[10px] font-semibold uppercase text-amber-800">
+                      Undelivered
+                    </p>
+                    <p className="font-bold text-amber-900 text-sm">
+                      {row.undelivered}
+                    </p>
+                  </div>
+                  <div className="rounded-xl bg-terracotta-50 border border-terracotta-100 px-3 py-2">
+                    <p className="text-[10px] font-semibold uppercase text-terracotta-800">
+                      Sold
+                    </p>
+                    <p className="font-bold text-terracotta-900 text-sm">
+                      {row.sold}
+                    </p>
+                  </div>
+                  <div className="rounded-xl bg-cream border border-earth-200 px-3 py-2">
+                    <p className="text-[10px] font-semibold uppercase text-earth-600">
+                      Total Added
+                    </p>
+                    <p className="font-bold text-earth-900 text-sm">
+                      {row.totalAdded}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Per-Product Units Sold Breakdown (Desktop Table) */}
+          <div className="hidden md:block overflow-x-auto rounded-2xl border border-earth-200 bg-white shadow-sm">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-earth-200 bg-earth-100/70 text-xs font-semibold uppercase tracking-wider text-earth-700">
                 <tr>
@@ -488,8 +554,167 @@ function InventoryContent() {
         </div>
       )}
 
-      {/* SKU × Reserve × Mess Table */}
-      <div className="overflow-x-auto rounded-2xl border border-earth-200 bg-white shadow-sm">
+      {/* Mobile Stacked Inventory Cards (no sideways scrolling) */}
+      <div className="space-y-4 md:hidden">
+        {products.length === 0 && !loading ? (
+          <div className="rounded-2xl border border-earth-200 bg-white px-4 py-10 text-center shadow-sm">
+            <p className="text-sm font-semibold text-earth-900">
+              No inventory items found in the database yet.
+            </p>
+            <p className="mt-1 text-xs text-earth-600">
+              Click below to insert 6 sample SHG products across A, C, and D Mess.
+            </p>
+            <button
+              type="button"
+              onClick={handleSeedSample}
+              disabled={seeding}
+              className="btn-primary mt-4 text-xs py-2"
+            >
+              {seeding
+                ? "Adding Sample Items..."
+                : "Load Sample Inventory (6 SKUs)"}
+            </button>
+          </div>
+        ) : (
+          products.map((product) => {
+            const aggAvail =
+              product.reserve +
+              MESSES.reduce((s, m) => s + product.stock[m].available, 0);
+            const aggDelivered = MESSES.reduce(
+              (s, m) => s + product.stock[m].delivered,
+              0
+            );
+            const aggUndelivered = MESSES.reduce(
+              (s, m) => s + (product.stock[m].not_delivered ?? 0),
+              0
+            );
+
+            return (
+              <div
+                key={product.id}
+                className="overflow-hidden rounded-2xl border border-earth-200 bg-white p-4 shadow-sm space-y-3"
+              >
+                <div>
+                  <span className="font-mono text-[11px] font-semibold text-earth-600">
+                    {product.id}
+                  </span>
+                  <h3 className="font-semibold text-base text-earth-900">
+                    {product.name}
+                  </h3>
+                </div>
+
+                {/* Reserve Box */}
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-saffron-200 bg-saffron-50/70 px-3.5 py-2.5">
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-earth-700">
+                      Reserve
+                    </p>
+                    <p className="text-lg font-bold text-earth-900">
+                      {product.reserve}{" "}
+                      <span className="text-[10px] font-semibold uppercase text-earth-600">
+                        in reserve
+                      </span>
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => openAddReserveModal(product)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-earth-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-earth-800 hover:bg-earth-100"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      Add
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openTransferModal(product, "Reserve")}
+                      disabled={product.reserve <= 0}
+                      className="inline-flex items-center gap-1 rounded-lg bg-terracotta-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-terracotta-700 disabled:opacity-40"
+                    >
+                      <ArrowRightLeft className="h-3.5 w-3.5" />
+                      Transfer
+                    </button>
+                  </div>
+                </div>
+
+                {/* 2×2 Grid: A Mess, C Mess, D Mess, Aggregate Total */}
+                <div className="grid grid-cols-2 gap-2.5">
+                  {MESSES.map((m) => {
+                    const cell = product.stock[m];
+                    const isOut = cell.available === 0;
+                    const isLow =
+                      cell.available > 0 &&
+                      cell.available <= product.low_stock_threshold;
+
+                    return (
+                      <div
+                        key={m}
+                        className={`flex flex-col justify-between rounded-xl border p-3 ${
+                          isOut
+                            ? "border-red-200 bg-red-50"
+                            : isLow
+                            ? "border-amber-200 bg-amber-50"
+                            : "border-earth-200 bg-cream/40"
+                        }`}
+                      >
+                        <div>
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-earth-700">
+                            {m}
+                          </p>
+                          <p
+                            className={`mt-0.5 text-lg font-bold ${
+                              isOut
+                                ? "text-red-700"
+                                : isLow
+                                ? "text-amber-800"
+                                : "text-earth-900"
+                            }`}
+                          >
+                            {cell.available}{" "}
+                            <span className="text-[10px] font-semibold uppercase text-earth-600">
+                              avail
+                            </span>
+                          </p>
+                          <p className="mt-0.5 text-[10px] text-earth-600 leading-snug">
+                            Del: {cell.delivered} · Undel: {cell.not_delivered ?? 0}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => openTransferModal(product, m)}
+                          disabled={cell.available <= 0}
+                          className="mt-2 inline-flex w-full items-center justify-center gap-1 rounded-lg border border-earth-200 bg-white px-2 py-1.5 text-[11px] font-semibold text-earth-800 disabled:opacity-40"
+                        >
+                          <ArrowRightLeft className="h-3 w-3" />
+                          Transfer
+                        </button>
+                      </div>
+                    );
+                  })}
+
+                  <div className="flex flex-col justify-center rounded-xl border border-terracotta-200 bg-terracotta-50/60 p-3">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-terracotta-800">
+                      Aggregate Total
+                    </p>
+                    <p className="mt-0.5 text-lg font-bold text-terracotta-900">
+                      {aggAvail}{" "}
+                      <span className="text-[10px] font-semibold uppercase text-terracotta-700">
+                        avail
+                      </span>
+                    </p>
+                    <p className="mt-0.5 text-[10px] text-terracotta-800/80 leading-snug">
+                      Del: {aggDelivered} · Undel: {aggUndelivered}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* SKU × Reserve × Mess Table (Desktop) */}
+      <div className="hidden md:block overflow-x-auto rounded-2xl border border-earth-200 bg-white shadow-sm">
         <table className="w-full text-left text-sm">
           <thead className="border-b border-earth-200 bg-earth-100/70 text-xs font-semibold uppercase tracking-wider text-earth-700">
             <tr>
@@ -676,7 +901,66 @@ function InventoryContent() {
             No inventory transfers or reserve additions recorded yet.
           </p>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          {/* Mobile Audit Log Cards */}
+          <div className="divide-y divide-earth-200/70 md:hidden">
+            {history.map((entry) => {
+              const diff = entry.new_value - entry.old_value;
+              return (
+                <div key={entry.id} className="p-4 space-y-1.5 text-xs">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="font-semibold text-terracotta-800">
+                        {entry.changed_by}
+                      </p>
+                      <p className="text-[10px] text-earth-600">
+                        {formatDateTime(entry.created_at)}
+                      </p>
+                    </div>
+                    <span
+                      className={`shrink-0 inline-flex rounded-full px-2 py-0.5 font-mono text-[11px] font-bold ${
+                        diff > 0
+                          ? "bg-emerald-100 text-emerald-800"
+                          : diff < 0
+                          ? "bg-amber-100 text-amber-900"
+                          : "bg-earth-100 text-earth-700"
+                      }`}
+                    >
+                      {diff > 0 ? `+${diff}` : diff}
+                    </span>
+                  </div>
+                  <p className="font-medium text-earth-900 break-words">
+                    <span className="font-mono text-[11px] text-earth-600 mr-1">
+                      {entry.product_id}
+                    </span>
+                    {entry.product_name}
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2 text-[11px] text-earth-700">
+                    <span
+                      className={`inline-flex rounded-md px-2 py-0.5 font-semibold ${
+                        entry.mess === "Reserve"
+                          ? "bg-saffron-100 text-earth-900"
+                          : "bg-earth-100 text-earth-800"
+                      }`}
+                    >
+                      {entry.mess}
+                    </span>
+                    <span className="font-mono">
+                      {entry.old_value} → <strong>{entry.new_value}</strong>
+                    </span>
+                  </div>
+                  {entry.reason && (
+                    <p className="text-[11px] text-earth-600 break-words">
+                      {entry.reason}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Desktop Audit Log Table */}
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
               <thead className="border-b border-earth-200 bg-earth-100/70 text-[11px] font-semibold uppercase tracking-wider text-earth-700">
                 <tr>
@@ -747,6 +1031,7 @@ function InventoryContent() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
         </>
@@ -754,8 +1039,8 @@ function InventoryContent() {
 
       {/* Transfer Between Reserve / A / C / D Mess Modal */}
       {transferState && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-earth-900/50 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl border border-earth-200 bg-white p-6 shadow-xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-earth-900/50 p-3 sm:p-4 backdrop-blur-sm overflow-y-auto">
+          <div className="w-full max-w-md max-h-[92vh] overflow-y-auto rounded-2xl border border-earth-200 bg-white p-5 sm:p-6 shadow-xl">
             <div className="flex items-start justify-between">
               <div>
                 <h3 className="font-display text-xl font-bold text-earth-900">
@@ -794,7 +1079,7 @@ function InventoryContent() {
                 </span>
               </div>
 
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 {transferTargets.map((loc) => (
                   <div key={loc}>
                     <label className="mb-1 block text-xs font-semibold text-earth-700">
@@ -859,8 +1144,8 @@ function InventoryContent() {
 
       {/* Add Stock to Reserve Modal */}
       {addReserveProduct && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-earth-900/50 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl border border-earth-200 bg-white p-6 shadow-xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-earth-900/50 p-3 sm:p-4 backdrop-blur-sm overflow-y-auto">
+          <div className="w-full max-w-md max-h-[92vh] overflow-y-auto rounded-2xl border border-earth-200 bg-white p-5 sm:p-6 shadow-xl">
             <div className="flex items-start justify-between">
               <div>
                 <h3 className="font-display text-xl font-bold text-earth-900">

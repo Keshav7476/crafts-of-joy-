@@ -11,7 +11,6 @@ import {
   Mail,
   Power,
   ShieldCheck,
-  Gift,
   ArrowRight,
 } from "lucide-react";
 import {
@@ -211,8 +210,12 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center px-4 py-12 bg-cream">
         <Link href="/" className="mb-6 flex items-center gap-2.5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-terracotta-600 text-white shadow-sm">
-            <Gift className="h-5 w-5" />
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-earth-200 bg-white p-0.5 shadow-sm">
+            <img
+              src="/logos/jogw-logo.png"
+              alt="JOGW — Joy of Giving Week"
+              className="h-full w-full object-contain"
+            />
           </div>
           <span className="font-display text-2xl font-bold text-earth-900">
             Crafts of Joy
@@ -276,75 +279,107 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-cream">
+    <div className="min-h-screen flex flex-col overflow-x-clip bg-cream">
       <header className="no-print sticky top-0 z-40 border-b border-earth-200 bg-white/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-4">
-            <Link href="/" className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-terracotta-600 text-white">
-                <Gift className="h-4 w-4" />
-              </div>
-              <span className="font-display text-lg font-bold text-earth-900">
-                COJ Admin
-              </span>
-            </Link>
+        <div className="mx-auto max-w-7xl px-3 py-2.5 sm:px-6 sm:py-3">
+          {/* Top bar: Brand + Desktop Nav + Controls */}
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-3 md:gap-5">
+              <Link href="/" className="flex shrink-0 items-center gap-2">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-earth-200 bg-white p-0.5 shadow-sm">
+                  <img
+                    src="/logos/jogw-logo.png"
+                    alt="JOGW — Joy of Giving Week"
+                    className="h-full w-full object-contain"
+                  />
+                </div>
+                <span className="font-display text-base sm:text-lg font-bold text-earth-900 whitespace-nowrap">
+                  COJ Admin
+                </span>
+              </Link>
 
-            <nav className="flex items-center gap-1 overflow-x-auto">
-              {ADMIN_TABS.map((tab) => {
-                const Icon = tab.icon;
-                const active = pathname === tab.href;
-                return (
-                  <Link
-                    key={tab.href}
-                    href={tab.href}
-                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                      active
-                        ? "bg-terracotta-600 text-white"
-                        : "text-earth-700 hover:bg-earth-100"
-                    }`}
-                  >
-                    <Icon className="h-3.5 w-3.5" />
-                    {tab.label}
-                  </Link>
-                );
-              })}
-            </nav>
+              {/* Desktop inline tabs */}
+              <nav className="hidden md:flex items-center gap-1">
+                {ADMIN_TABS.map((tab) => {
+                  const Icon = tab.icon;
+                  const active = pathname === tab.href;
+                  return (
+                    <Link
+                      key={tab.href}
+                      href={tab.href}
+                      className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition whitespace-nowrap ${
+                        active
+                          ? "bg-terracotta-600 text-white"
+                          : "text-earth-700 hover:bg-earth-100"
+                      }`}
+                    >
+                      <Icon className="h-3.5 w-3.5" />
+                      {tab.label}
+                    </Link>
+                  );
+                })}
+              </nav>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+              {adminUser && (
+                <span className="hidden lg:inline-flex rounded-lg bg-cream border border-earth-200 px-2.5 py-1 text-[11px] font-semibold text-earth-800 whitespace-nowrap">
+                  {adminUser}
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={handleToggleSales}
+                disabled={togglingSales}
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-semibold border transition whitespace-nowrap ${
+                  salesOpen
+                    ? "border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
+                    : "border-red-300 bg-red-50 text-red-800 hover:bg-red-100"
+                }`}
+                title="Toggle stall ordering hours"
+              >
+                <Power className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0" />
+                <span className="hidden sm:inline">Sales:</span>{" "}
+                {salesOpen ? "OPEN" : "CLOSED"}
+              </button>
+
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="inline-flex items-center gap-1 rounded-lg border border-earth-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-earth-700 hover:bg-earth-100 whitespace-nowrap"
+                aria-label="Logout"
+              >
+                <LogOut className="h-3.5 w-3.5 shrink-0" />
+                <span className="hidden sm:inline">Logout</span>
+              </button>
+            </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
-            {adminUser && (
-              <span className="hidden md:inline-flex rounded-lg bg-cream border border-earth-200 px-2.5 py-1 text-[11px] font-semibold text-earth-800">
-                {adminUser}
-              </span>
-            )}
-            <button
-              type="button"
-              onClick={handleToggleSales}
-              disabled={togglingSales}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold border transition ${
-                salesOpen
-                  ? "border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
-                  : "border-red-300 bg-red-50 text-red-800 hover:bg-red-100"
-              }`}
-              title="Toggle stall ordering hours"
-            >
-              <Power className="h-3.5 w-3.5" />
-              Sales: {salesOpen ? "OPEN" : "CLOSED"}
-            </button>
-
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="inline-flex items-center gap-1 rounded-lg border border-earth-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-earth-700 hover:bg-earth-100"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-              Logout
-            </button>
-          </div>
+          {/* Mobile 4-column equal tab bar (no sideways clipping) */}
+          <nav className="mt-2.5 grid grid-cols-4 gap-1 md:hidden">
+            {ADMIN_TABS.map((tab) => {
+              const Icon = tab.icon;
+              const active = pathname === tab.href;
+              return (
+                <Link
+                  key={tab.href}
+                  href={tab.href}
+                  className={`flex flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-2 text-[11px] font-semibold transition ${
+                    active
+                      ? "bg-terracotta-600 text-white shadow-sm"
+                      : "bg-cream/80 text-earth-700 border border-earth-200/70"
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate max-w-full">{tab.label}</span>
+                </Link>
+              );
+            })}
+          </nav>
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+      <main className="mx-auto w-full max-w-7xl flex-1 px-3 py-5 sm:px-6 sm:py-8 min-w-0">
         {children}
       </main>
     </div>

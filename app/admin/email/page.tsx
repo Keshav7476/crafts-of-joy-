@@ -273,14 +273,14 @@ function EmailContent() {
       )}
 
       {/* Pending BCC Packet Card */}
-      <div className="rounded-2xl border-2 border-terracotta-200 bg-white p-6 shadow-sm space-y-5">
+      <div className="overflow-hidden rounded-2xl border-2 border-terracotta-200 bg-white p-4 sm:p-6 shadow-sm space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-terracotta-50 text-terracotta-600">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl bg-terracotta-50 text-terracotta-600">
               <Package className="h-5 w-5" />
             </div>
-            <div>
-              <h2 className="font-display text-xl font-bold text-earth-900">
+            <div className="min-w-0">
+              <h2 className="font-display text-lg sm:text-xl font-bold text-earth-900">
                 Current Unsent Packet
               </h2>
               <p className="text-xs text-earth-600">
@@ -290,7 +290,7 @@ function EmailContent() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="grid grid-cols-3 gap-1.5 w-full sm:flex sm:w-auto sm:flex-wrap sm:items-center">
             {MESSES.map((m) => {
               const count = pendingOrders.filter(
                 (o) => (o.mess || getMessFromHostel(o.recipient_hostel)) === m
@@ -301,13 +301,13 @@ function EmailContent() {
                   key={m}
                   type="button"
                   onClick={() => setMessFilter(m)}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold border transition ${
+                  className={`rounded-lg px-2 sm:px-3 py-2 sm:py-1.5 text-[11px] sm:text-xs font-semibold border transition text-center ${
                     active
                       ? "bg-terracotta-600 border-terracotta-600 text-white"
                       : "bg-cream border-earth-200 text-earth-700 hover:bg-earth-100"
                   }`}
                 >
-                  {m} Mail ({count})
+                  {m} ({count})
                 </button>
               );
             })}
@@ -339,7 +339,7 @@ function EmailContent() {
                 {uniqueBccEmails.map((email) => (
                   <span
                     key={email}
-                    className="rounded-full bg-white border border-earth-200 px-2.5 py-0.5 font-mono text-[11px] text-earth-800"
+                    className="break-all rounded-full bg-white border border-earth-200 px-2.5 py-0.5 font-mono text-[11px] text-earth-800"
                   >
                     {email}
                   </span>
@@ -353,11 +353,11 @@ function EmailContent() {
                 can see anyone else&apos;s email or the sender&apos;s identity.
                 {smtpConfigured ? " (Gmail SMTP ready)" : " (No API key needed!)"}
               </p>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-col gap-2 w-full sm:flex-row sm:flex-wrap sm:items-center sm:w-auto">
                 <button
                   type="button"
                   onClick={() => setShowPreview((v) => !v)}
-                  className="btn-secondary text-xs py-2.5"
+                  className="btn-secondary w-full sm:w-auto text-xs py-2.5"
                 >
                   <Eye className="h-3.5 w-3.5" />
                   {showPreview ? "Hide Preview" : "Preview Email"}
@@ -365,7 +365,7 @@ function EmailContent() {
                 <button
                   type="button"
                   onClick={handleCopyFormattedEmail}
-                  className="btn-secondary text-xs py-2.5"
+                  className="btn-secondary w-full sm:w-auto text-xs py-2.5"
                   title="Copies formatted HTML with Nirmaan logo and clickable Instagram links for pasting into Gmail"
                 >
                   <Copy className="h-3.5 w-3.5" />
@@ -376,7 +376,7 @@ function EmailContent() {
                 <button
                   type="button"
                   onClick={handleCopyBcc}
-                  className="btn-secondary text-xs py-2.5"
+                  className="btn-secondary w-full sm:w-auto text-xs py-2.5"
                 >
                   <Copy className="h-3.5 w-3.5" />
                   {copiedBcc ? "Copied!" : "Copy BCC List"}
@@ -385,7 +385,7 @@ function EmailContent() {
                   type="button"
                   onClick={handleOpenGmail}
                   disabled={uniqueBccEmails.length === 0}
-                  className="btn-primary px-5 py-2.5"
+                  className="btn-primary w-full sm:w-auto px-5 py-2.5"
                 >
                   <ExternalLink className="h-4 w-4" />
                   Open in Gmail (BCC {uniqueBccEmails.length})
@@ -394,7 +394,7 @@ function EmailContent() {
                   type="button"
                   onClick={handleMarkPacketSent}
                   disabled={sendingBatch || uniqueBccEmails.length === 0}
-                  className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold border transition disabled:opacity-50 ${
+                  className={`inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold border transition disabled:opacity-50 ${
                     gmailOpenedForFilter === messFilter
                       ? "bg-emerald-600 border-emerald-600 text-white hover:bg-emerald-700 shadow-sm"
                       : "bg-emerald-50 border-emerald-300 text-emerald-800 hover:bg-emerald-100"
@@ -429,7 +429,7 @@ function EmailContent() {
                   title={`Formatted Email Preview for ${messFilter}`}
                   srcDoc={`<!doctype html><html><head><meta charset="utf-8" /></head><body style="margin:0;padding:0;background:#f6f1ea;">${previewHtml}</body></html>`}
                   sandbox="allow-popups allow-popups-to-escape-sandbox"
-                  className="w-full h-[640px] border-0 bg-[#f6f1ea]"
+                  className="w-full h-[460px] sm:h-[640px] border-0 bg-[#f6f1ea]"
                 />
               </div>
             )}
@@ -438,10 +438,70 @@ function EmailContent() {
       </div>
 
       {/* Sent / Failed Packet History Log */}
-      <div className="overflow-x-auto rounded-2xl border border-earth-200 bg-white shadow-sm">
+      <div className="overflow-hidden rounded-2xl border border-earth-200 bg-white shadow-sm">
         <div className="border-b border-earth-200 bg-earth-100/50 px-4 py-3 text-xs font-semibold uppercase tracking-wider text-earth-700">
           Sent Packets & Email History
         </div>
+
+        {/* Mobile History Cards */}
+        <div className="divide-y divide-earth-100 md:hidden">
+          {logs.length === 0 ? (
+            <p className="px-4 py-10 text-center text-sm text-earth-600">
+              No email packets sent yet.
+            </p>
+          ) : (
+            logs.map((log) => (
+              <div key={log.id} className="p-4 space-y-2 text-xs">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-mono font-bold text-terracotta-700 break-all">
+                      {log.batch_id || log.order_code}
+                    </p>
+                    <p className="text-[11px] font-semibold text-earth-800">
+                      {log.mess_label || "—"} · {formatDateTime(log.sent_at)}
+                    </p>
+                  </div>
+                  <span
+                    className={`shrink-0 inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
+                      log.status === "sent"
+                        ? "bg-emerald-100 text-emerald-800"
+                        : "bg-red-100 text-red-800"
+                    }`}
+                  >
+                    {log.status}
+                  </span>
+                </div>
+                <div className="text-earth-900 font-medium break-words">
+                  {log.recipient_email}
+                </div>
+                {log.bcc_recipients && log.bcc_recipients.length > 0 && (
+                  <p className="font-mono text-[11px] text-earth-600 break-all">
+                    {log.bcc_recipients.join(", ")}
+                  </p>
+                )}
+                {log.error_message && (
+                  <p className="text-[11px] text-red-600 break-words">
+                    {log.error_message}
+                  </p>
+                )}
+                {log.status === "failed" && (
+                  <button
+                    type="button"
+                    disabled={resendingId === log.id}
+                    onClick={() => resendEmail(log.id)}
+                    className="inline-flex items-center gap-1 rounded-lg border border-terracotta-200 bg-terracotta-50 px-3 py-1.5 text-xs font-semibold text-terracotta-800 hover:bg-terracotta-100"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    Resend
+                  </button>
+                )}
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Desktop History Table */}
+        <div className="hidden md:block overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead className="border-b border-earth-200 bg-earth-100/70 text-xs font-semibold uppercase tracking-wider text-earth-700">
             <tr>
@@ -514,6 +574,7 @@ function EmailContent() {
             )}
           </tbody>
         </table>
+        </div>
       </div>
     </div>
   );
