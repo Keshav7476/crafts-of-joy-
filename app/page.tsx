@@ -160,8 +160,16 @@ export default function LandingPage() {
                   </div>
                   <div className="flex items-center justify-between px-2 pt-3 pb-1 text-xs text-earth-600">
                     <span className="flex items-center gap-1.5 font-medium text-earth-800">
-                      <HeartHandshake className="h-4 w-4 text-terracotta-600" />
-                      Supporting Samruddhi SHG Women
+                      <HeartHandshake className="h-4 w-4 shrink-0 text-terracotta-600" />
+                      <span>
+                        Supporting{" "}
+                        <img
+                          src="/logos/samruddhi-logo-inline.png"
+                          alt="Samruddhi"
+                          className="mx-0.5 inline-block h-[1.15em] w-auto align-[-0.14em]"
+                        />{" "}
+                        SHG Women
+                      </span>
                     </span>
                     <span>2026 Edition</span>
                   </div>
@@ -252,45 +260,45 @@ export default function LandingPage() {
         </section>
       </main>
 
-      <footer className="border-t border-earth-200 bg-white px-4 py-10 sm:px-6">
+      <footer className="border-t border-earth-200 bg-white px-4 py-6 sm:px-6">
         <div className="mx-auto max-w-6xl">
-          <div className="flex flex-col items-center justify-between gap-6 sm:flex-row sm:items-start">
+          <div className="flex flex-col items-center justify-between gap-4 sm:flex-row sm:items-center">
             <div className="text-center sm:text-left">
-              <p className="font-display text-lg font-bold text-earth-900">
+              <p className="font-display text-base font-bold text-earth-900">
                 Crafts of Joy
               </p>
-              <p className="mt-1.5 max-w-md text-xs leading-relaxed text-earth-600">
+              <p className="mt-0.5 max-w-md text-[11px] leading-snug text-earth-600">
                 An event under Joy of Giving Week (JOGW) by Nirmaan Goa Chapter,
                 BITS Pilani K.K. Birla Goa Campus. Handcrafted by Samruddhi SHG.
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center justify-center gap-5 sm:gap-7">
+            <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6">
               <img
                 src="/logos/nirmaan-logo.png"
                 alt="Nirmaan.org"
-                className="h-8 sm:h-9 w-auto object-contain"
+                className="h-7 sm:h-8 w-auto object-contain"
               />
-              <span className="hidden sm:block h-6 w-px bg-earth-200" aria-hidden="true" />
+              <span className="hidden sm:block h-5 w-px bg-earth-200" aria-hidden="true" />
               <img
                 src="/logos/jogw-logo.png"
                 alt="JOGW — Joy of Giving Week"
-                className="h-9 sm:h-10 w-auto object-contain"
+                className="h-8 sm:h-9 w-auto object-contain"
               />
-              <span className="hidden sm:block h-6 w-px bg-earth-200" aria-hidden="true" />
+              <span className="hidden sm:block h-5 w-px bg-earth-200" aria-hidden="true" />
               <img
                 src="/logos/samruddhi-logo-inline.png"
                 alt="Samruddhi SHG"
-                className="h-5 sm:h-6 w-auto object-contain"
+                className="h-4 sm:h-5 w-auto object-contain"
               />
             </div>
           </div>
 
-          <div className="mt-8 flex flex-col items-center justify-between gap-4 border-t border-earth-100 pt-5 text-xs text-earth-600 sm:flex-row">
+          <div className="mt-4 flex flex-col items-center justify-between gap-2.5 border-t border-earth-100 pt-3.5 text-xs text-earth-600 sm:flex-row">
             <p className="text-[11px] text-center sm:text-left">
               &copy; 2026 Nirmaan Goa Chapter &middot; All rights reserved.
             </p>
-            <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <div className="flex flex-wrap items-center justify-center gap-2">
               <span className="text-[11px] font-medium text-earth-600 mr-0.5">
                 Follow us:
               </span>
@@ -298,10 +306,10 @@ export default function LandingPage() {
                 href="https://www.instagram.com/nirmaangoa/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group inline-flex items-center gap-2 rounded-full border border-earth-200 bg-cream/60 px-3 py-1.5 text-[11px] font-semibold text-earth-800 hover:border-terracotta-300 hover:bg-terracotta-50/50 transition"
+                className="group inline-flex items-center gap-1.5 rounded-full border border-earth-200 bg-cream/60 px-2.5 py-1 text-[11px] font-semibold text-earth-800 hover:border-terracotta-300 hover:bg-terracotta-50/50 transition"
               >
-                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-gradient-to-tr from-[#f09433] via-[#dc2743] to-[#bc1888] text-white shrink-0">
-                  <Instagram className="h-3 w-3" />
+                <span className="flex h-4 w-4 items-center justify-center rounded-full bg-gradient-to-tr from-[#f09433] via-[#dc2743] to-[#bc1888] text-white shrink-0">
+                  <Instagram className="h-2.5 w-2.5" />
                 </span>
                 <span>@nirmaangoa</span>
               </a>
@@ -309,10 +317,10 @@ export default function LandingPage() {
                 href="https://www.instagram.com/samruddhi.nirmaangoa/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group inline-flex items-center gap-2 rounded-full border border-earth-200 bg-cream/60 px-3 py-1.5 text-[11px] font-semibold text-earth-800 hover:border-terracotta-300 hover:bg-terracotta-50/50 transition"
+                className="group inline-flex items-center gap-1.5 rounded-full border border-earth-200 bg-cream/60 px-2.5 py-1 text-[11px] font-semibold text-earth-800 hover:border-terracotta-300 hover:bg-terracotta-50/50 transition"
               >
-                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-gradient-to-tr from-[#f09433] via-[#dc2743] to-[#bc1888] text-white shrink-0">
-                  <Instagram className="h-3 w-3" />
+                <span className="flex h-4 w-4 items-center justify-center rounded-full bg-gradient-to-tr from-[#f09433] via-[#dc2743] to-[#bc1888] text-white shrink-0">
+                  <Instagram className="h-2.5 w-2.5" />
                 </span>
                 <span>@samruddhi.nirmaangoa</span>
               </a>
