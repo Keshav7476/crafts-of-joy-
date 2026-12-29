@@ -1,345 +1,311 @@
 import React from "react";
+import { ArtBlob } from "@/components/ui/ArtPrimitives";
 
-export function SakuraBranch({ className = "" }: { className?: string }) {
+/**
+ * Homepage botanical bouquet illustration:
+ * - Circular blurred theme blob behind the cluster
+ * - 5 blossoms on thin stems (2 blurred in back at 5px, 3 sharp in front)
+ * - 3 subtle four-point sparkles
+ * - 3 slow drifting petals (disabled under prefers-reduced-motion)
+ * Uses CSS theme variables so every colour adapts automatically.
+ */
+export function BouquetArt({ className = "" }: { className?: string }) {
+  const backBlossoms = [
+    { cx: 120, cy: 130, scale: 0.9, fill: "rgb(var(--soft-rgb))" },
+    { cx: 248, cy: 112, scale: 0.85, fill: "rgb(var(--blob-rgb))" },
+  ];
+
+  const frontBlossoms = [
+    { cx: 184, cy: 96, scale: 1.05, fill: "rgb(var(--soft-rgb))" },
+    { cx: 146, cy: 186, scale: 0.92, fill: "rgb(var(--paper-rgb))" },
+    { cx: 226, cy: 174, scale: 0.95, fill: "rgb(var(--soft-rgb))" },
+  ];
+
+  const sparkles = [
+    { cx: 88, cy: 84, size: 8 },
+    { cx: 280, cy: 86, size: 7 },
+    { cx: 274, cy: 214, size: 9 },
+  ];
+
+  const petals = [
+    { left: "16%", top: "14%", delay: "0s" },
+    { left: "72%", top: "10%", delay: "4s" },
+    { left: "58%", top: "24%", delay: "7.5s" },
+  ];
+
   return (
-    <svg
-      viewBox="0 0 640 480"
-      fill="none"
+    <div
       aria-hidden="true"
-      className={`pointer-events-none select-none ${className}`}
+      className={`relative flex items-center justify-center select-none pointer-events-none ${className}`}
     >
-      <defs>
-        <filter id="sakura-soft-blur" x="-15%" y="-15%" width="130%" height="130%">
-          <feGaussianBlur stdDeviation="3.5" />
-        </filter>
-        <radialGradient id="petal-glow" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#F6CBD6" stopOpacity="0.9" />
-          <stop offset="100%" stopColor="#EEE8F8" stopOpacity="0.1" />
-        </radialGradient>
-      </defs>
+      <ArtBlob className="h-56 w-56 sm:h-72 sm:w-72" />
 
-      <g filter="url(#sakura-soft-blur)">
-        {/* Soft ambient wash */}
-        <circle cx="470" cy="145" r="140" fill="url(#petal-glow)" />
-        <circle cx="310" cy="210" r="95" fill="url(#petal-glow)" />
+      {/* 3 slow drifting petals scoped strictly to the homepage artwork */}
+      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+        {petals.map((p, idx) => (
+          <svg
+            key={idx}
+            viewBox="0 0 24 24"
+            className="animate-petal-drift absolute h-4 w-4 opacity-70"
+            style={{ left: p.left, top: p.top, animationDelay: p.delay }}
+          >
+            <path
+              d="M12 3C16 7 18 11.5 16 16C13.8 19.5 10.2 19.5 8 16C6 11.5 8 7 12 3Z"
+              fill={idx % 2 === 0 ? "rgb(var(--blob-rgb))" : "rgb(var(--soft-rgb))"}
+            />
+          </svg>
+        ))}
+      </div>
 
-        {/* Branch */}
-        <path
-          d="M640 52 C530 88, 430 142, 322 186 C230 222, 165 256, 78 308"
-          stroke="#634736"
-          strokeWidth="6.5"
+      <svg
+        viewBox="0 0 360 320"
+        fill="none"
+        className="relative z-10 w-full max-w-[340px]"
+      >
+        <defs>
+          <filter
+            id="blossom-back-blur"
+            x="-30%"
+            y="-30%"
+            width="160%"
+            height="160%"
+          >
+            <feGaussianBlur stdDeviation="5" />
+          </filter>
+        </defs>
+
+        {/* Thin bouquet stems gathered softly toward base */}
+        <g
+          stroke="rgb(var(--ink-rgb) / 0.45)"
+          strokeWidth="1.75"
           strokeLinecap="round"
-          strokeOpacity="0.45"
-        />
+        >
+          <path d="M184 96 C182 162, 180 218, 178 278" />
+          <path d="M120 130 C142 184, 160 228, 176 278" />
+          <path d="M248 112 C222 170, 200 222, 180 278" />
+          <path d="M146 186 C158 220, 168 248, 177 278" />
+          <path d="M226 174 C208 214, 194 244, 179 278" />
+        </g>
+
+        {/* Subtle ribbon tie around stems */}
         <path
-          d="M446 132 C410 88, 372 64, 316 48"
-          stroke="#634736"
-          strokeWidth="4"
+          d="M164 244 Q178 250 192 244"
+          stroke="rgb(var(--accent-text-rgb) / 0.75)"
+          strokeWidth="2.5"
           strokeLinecap="round"
-          strokeOpacity="0.38"
-        />
-        <path
-          d="M270 206 C246 254, 212 292, 174 334"
-          stroke="#634736"
-          strokeWidth="3.5"
-          strokeLinecap="round"
-          strokeOpacity="0.35"
         />
 
-        {/* Blossom clusters */}
-        {[
-          { cx: 520, cy: 96, s: 1.15 },
-          { cx: 445, cy: 130, s: 1.0 },
-          { cx: 360, cy: 76, s: 0.9 },
-          { cx: 325, cy: 184, s: 1.1 },
-          { cx: 244, cy: 222, s: 0.95 },
-          { cx: 184, cy: 312, s: 0.85 },
-          { cx: 112, cy: 288, s: 0.8 },
-          { cx: 565, cy: 162, s: 0.9 },
-        ].map((b, idx) => (
+        {/* 2 blurred back blossoms (depth) */}
+        <g filter="url(#blossom-back-blur)" opacity="0.85">
+          {backBlossoms.map((b, idx) => (
+            <g
+              key={idx}
+              transform={`translate(${b.cx} ${b.cy}) scale(${b.scale})`}
+            >
+              {[0, 72, 144, 216, 288].map((deg) => (
+                <ellipse
+                  key={deg}
+                  cx="0"
+                  cy="-17"
+                  rx="11"
+                  ry="16"
+                  fill={b.fill}
+                  transform={`rotate(${deg})`}
+                />
+              ))}
+              <circle
+                cx="0"
+                cy="0"
+                r="6"
+                fill="rgb(var(--accent-text-rgb) / 0.65)"
+              />
+            </g>
+          ))}
+        </g>
+
+        {/* 3 crisp front blossoms */}
+        {frontBlossoms.map((b, idx) => (
           <g
             key={idx}
-            transform={`translate(${b.cx} ${b.cy}) scale(${b.s})`}
+            transform={`translate(${b.cx} ${b.cy}) scale(${b.scale})`}
           >
             {[0, 72, 144, 216, 288].map((deg) => (
               <ellipse
                 key={deg}
                 cx="0"
-                cy="-18"
+                cy="-17"
                 rx="11"
                 ry="16"
-                fill={idx % 2 === 0 ? "#F6CBD6" : "#EEE8F8"}
-                fillOpacity="0.92"
+                fill={b.fill}
+                stroke="rgb(var(--accent-text-rgb) / 0.35)"
+                strokeWidth="1.25"
                 transform={`rotate(${deg})`}
               />
             ))}
-            <circle cx="0" cy="0" r="6" fill="#A94463" fillOpacity="0.65" />
-            <circle cx="0" cy="0" r="2.5" fill="#F4C95D" fillOpacity="0.85" />
+            <circle cx="0" cy="0" r="6" fill="rgb(var(--accent-text-rgb))" />
+            <circle cx="0" cy="0" r="2.5" fill="#F4C95D" />
           </g>
         ))}
-      </g>
-    </svg>
+
+        {/* 3 subtle four-point sparkles */}
+        {sparkles.map((s, idx) => (
+          <path
+            key={idx}
+            d={`M${s.cx} ${s.cy - s.size} Q${s.cx} ${s.cy} ${s.cx + s.size} ${s.cy} Q${s.cx} ${s.cy} ${s.cx} ${s.cy + s.size} Q${s.cx} ${s.cy} ${s.cx - s.size} ${s.cy} Q${s.cx} ${s.cy} ${s.cx} ${s.cy - s.size} Z`}
+            fill={idx === 1 ? "#F4C95D" : "rgb(var(--accent-text-rgb) / 0.72)"}
+          />
+        ))}
+      </svg>
+    </div>
   );
 }
 
-export function FestivePattern({ className = "" }: { className?: string }) {
+/**
+ * Small theme-adaptive balloons on strings for gifting celebration steps.
+ */
+export function BalloonsArt({ className = "h-20 w-32" }: { className?: string }) {
   return (
     <svg
-      viewBox="0 0 1200 900"
-      preserveAspectRatio="xMidYMid slice"
+      viewBox="0 0 140 96"
       fill="none"
       aria-hidden="true"
       className={`pointer-events-none select-none ${className}`}
     >
-      <defs>
-        <filter id="festive-soft-blur" x="-10%" y="-10%" width="120%" height="120%">
-          <feGaussianBlur stdDeviation="2.5" />
-        </filter>
-      </defs>
-
-      <g filter="url(#festive-soft-blur)" opacity="0.52">
-        {/* Tied top curtains / bunting */}
-        <path
-          d="M0 0 Q180 120 380 0 Q580 110 780 0 Q990 120 1200 0 L1200 28 Q990 142 780 28 Q580 132 380 28 Q180 142 0 28 Z"
-          fill="#EEE8F8"
+      <g transform="translate(36 28)">
+        <ellipse
+          cx="0"
+          cy="0"
+          rx="16"
+          ry="20"
+          fill="rgb(var(--soft-rgb))"
+          stroke="rgb(var(--accent-text-rgb) / 0.45)"
+          strokeWidth="1.5"
         />
         <path
-          d="M0 16 Q180 132 380 16 Q580 122 780 16 Q990 132 1200 16"
-          stroke="#C9B8E8"
-          strokeWidth="3"
-          strokeDasharray="10 8"
-        />
-
-        {/* Flowing ribbons */}
-        <path
-          d="M-40 240 C120 180, 210 340, 360 280 C490 230, 560 150, 720 205"
-          stroke="#F6CBD6"
-          strokeWidth="10"
+          d="M0 20 C-5 34, 4 46, -2 62"
+          stroke="rgb(var(--ink-rgb) / 0.4)"
+          strokeWidth="1.5"
           strokeLinecap="round"
         />
+      </g>
+      <g transform="translate(72 22)">
+        <ellipse
+          cx="0"
+          cy="0"
+          rx="18"
+          ry="22"
+          fill="rgb(var(--blob-rgb))"
+          stroke="rgb(var(--accent-text-rgb) / 0.55)"
+          strokeWidth="1.5"
+        />
         <path
-          d="M580 780 C740 700, 880 820, 1040 740 C1120 700, 1170 670, 1240 690"
-          stroke="#C9B8E8"
-          strokeWidth="9"
+          d="M0 22 C4 36, -4 50, 2 68"
+          stroke="rgb(var(--ink-rgb) / 0.4)"
+          strokeWidth="1.5"
           strokeLinecap="round"
         />
-
-        {/* Soft balloons */}
-        <g transform="translate(135 560)">
-          <ellipse cx="0" cy="0" rx="34" ry="42" fill="#F6CBD6" />
-          <path d="M0 42 C-8 72, 10 96, -4 128" stroke="#634736" strokeWidth="1.5" strokeOpacity="0.4" />
-        </g>
-        <g transform="translate(1070 250)">
-          <ellipse cx="0" cy="0" rx="38" ry="46" fill="#C9B8E8" />
-          <path d="M0 46 C10 78, -8 104, 6 138" stroke="#634736" strokeWidth="1.5" strokeOpacity="0.4" />
-        </g>
-        <g transform="translate(1015 315)">
-          <ellipse cx="0" cy="0" rx="26" ry="32" fill="#F6CBD6" />
-          <path d="M0 32 C-6 58, 6 80, -2 104" stroke="#634736" strokeWidth="1.5" strokeOpacity="0.35" />
-        </g>
-
-        {/* Diamonds */}
-        <polygon points="230,180 244,198 230,216 216,198" fill="#C9B8E8" />
-        <polygon points="910,560 924,578 910,596 896,578" fill="#F6CBD6" />
-        <polygon points="520,460 532,474 520,488 508,474" fill="#EEE8F8" />
-
-        {/* Small non-clickable festive dots */}
-        <circle cx="170" cy="140" r="6" fill="#F4C95D" fillOpacity="0.7" />
-        <circle cx="840" cy="155" r="5" fill="#B3261E" fillOpacity="0.35" />
-        <circle cx="310" cy="700" r="7" fill="#C9B8E8" />
-        <circle cx="760" cy="640" r="5" fill="#F4C95D" fillOpacity="0.65" />
-        <circle cx="1120" cy="520" r="6" fill="#B3261E" fillOpacity="0.3" />
-        <circle cx="80" cy="390" r="5" fill="#C9B8E8" />
+      </g>
+      <g transform="translate(106 32)">
+        <ellipse
+          cx="0"
+          cy="0"
+          rx="14"
+          ry="18"
+          fill="rgb(var(--soft-rgb))"
+          stroke="rgb(var(--accent-text-rgb) / 0.4)"
+          strokeWidth="1.5"
+        />
+        <path
+          d="M0 18 C-4 32, 3 44, -1 58"
+          stroke="rgb(var(--ink-rgb) / 0.4)"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+        />
       </g>
     </svg>
   );
 }
 
-export function DriftingPetals() {
+/**
+ * Small theme-adaptive wrapped gift illustration for ItemCard / thank-you states.
+ */
+export function GiftBoxArt({ className = "h-12 w-12" }: { className?: string }) {
   return (
-    <div
+    <svg
+      viewBox="0 0 56 56"
+      fill="none"
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 overflow-hidden z-0"
+      className={`pointer-events-none select-none ${className}`}
     >
-      {[
-        { left: "14%", top: "12%", delay: "0s" },
-        { left: "42%", top: "6%", delay: "3.2s" },
-        { left: "74%", top: "10%", delay: "6.4s" },
-        { left: "88%", top: "24%", delay: "1.8s" },
-      ].map((p, idx) => (
-        <svg
-          key={idx}
-          viewBox="0 0 24 24"
-          className="animate-petal-drift absolute h-5 w-5 opacity-60"
-          style={{ left: p.left, top: p.top, animationDelay: p.delay }}
-        >
-          <path
-            d="M12 2C16.5 6.5 19 11.5 16.5 16.5C14 20.5 9.5 20.5 7 16.5C4.5 11.5 7.5 6.5 12 2Z"
-            fill={idx % 2 === 0 ? "#F6CBD6" : "#EEE8F8"}
-          />
-        </svg>
-      ))}
-    </div>
-  );
-}
-
-export function FloatingBalloons({ className = "" }: { className?: string }) {
-  return (
-    <div
-      aria-hidden="true"
-      className={`pointer-events-none flex items-center justify-center gap-6 select-none ${className}`}
-    >
-      {[
-        { color: "#F6CBD6", accent: "#A94463", delay: "0s" },
-        { color: "#C9B8E8", accent: "#634736", delay: "1.4s" },
-        { color: "#F4C95D", accent: "#B3261E", delay: "2.6s" },
-      ].map((b, idx) => (
-        <svg
-          key={idx}
-          viewBox="0 0 36 56"
-          className="animate-balloon-float h-12 w-8 opacity-80"
-          style={{ animationDelay: b.delay }}
-          fill="none"
-        >
-          <ellipse cx="18" cy="18" rx="13" ry="16" fill={b.color} />
-          <path
-            d="M18 34 C15 41, 21 47, 17 54"
-            stroke={b.accent}
-            strokeWidth="1.5"
-            strokeLinecap="round"
-          />
-        </svg>
-      ))}
-    </div>
-  );
-}
-
-/* Consistent 1.5px-stroke gifting illustrations */
-
-export function GiftTagArt({ className = "h-10 w-10" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 48 48" fill="none" className={className} aria-hidden="true">
-      <path
-        d="M8 22L24 6H38C40.2 6 42 7.8 42 10V24L26 40C24.4 41.6 21.9 41.6 20.3 40L8 27.7C6.4 26.1 6.4 23.6 8 22Z"
-        fill="#F6CBD6"
-        fillOpacity="0.45"
-        stroke="#A94463"
-        strokeWidth="1.5"
-        strokeLinejoin="round"
-      />
-      <circle cx="33" cy="15" r="2.5" fill="#FDF9F3" stroke="#A94463" strokeWidth="1.5" />
-      <path d="M16 24H26M16 29H22" stroke="#634736" strokeWidth="1.5" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-export function KeyArt({ className = "h-12 w-12" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 48 48" fill="none" className={className} aria-hidden="true">
-      <circle
-        cx="17"
-        cy="20"
-        r="8"
-        fill="#EEE8F8"
-        stroke="#A94463"
-        strokeWidth="1.5"
-      />
-      <circle cx="17" cy="20" r="2.5" fill="#FDF9F3" stroke="#A94463" strokeWidth="1.5" />
-      <path
-        d="M23.5 24.5L39 36M34 32.5L37 29M37.5 35L40.5 31.5"
-        stroke="#A94463"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
-export function WrappedGiftArt({ className = "h-14 w-14" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 56 56" fill="none" className={className} aria-hidden="true">
       <rect
         x="10"
         y="22"
         width="36"
         height="24"
-        rx="4"
-        fill="#F6CBD6"
-        fillOpacity="0.5"
-        stroke="#A94463"
-        strokeWidth="1.5"
+        rx="5"
+        fill="rgb(var(--soft-rgb))"
+        stroke="rgb(var(--accent-text-rgb))"
+        strokeWidth="1.75"
       />
       <rect
         x="8"
         y="16"
         width="40"
-        height="7"
+        height="8"
         rx="3"
-        fill="#EEE8F8"
-        stroke="#A94463"
-        strokeWidth="1.5"
+        fill="rgb(var(--paper-rgb))"
+        stroke="rgb(var(--accent-text-rgb))"
+        strokeWidth="1.75"
       />
-      <path d="M28 16V46" stroke="#A94463" strokeWidth="1.5" />
       <path
-        d="M28 16C24 10 17 10 17 13.5C17 16 23 16 28 16ZM28 16C32 10 39 10 39 13.5C39 16 33 16 28 16Z"
-        fill="#F4C95D"
-        fillOpacity="0.7"
-        stroke="#A94463"
-        strokeWidth="1.5"
+        d="M28 16V46"
+        stroke="rgb(var(--accent-text-rgb))"
+        strokeWidth="1.75"
+      />
+      <path
+        d="M28 16C24 9 16 9 16 13C16 16 23 16 28 16ZM28 16C32 9 40 9 40 13C40 16 33 16 28 16Z"
+        fill="rgb(var(--blob-rgb))"
+        stroke="rgb(var(--accent-text-rgb))"
+        strokeWidth="1.75"
         strokeLinejoin="round"
       />
     </svg>
   );
 }
 
-export function EnvelopeArt({ className = "h-10 w-10" }: { className?: string }) {
+/**
+ * Small theme-adaptive ribbon bow illustration for gift/craft accents.
+ */
+export function RibbonBowArt({ className = "h-10 w-10" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 48 48" fill="none" className={className} aria-hidden="true">
-      <rect
-        x="6"
-        y="12"
-        width="36"
-        height="24"
-        rx="4"
-        fill="#EEE8F8"
-        stroke="#A94463"
-        strokeWidth="1.5"
+    <svg
+      viewBox="0 0 48 48"
+      fill="none"
+      aria-hidden="true"
+      className={`pointer-events-none select-none ${className}`}
+    >
+      <path
+        d="M24 22C17 12 8 12 8 18C8 23 16 24 24 22ZM24 22C31 12 40 12 40 18C40 23 32 24 24 22Z"
+        fill="rgb(var(--soft-rgb))"
+        stroke="rgb(var(--accent-text-rgb))"
+        strokeWidth="1.75"
+        strokeLinejoin="round"
       />
       <path
-        d="M8 14L24 26L40 14"
-        stroke="#A94463"
-        strokeWidth="1.5"
+        d="M24 22L16 38M24 22L32 38"
+        stroke="rgb(var(--accent-text-rgb))"
+        strokeWidth="1.75"
         strokeLinecap="round"
-        strokeLinejoin="round"
+      />
+      <circle
+        cx="24"
+        cy="22"
+        r="3"
+        fill="rgb(var(--paper-rgb))"
+        stroke="rgb(var(--accent-text-rgb))"
+        strokeWidth="1.75"
       />
     </svg>
   );
 }
 
-export function RibbonArt({ className = "h-5 w-5" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
-      <path
-        d="M12 12C9 7 4 7 4 10C4 12.5 8 12.5 12 12ZM12 12C15 7 20 7 20 10C20 12.5 16 12.5 12 12ZM12 12L8.5 20M12 12L15.5 20"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-export function StallArt({ className = "h-5 w-5" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
-      <path
-        d="M4 9L5.5 4H18.5L20 9M4 9C4 10.7 5.3 12 7 12C8.7 12 10 10.7 10 9C10 10.7 11.3 12 13 12C14.7 12 16 10.7 16 9C16 10.7 17.3 12 19 12C19.6 12 20 11.5 20 9M5 12V20H19V12"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}

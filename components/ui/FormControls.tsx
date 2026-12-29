@@ -15,30 +15,32 @@ export function Input({
   className = "",
   ...props
 }: InputProps) {
-  const inputId = id || (label ? label.toLowerCase().replace(/\s+/g, "-") : undefined);
+  const inputId =
+    id || (label ? label.toLowerCase().replace(/[^a-z0-9]+/g, "-") : undefined);
+
   return (
     <div className="w-full">
       {label && (
         <label
           htmlFor={inputId}
-          className="mb-1.5 block text-xs font-medium text-wood-700"
+          className="mb-2 block text-small font-semibold text-ink"
         >
           {label}
         </label>
       )}
       <input
         id={inputId}
-        className={`w-full rounded-xl border bg-white px-4 py-2.5 text-sm text-wood-900 placeholder:text-wood-700/50 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sakura-600/25 ${
+        className={`w-full min-h-[48px] rounded-xl border bg-paper px-4 py-3 text-body text-ink placeholder:text-ink-2/60 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-text/25 ${
           error
             ? "border-danger focus-visible:border-danger"
-            : "border-wood-200 focus-visible:border-sakura-600"
-        } read-only:bg-wood-100 read-only:text-wood-700 read-only:cursor-not-allowed ${className}`}
+            : "border-ink/[0.22] focus-visible:border-accent-text"
+        } read-only:bg-soft/60 read-only:text-ink-2 read-only:cursor-not-allowed ${className}`}
         {...props}
       />
       {error ? (
-        <p className="mt-1 text-xs font-medium text-danger">{error}</p>
+        <p className="mt-1 text-small font-semibold text-danger-text">{error}</p>
       ) : hint ? (
-        <p className="mt-1 text-xs text-wood-700">{hint}</p>
+        <p className="mt-1 text-small text-ink-2">{hint}</p>
       ) : null}
     </div>
   );
@@ -58,29 +60,33 @@ export function Select({
   children,
   ...props
 }: SelectProps) {
-  const selectId = id || (label ? label.toLowerCase().replace(/\s+/g, "-") : undefined);
+  const selectId =
+    id || (label ? label.toLowerCase().replace(/[^a-z0-9]+/g, "-") : undefined);
+
   return (
     <div className="w-full">
       {label && (
         <label
           htmlFor={selectId}
-          className="mb-1.5 block text-xs font-medium text-wood-700"
+          className="mb-2 block text-small font-semibold text-ink"
         >
           {label}
         </label>
       )}
       <select
         id={selectId}
-        className={`w-full rounded-xl border bg-white px-4 py-2.5 text-sm text-wood-900 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sakura-600/25 ${
+        className={`w-full min-h-[48px] rounded-xl border bg-paper px-4 py-3 text-body text-ink transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-text/25 ${
           error
             ? "border-danger focus-visible:border-danger"
-            : "border-wood-200 focus-visible:border-sakura-600"
+            : "border-ink/[0.22] focus-visible:border-accent-text"
         } ${className}`}
         {...props}
       >
         {children}
       </select>
-      {error && <p className="mt-1 text-xs font-medium text-danger">{error}</p>}
+      {error && (
+        <p className="mt-1 text-small font-semibold text-danger-text">{error}</p>
+      )}
     </div>
   );
 }
@@ -91,7 +97,7 @@ export interface ToggleProps {
   disabled?: boolean;
   label: string;
   icon?: React.ReactNode;
-  activeTone?: "success" | "sakura";
+  activeTone?: "success" | "accent";
 }
 
 export function Toggle({
@@ -104,9 +110,9 @@ export function Toggle({
 }: ToggleProps) {
   const toneClasses = checked
     ? activeTone === "success"
-      ? "bg-success text-white border-success"
-      : "bg-sakura-600 text-white border-sakura-600"
-    : "bg-danger text-white border-danger";
+      ? "bg-success text-white"
+      : "bg-accent text-white"
+    : "bg-danger text-white";
 
   return (
     <button
@@ -115,7 +121,7 @@ export function Toggle({
       aria-checked={checked}
       onClick={onChange}
       disabled={disabled}
-      className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sakura-600 focus-visible:ring-offset-2 focus-visible:ring-offset-cream disabled:opacity-50 ${toneClasses}`}
+      className={`inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 py-2 text-small font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-text focus-visible:ring-offset-2 focus-visible:ring-offset-paper disabled:cursor-not-allowed disabled:opacity-50 ${toneClasses}`}
     >
       {icon}
       <span>{label}</span>

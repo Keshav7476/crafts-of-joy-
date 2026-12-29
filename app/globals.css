@@ -2,56 +2,258 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ==========================================================================
+   Greeting Card Theme Tokens (RGB channels for Tailwind opacity support)
+   Default theme = rose
+   ========================================================================== */
+:root,
+[data-page="rose"] {
+  --paper-rgb: 255 250 245; /* #FFFAF5 */
+  --desk-rgb: 249 207 201;  /* #F9CFC9 */
+  --accent-rgb: 190 69 96;  /* #BE4560 */
+  --accent-text-rgb: 158 46 73; /* #9E2E49 (>=5.0:1 on paper, soft & desk) */
+  --soft-rgb: 253 227 224;  /* #FDE3E0 */
+  --blob-rgb: 248 195 195;  /* #F8C3C3 */
+  --ink-rgb: 67 32 45;      /* #43202D */
+  --ink-2-rgb: 107 67 80;   /* #6B4350 */
+  --shadow-rgb: 67 32 45;
+  --success-rgb: 47 107 69; /* #2F6B45 */
+  --success-text-rgb: 47 107 69;
+  --danger-rgb: 179 38 30;  /* #B3261E */
+  --danger-text-rgb: 179 38 30;
+}
+
+[data-page="teal"] {
+  --paper-rgb: 255 250 245;
+  --desk-rgb: 191 229 224;  /* #BFE5E0 */
+  --accent-rgb: 31 122 120; /* #1F7A78 */
+  --accent-text-rgb: 20 99 97; /* #146361 (>=5.1:1 on paper, soft & desk) */
+  --soft-rgb: 220 241 238;  /* #DCF1EE */
+  --blob-rgb: 169 220 214;  /* #A9DCD6 */
+  --ink-rgb: 21 58 58;      /* #153A3A */
+  --ink-2-rgb: 63 98 98;    /* #3F6262 */
+  --shadow-rgb: 21 58 58;
+  --success-rgb: 47 107 69;
+  --success-text-rgb: 47 107 69;
+  --danger-rgb: 179 38 30;
+  --danger-text-rgb: 179 38 30;
+}
+
+[data-page="lavender"] {
+  --paper-rgb: 255 250 245;
+  --desk-rgb: 217 204 242;  /* #D9CCF2 */
+  --accent-rgb: 106 63 160; /* #6A3FA0 */
+  --accent-text-rgb: 106 63 160;
+  --soft-rgb: 235 228 248;  /* #EBE4F8 */
+  --blob-rgb: 203 186 236;  /* #CBBAEC */
+  --ink-rgb: 43 31 61;      /* #2B1F3D */
+  --ink-2-rgb: 74 58 99;    /* #4A3A63 */
+  --shadow-rgb: 43 31 61;
+  --success-rgb: 47 107 69;
+  --success-text-rgb: 47 107 69;
+  --danger-rgb: 179 38 30;
+  --danger-text-rgb: 179 38 30;
+}
+
+[data-page="moss"] {
+  --paper-rgb: 255 250 245;
+  --desk-rgb: 211 224 188;  /* #D3E0BC */
+  --accent-rgb: 79 107 47;  /* #4F6B2F */
+  --accent-text-rgb: 70 96 41; /* #466029 (>=5.1:1 on paper, soft & desk) */
+  --soft-rgb: 230 238 216;  /* #E6EED8 */
+  --blob-rgb: 195 214 162;  /* #C3D6A2 */
+  --ink-rgb: 38 51 27;      /* #26331B */
+  --ink-2-rgb: 75 93 58;    /* #4B5D3A */
+  --shadow-rgb: 38 51 27;
+  --success-rgb: 47 107 69;
+  --success-text-rgb: 47 107 69;
+  --danger-rgb: 179 38 30;
+  --danger-text-rgb: 179 38 30;
+}
+
+/* ==========================================================================
+   Dark Mode Theme Tokens (OS preference + explicit [data-color-mode="dark"])
+   paper #2B2128, ink #FBF1F3, ink-2 #DCC9CF,
+   desk = accent 30% into #140F14, soft/blob = accent into paper,
+   accent-text = accent lightened 40% toward white
+   ========================================================================== */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-color-mode="light"]),
+  [data-page="rose"]:not([data-color-mode="light"]) {
+    --paper-rgb: 43 33 40;
+    --ink-rgb: 251 241 243;
+    --ink-2-rgb: 220 201 207;
+    --desk-rgb: 71 31 43;
+    --soft-rgb: 69 39 50;
+    --blob-rgb: 87 44 57;
+    --accent-rgb: 190 69 96;
+    --accent-text-rgb: 216 143 160;
+    --shadow-rgb: 10 6 9;
+    --success-text-rgb: 130 198 154;
+    --danger-text-rgb: 240 144 139;
+  }
+
+  [data-page="teal"]:not([data-color-mode="light"]) {
+    --paper-rgb: 43 33 40;
+    --ink-rgb: 251 241 243;
+    --ink-2-rgb: 220 201 207;
+    --desk-rgb: 23 47 50;
+    --soft-rgb: 39 49 54;
+    --blob-rgb: 39 60 65;
+    --accent-rgb: 31 122 120;
+    --accent-text-rgb: 121 175 174;
+    --shadow-rgb: 10 6 9;
+    --success-text-rgb: 130 198 154;
+    --danger-text-rgb: 240 144 139;
+  }
+
+  [data-page="lavender"]:not([data-color-mode="light"]) {
+    --paper-rgb: 43 33 40;
+    --ink-rgb: 251 241 243;
+    --ink-2-rgb: 220 201 207;
+    --desk-rgb: 46 29 62;
+    --soft-rgb: 54 38 62;
+    --blob-rgb: 62 42 78;
+    --accent-rgb: 106 63 160;
+    --accent-text-rgb: 166 140 198;
+    --shadow-rgb: 10 6 9;
+    --success-text-rgb: 130 198 154;
+    --danger-text-rgb: 240 144 139;
+  }
+
+  [data-page="moss"]:not([data-color-mode="light"]) {
+    --paper-rgb: 43 33 40;
+    --ink-rgb: 251 241 243;
+    --ink-2-rgb: 220 201 207;
+    --desk-rgb: 38 43 28;
+    --soft-rgb: 49 46 41;
+    --blob-rgb: 54 55 42;
+    --accent-rgb: 79 107 47;
+    --accent-text-rgb: 149 166 130;
+    --shadow-rgb: 10 6 9;
+    --success-text-rgb: 130 198 154;
+    --danger-text-rgb: 240 144 139;
+  }
+}
+
+/* Explicit dark preview override (used by /playground) */
+[data-color-mode="dark"] {
+  --paper-rgb: 43 33 40;
+  --ink-rgb: 251 241 243;
+  --ink-2-rgb: 220 201 207;
+  --shadow-rgb: 10 6 9;
+  --success-text-rgb: 130 198 154;
+  --danger-text-rgb: 240 144 139;
+}
+
+[data-color-mode="dark"][data-page="rose"] {
+  --desk-rgb: 71 31 43;
+  --soft-rgb: 69 39 50;
+  --blob-rgb: 87 44 57;
+  --accent-rgb: 190 69 96;
+  --accent-text-rgb: 216 143 160;
+}
+
+[data-color-mode="dark"][data-page="teal"] {
+  --desk-rgb: 23 47 50;
+  --soft-rgb: 39 49 54;
+  --blob-rgb: 39 60 65;
+  --accent-rgb: 31 122 120;
+  --accent-text-rgb: 121 175 174;
+}
+
+[data-color-mode="dark"][data-page="lavender"] {
+  --desk-rgb: 46 29 62;
+  --soft-rgb: 54 38 62;
+  --blob-rgb: 62 42 78;
+  --accent-rgb: 106 63 160;
+  --accent-text-rgb: 166 140 198;
+}
+
+[data-color-mode="dark"][data-page="moss"] {
+  --desk-rgb: 38 43 28;
+  --soft-rgb: 49 46 41;
+  --blob-rgb: 54 55 42;
+  --accent-rgb: 79 107 47;
+  --accent-text-rgb: 149 166 130;
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;
   }
 
   body {
-    @apply bg-cream text-wood-900 antialiased;
+    @apply bg-desk font-sans text-body md:text-body-lg text-ink antialiased;
+    min-height: 100vh;
+    position: relative;
   }
 
   h1,
   h2,
   h3,
   h4 {
-    @apply font-display font-normal text-wood-900;
+    @apply font-display font-semibold text-ink;
   }
 }
 
+/* Global paper grain overlay across every page (admin included, hidden in print) */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9999;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' viewBox='0 0 240 240'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23g)'/%3E%3C/svg%3E");
+  background-size: 240px 240px;
+  background-repeat: repeat;
+  mix-blend-mode: multiply;
+  opacity: 0.18;
+}
+
+@media (prefers-color-scheme: dark) {
+  body::after {
+    mix-blend-mode: screen;
+    opacity: 0.12;
+  }
+}
+
+/* Stretched cotton paper fibre texture inside Card surface */
+.paper-fibre-texture {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='120' viewBox='0 0 320 120'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.04 0.42' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='320' height='120' filter='url(%23f)'/%3E%3C/svg%3E");
+  background-size: 320px 120px;
+  background-repeat: repeat;
+  mix-blend-mode: multiply;
+  opacity: 0.1;
+}
+
+@media (prefers-color-scheme: dark) {
+  .paper-fibre-texture {
+    mix-blend-mode: screen;
+    opacity: 0.07;
+  }
+}
+
+/* Gentle drifting petal animation for homepage bouquet only */
 @keyframes petal-drift {
   0% {
     transform: translate3d(0, -10px, 0) rotate(0deg);
     opacity: 0;
   }
-  15% {
-    opacity: 0.75;
+  18% {
+    opacity: 0.72;
   }
-  85% {
-    opacity: 0.75;
+  82% {
+    opacity: 0.72;
   }
   100% {
-    transform: translate3d(28px, 110px, 0) rotate(42deg);
+    transform: translate3d(24px, 96px, 0) rotate(38deg);
     opacity: 0;
   }
 }
 
-@keyframes balloon-float {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0);
-  }
-  50% {
-    transform: translate3d(0, -10px, 0);
-  }
-}
-
 .animate-petal-drift {
-  animation: petal-drift 11s ease-in-out infinite;
-}
-
-.animate-balloon-float {
-  animation: balloon-float 6s ease-in-out infinite;
+  animation: petal-drift 12s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -59,22 +261,27 @@
     scroll-behavior: auto;
   }
 
-  .animate-petal-drift,
-  .animate-balloon-float {
+  .animate-petal-drift {
     animation: none !important;
   }
 }
 
+/* Clean white undecorated receipt printing */
 @media print {
   body {
     background: #ffffff !important;
+    color: #000000 !important;
   }
 
+  body::after,
+  .paper-fibre-texture,
   .no-print {
     display: none !important;
   }
 
   .print-receipt {
+    background: #ffffff !important;
+    color: #000000 !important;
     box-shadow: none !important;
     border: 1px solid #d1d5db !important;
     margin: 0 auto !important;
