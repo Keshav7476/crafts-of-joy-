@@ -23,7 +23,6 @@ import {
   HOSTELS,
   MESSES,
   formatINR,
-  getMessFromHostel,
 } from "@/lib/constants";
 import {
   deriveEmailFromId,
@@ -37,13 +36,12 @@ import {
   isSupabaseClientConfigured,
 } from "@/lib/supabase";
 
-type Step = 1 | 2 | 3 | 4 | 5 | 6;
+type Step = 1 | 2 | 3 | 4 | 5;
 
 const STEP_LABELS = [
   "Buyer",
   "Products",
   "Recipient",
-  "Review",
   "OTP",
   "Receipt",
 ];
@@ -133,7 +131,7 @@ export default function OrderPage() {
 
   // Countdown timer for OTP step
   useEffect(() => {
-    if (step !== 5 || !placedOrder?.otp_expires_at) return;
+    if (step !== 4 || !placedOrder?.otp_expires_at) return;
     const tick = () => {
       const diff = Math.max(
         0,
@@ -213,36 +211,41 @@ export default function OrderPage() {
       setErrorMsg("Please select at least one product to continue.");
       return;
     }
+    if (!swdConsent) {
+      setErrorMsg(
+        "Please agree to the SWD account deduction consent before continuing."
+      );
+      return;
+    }
     setStep(3);
-  }
-
-  function handleNextFromStep3() {
-    setErrorMsg("");
-    if (isSelfGift) {
-      setStep(4);
-      return;
-    }
-    if (!recipientName.trim()) {
-      setErrorMsg("Please enter the recipient's name.");
-      return;
-    }
-    const recCheck = deriveEmailFromId(recipientId);
-    if (!recCheck.valid) {
-      setErrorMsg("Invalid ID.");
-      return;
-    }
-    if (!isValidPhone(recipientPhone)) {
-      setErrorMsg("Please enter a valid recipient phone number.");
-      return;
-    }
-    setStep(4);
   }
 
   async function handleConfirmOrder() {
     setErrorMsg("");
-    if (!swdConsent) {
-      setErrorMsg("Please agree to the SWD account deduction consent before placing your order.");
+    if (selectedItems.length === 0) {
+      setErrorMsg("Please select at least one product to continue.");
       return;
+    }
+    if (!swdConsent) {
+      setErrorMsg(
+        "Please agree to the SWD account deduction consent before placing your order."
+      );
+      return;
+    }
+    if (!isSelfGift) {
+      if (!recipientName.trim()) {
+        setErrorMsg("Please enter the recipient's name.");
+        return;
+      }
+      const recCheck = deriveEmailFromId(recipientId);
+      if (!recCheck.valid) {
+        setErrorMsg("Invalid ID.");
+        return;
+      }
+      if (!isValidPhone(recipientPhone)) {
+        setErrorMsg("Please enter a valid recipient phone number.");
+        return;
+      }
     }
     setSubmitting(true);
     try {
@@ -272,7 +275,7 @@ export default function OrderPage() {
         return;
       }
       setPlacedOrder(data.order as SafeOrder);
-      setStep(5);
+      setStep(4);
     } catch {
       setErrorMsg("Network error while placing order.");
     } finally {
@@ -298,7 +301,7 @@ export default function OrderPage() {
       }
       setPlacedOrder(data.order as SafeOrder);
       setEmailStatus(data.emailStatus || "");
-      setStep(6);
+      setStep(5);
     } catch {
       setErrorMsg("Network error while verifying OTP.");
     } finally {
@@ -394,7 +397,7 @@ export default function OrderPage() {
         </div>
 
         {/* Closed Sales Banner */}
-        {!salesOpen && step < 5 && (
+        {!salesOpen && step < 4 && (
           <div className="mb-6 rounded-2xl border border-amber-300 bg-amber-50 p-4 flex items-start gap-3 text-amber-900">
             <AlertCircle className="h-5 w-5 shrink-0 mt-0.5 text-amber-600" />
             <div>
@@ -650,7 +653,21 @@ export default function OrderPage() {
                 })}
               </div>
 
-              <div className="mt-8 flex items-center justify-between">
+              <label className="mt-6 flex items-start gap-3 rounded-xl border border-earth-200 bg-cream p-4 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={swdConsent}
+                  onChange={(e) => setSwdConsent(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded border-terracotta-400 text-terracotta-600 focus:ring-terracotta-500"
+                />
+                <span className="text-sm text-earth-800">
+                  The amount will be deducted from SWD account. I give my
+                  consent to deduct <strong>{formatINR(subtotal)}</strong> from
+                  my SWD account.
+                </span>
+              </label>
+
+              <div className="mt-6 flex items-center justify-between">
                 <button
                   type="button"
                   onClick={() => setStep(1)}
@@ -662,7 +679,7 @@ export default function OrderPage() {
                 <button
                   type="button"
                   onClick={handleNextFromStep2}
-                  disabled={selectedItems.length === 0}
+                  disabled={selectedItems.length === 0 || !swdConsent}
                   className="btn-primary"
                 >
                   Recipient Details ({formatINR(subtotal)})
@@ -771,140 +788,19 @@ export default function OrderPage() {
               </button>
               <button
                 type="button"
-                onClick={handleNextFromStep3}
-                className="btn-primary"
-              >
-                Review Order
-                <ArrowRight className="h-4 w-4" />
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* STEP 4: Review Order */}
-        {step === 4 && (
-          <div className="rounded-2xl border border-earth-200 bg-white p-6 shadow-sm sm:p-8">
-            <h1 className="font-display text-2xl font-bold text-earth-900">
-              Review Order
-            </h1>
-            <p className="text-sm text-earth-600 mt-1 mb-6">
-              Double-check every detail before generating your stall OTP.
-            </p>
-
-            <div className="grid gap-4 sm:grid-cols-2 mb-6">
-              <div className="rounded-xl bg-cream p-4 border border-earth-200/70">
-                <p className="text-xs font-semibold uppercase tracking-wider text-earth-600">
-                  Buyer Details
-                </p>
-                <p className="mt-1.5 font-semibold text-earth-900">{buyerName}</p>
-                <p className="text-xs text-earth-700 font-mono">
-                  {buyerId.toUpperCase()}
-                </p>
-                <p className="text-xs text-earth-600">{buyerEmail}</p>
-                <p className="text-xs text-earth-600">{buyerPhone}</p>
-                <p className="mt-2 inline-flex rounded-full bg-terracotta-100 px-2.5 py-0.5 text-xs font-semibold text-terracotta-800">
-                  Stall: {mess}
-                </p>
-              </div>
-
-              <div className="rounded-xl bg-cream p-4 border border-earth-200/70">
-                <p className="text-xs font-semibold uppercase tracking-wider text-earth-600">
-                  Recipient Details
-                </p>
-                {isSelfGift ? (
-                  <p className="mt-2 text-sm font-semibold text-emerald-700">
-                    Gift to myself — collect now at {mess}
-                  </p>
-                ) : (
-                  <>
-                    <p className="mt-1.5 font-semibold text-earth-900">
-                      {recipientName}
-                    </p>
-                    <p className="text-xs text-earth-700 font-mono">
-                      {recipientId.toUpperCase()}
-                    </p>
-                    <p className="text-xs text-earth-600">
-                      {recipientIdCheck?.email}
-                    </p>
-                    <p className="text-xs text-earth-600">
-                      Hostel: {recipientHostel} · {recipientPhone}
-                    </p>
-                    <p className="mt-2 inline-flex rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
-                      Pickup Stall: {getMessFromHostel(recipientHostel, mess || undefined)}
-                    </p>
-                  </>
-                )}
-              </div>
-            </div>
-
-            <div className="rounded-xl border border-earth-200 overflow-hidden mb-6">
-              <div className="bg-earth-100/70 px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-earth-700">
-                Selected Items
-              </div>
-              <div className="divide-y divide-earth-100">
-                {selectedItems.map((item) => (
-                  <div
-                    key={item.product_id}
-                    className="flex items-center justify-between px-4 py-3 text-sm"
-                  >
-                    <div>
-                      <p className="font-medium text-earth-900">{item.name}</p>
-                      <p className="text-xs text-earth-600">
-                        {formatINR(item.price)} × {item.quantity}
-                      </p>
-                    </div>
-                    <p className="font-semibold text-earth-900">
-                      {formatINR(item.price * item.quantity)}
-                    </p>
-                  </div>
-                ))}
-              </div>
-              <div className="flex items-center justify-between bg-cream px-4 py-3.5 border-t border-earth-200">
-                <span className="font-semibold text-earth-800">Subtotal</span>
-                <span className="font-display text-2xl font-bold text-terracotta-700">
-                  {formatINR(subtotal)}
-                </span>
-              </div>
-            </div>
-
-            <label className="mb-6 flex items-start gap-3 rounded-xl border border-earth-200 bg-cream p-4 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={swdConsent}
-                onChange={(e) => setSwdConsent(e.target.checked)}
-                className="mt-0.5 h-4 w-4 rounded border-terracotta-400 text-terracotta-600 focus:ring-terracotta-500"
-              />
-              <span className="text-sm text-earth-800">
-                The amount will be deducted from SWD account. I give my consent
-                to deduct <strong>{formatINR(subtotal)}</strong> from my SWD
-                account.
-              </span>
-            </label>
-
-            <div className="flex items-center justify-between">
-              <button
-                type="button"
-                onClick={() => setStep(3)}
-                className="btn-secondary"
-              >
-                <ArrowLeft className="h-4 w-4" />
-                Edit Recipient
-              </button>
-              <button
-                type="button"
                 onClick={handleConfirmOrder}
                 disabled={submitting || !salesOpen || !swdConsent}
                 className="btn-primary px-6 py-3"
               >
-                {submitting ? "Reserving Stock..." : "Confirm and Place Order"}
+                {submitting ? "Placing Order..." : "Confirm and Place Order"}
                 <ArrowRight className="h-4 w-4" />
               </button>
             </div>
           </div>
         )}
 
-        {/* STEP 5: OTP Verification */}
-        {step === 5 && placedOrder && (
+        {/* STEP 4: OTP Verification */}
+        {step === 4 && placedOrder && (
           <div className="mx-auto max-w-md rounded-2xl border border-earth-200 bg-white p-6 shadow-sm sm:p-8 text-center">
             <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-terracotta-50 text-terracotta-600">
               <KeyRound className="h-7 w-7" />
@@ -962,8 +858,8 @@ export default function OrderPage() {
           </div>
         )}
 
-        {/* STEP 6: Thank-you & Printable Receipt */}
-        {step === 6 && placedOrder && (
+        {/* STEP 5: Thank-you & Printable Receipt */}
+        {step === 5 && placedOrder && (
           <div className="space-y-6">
             <div className="no-print text-center">
               <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
@@ -1001,6 +897,7 @@ export default function OrderPage() {
                   setRecipientId("");
                   setRecipientPhone("");
                   setIsSelfGift(false);
+                  setSwdConsent(false);
                   setStep(1);
                 }}
                 className="btn-secondary"
