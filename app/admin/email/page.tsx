@@ -21,7 +21,9 @@ import {
 } from "@/lib/constants";
 import {
   INSTAGRAM_ICON_PATH,
+  JOGW_LOGO_PATH,
   NIRMAAN_LOGO_PATH,
+  SAMRUDDHI_INLINE_PATH,
   buildFormattedEmailHtml,
 } from "@/lib/email-html";
 import { EmailLog, MessName, Order } from "@/lib/types";
@@ -88,11 +90,12 @@ function EmailContent() {
 
   const previewHtml = useMemo(
     () =>
-      buildFormattedEmailHtml(
-        filledBody,
-        NIRMAAN_LOGO_PATH,
-        INSTAGRAM_ICON_PATH
-      ),
+      buildFormattedEmailHtml(filledBody, {
+        nirmaanLogo: NIRMAAN_LOGO_PATH,
+        jogwLogo: JOGW_LOGO_PATH,
+        samruddhiInline: SAMRUDDHI_INLINE_PATH,
+        instagramIcon: INSTAGRAM_ICON_PATH,
+      }),
     [filledBody]
   );
 
@@ -126,11 +129,12 @@ function EmailContent() {
 
   async function handleCopyFormattedEmail() {
     const origin = getPublicOrigin();
-    const richHtml = buildFormattedEmailHtml(
-      filledBody,
-      `${origin}${NIRMAAN_LOGO_PATH}`,
-      `${origin}${INSTAGRAM_ICON_PATH}`
-    );
+    const richHtml = buildFormattedEmailHtml(filledBody, {
+      nirmaanLogo: `${origin}${NIRMAAN_LOGO_PATH}`,
+      jogwLogo: `${origin}${JOGW_LOGO_PATH}`,
+      samruddhiInline: `${origin}${SAMRUDDHI_INLINE_PATH}`,
+      instagramIcon: `${origin}${INSTAGRAM_ICON_PATH}`,
+    });
     try {
       if (typeof ClipboardItem !== "undefined" && navigator.clipboard?.write) {
         await navigator.clipboard.write([

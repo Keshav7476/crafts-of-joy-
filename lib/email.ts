@@ -3,8 +3,11 @@ import path from "path";
 import nodemailer, { Transporter } from "nodemailer";
 import { formatINR, getMessFromHostel } from "./constants";
 import {
+  EmailAssetSources,
   INSTAGRAM_ICON_PATH,
+  JOGW_LOGO_PATH,
   NIRMAAN_LOGO_PATH,
+  SAMRUDDHI_INLINE_PATH,
   buildFormattedEmailHtml,
 } from "./email-html";
 import { EmailTemplate, Order } from "./types";
@@ -28,16 +31,17 @@ function getTransporter(): Transporter {
   });
 }
 
-let cachedNirmaanLogo: Buffer | null | undefined;
-let cachedInstagramIcon: Buffer | null | undefined;
+const cachedLogos: Record<string, Buffer | null> = {};
 
 function readPublicLogoBuffer(filename: string): Buffer | null {
+  if (filename in cachedLogos) return cachedLogos[filename];
   try {
     const filePath = path.join(process.cwd(), "public", "logos", filename);
-    return fs.readFileSync(filePath);
+    cachedLogos[filename] = fs.readFileSync(filePath);
   } catch {
-    return null;
+    cachedLogos[filename] = null;
   }
+  return cachedLogos[filename];
 }
 
 function getFallbackOrigin(): string {
@@ -50,8 +54,7 @@ function getFallbackOrigin(): string {
 }
 
 function getEmailLogoPayload(): {
-  logoSrc: string;
-  instagramIconSrc: string;
+  assets: EmailAssetSources;
   attachments: {
     filename: string;
     content: Buffer;
@@ -59,13 +62,6 @@ function getEmailLogoPayload(): {
     contentDisposition: "inline";
   }[];
 } {
-  if (cachedNirmaanLogo === undefined) {
-    cachedNirmaanLogo = readPublicLogoBuffer("nirmaan-logo.png");
-  }
-  if (cachedInstagramIcon === undefined) {
-    cachedInstagramIcon = readPublicLogoBuffer("instagram-icon.png");
-  }
-
   const attachments: {
     filename: string;
     content: Buffer;
@@ -74,29 +70,45 @@ function getEmailLogoPayload(): {
   }[] = [];
   const fallbackOrigin = getFallbackOrigin();
 
-  let logoSrc = `${fallbackOrigin}${NIRMAAN_LOGO_PATH}`;
-  if (cachedNirmaanLogo) {
-    logoSrc = "cid:nirmaan-logo";
-    attachments.push({
-      filename: "nirmaan-logo.png",
-      content: cachedNirmaanLogo,
-      cid: "nirmaan-logo",
-      contentDisposition: "inline",
-    });
+  function resolveAsset(
+    filename: string,
+    cid: string,
+    publicPath: string
+  ): string {
+    const buf = readPublicLogoBuffer(filename);
+    if (buf) {
+      attachments.push({
+        filename,
+        content: buf,
+        cid,
+        contentDisposition: "inline",
+      });
+      return `cid:${cid}`;
+    }
+    return `${fallbackOrigin}${publicPath}`;
   }
 
-  let instagramIconSrc = `${fallbackOrigin}${INSTAGRAM_ICON_PATH}`;
-  if (cachedInstagramIcon) {
-    instagramIconSrc = "cid:instagram-icon";
-    attachments.push({
-      filename: "instagram-icon.png",
-      content: cachedInstagramIcon,
-      cid: "instagram-icon",
-      contentDisposition: "inline",
-    });
-  }
-
-  return { logoSrc, instagramIconSrc, attachments };
+  return {
+    assets: {
+      nirmaanLogo: resolveAsset(
+        "nirmaan-logo.png",
+        "nirmaan-logo",
+        NIRMAAN_LOGO_PATH
+      ),
+      jogwLogo: resolveAsset("jogw-logo.png", "jogw-logo", JOGW_LOGO_PATH),
+      samruddhiInline: resolveAsset(
+        "samruddhi-logo-inline.png",
+        "samruddhi-logo-inline",
+        SAMRUDDHI_INLINE_PATH
+      ),
+      instagramIcon: resolveAsset(
+        "instagram-icon.png",
+        "instagram-icon",
+        INSTAGRAM_ICON_PATH
+      ),
+    },
+    attachments,
+  };
 }
 
 function sanitizeErrorMessage(err: unknown): string {
@@ -215,13 +227,13 @@ export async function sendGiftEmail(params: {
 
   try {
     const transporter = getTransporter();
-    const { logoSrc, instagramIconSrc, attachments } = getEmailLogoPayload();
+    const { assets, attachments } = getEmailLogoPayload();
     await transporter.sendMail({
       from: getSenderAddress(),
       to,
       subject: params.subject,
       text: params.body,
-      html: buildFormattedEmailHtml(params.body, logoSrc, instagramIconSrc),
+      html: buildFormattedEmailHtml(params.body, assets),
       attachments,
     });
 
@@ -259,14 +271,14 @@ export async function sendBatchBccEmail(params: {
 
   try {
     const transporter = getTransporter();
-    const { logoSrc, instagramIconSrc, attachments } = getEmailLogoPayload();
+    const { assets, attachments } = getEmailLogoPayload();
     await transporter.sendMail({
       from: getSenderAddress(),
       to: gmailUser,
       bcc: uniqueBcc,
       subject: params.subject,
       text: params.body,
-      html: buildFormattedEmailHtml(params.body, logoSrc, instagramIconSrc),
+      html: buildFormattedEmailHtml(params.body, assets),
       attachments,
     });
 

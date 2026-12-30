@@ -351,7 +351,7 @@ export default function OrderPage() {
 
   return (
     <div className="min-h-screen flex flex-col">
-      <Navbar showLogos={step !== 5} />
+      <Navbar />
 
       <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
         {/* Progress Stepper */}

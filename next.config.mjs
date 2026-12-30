@@ -7,6 +7,8 @@ const nextConfig = {
   outputFileTracingIncludes: {
     "/api/**": [
       "./public/logos/nirmaan-logo.png",
+      "./public/logos/jogw-logo.png",
+      "./public/logos/samruddhi-logo-inline.png",
       "./public/logos/instagram-icon.png",
     ],
   },
