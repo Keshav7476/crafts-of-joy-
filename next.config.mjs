@@ -5,7 +5,10 @@ const nextConfig = {
     unoptimized: true,
   },
   outputFileTracingIncludes: {
-    "/api/**": ["./public/logos/nirmaan-logo.png"],
+    "/api/**": [
+      "./public/logos/nirmaan-logo.png",
+      "./public/logos/instagram-icon.png",
+    ],
   },
 };
 

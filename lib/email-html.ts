@@ -1,4 +1,5 @@
 export const NIRMAAN_LOGO_PATH = "/logos/nirmaan-logo.png";
+export const INSTAGRAM_ICON_PATH = "/logos/instagram-icon.png";
 
 function escapeHtml(text: string): string {
   return text
@@ -17,16 +18,17 @@ function escapeAttr(url: string): string {
     .replaceAll(">", "&gt;");
 }
 
-function sanitizeLogoSrc(logoSrc: string): string {
-  const trimmed = (logoSrc || "").trim();
+function sanitizeImageSrc(src: string, fallbackPath: string): string {
+  const trimmed = (src || "").trim();
   if (
     trimmed === "cid:nirmaan-logo" ||
+    trimmed === "cid:instagram-icon" ||
     trimmed.startsWith("/logos/") ||
     /^https:\/\//i.test(trimmed)
   ) {
     return trimmed;
   }
-  return NIRMAAN_LOGO_PATH;
+  return fallbackPath;
 }
 
 const LINK_STYLE =
@@ -87,7 +89,11 @@ function isLinkLine(line: string): boolean {
   );
 }
 
-function isPickupCallout(lines: string[]): boolean {
+function isInstagramLinkLine(line: string): boolean {
+  return line.toLowerCase().includes("instagram.com");
+}
+
+function isPickupLine(lines: string[]): boolean {
   const joined = lines.join(" ").toLowerCase();
   return joined.includes("you are requested to collect your gift");
 }
@@ -116,103 +122,89 @@ function isSignatureBlock(lines: string[]): boolean {
 
 function isFollowUsBlock(lines: string[]): boolean {
   const joined = lines.join(" ").toLowerCase();
-  return (
-    joined.includes("follow us") || lines.some((l) => isLinkLine(l))
-  );
+  return joined.includes("follow us") || lines.some((l) => isLinkLine(l));
 }
 
-function renderParagraphBlock(lines: string[]): string {
+function renderParagraphBlock(lines: string[], safeInstaSrc: string): string {
   const cleanLines = lines.map((l) => l.trim()).filter(Boolean);
   if (cleanLines.length === 0) return "";
 
   if (isGreetingLine(cleanLines)) {
-    return `<p style="margin:0 0 18px 0;font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:700;line-height:1.5;color:#2c1e16;">${formatLineWithLinks(cleanLines[0])}</p>`;
+    return `<p style="margin:0 0 16px 0;font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:700;line-height:1.5;color:#2c1e16;">${formatLineWithLinks(cleanLines[0])}</p>`;
   }
 
-  if (isPickupCallout(cleanLines)) {
+  if (isPickupLine(cleanLines)) {
     const html = cleanLines.map((l) => formatLineWithLinks(l)).join("<br/>");
-    return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:18px 0;background-color:#fdf3e4;border-left:4px solid #c04520;border-radius:8px;"><tr><td style="padding:14px 18px;font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:600;line-height:1.6;color:#2c1e16;">${html}</td></tr></table>`;
+    return `<p style="margin:0 0 14px 0;font-family:Arial,Helvetica,sans-serif;font-size:14.5px;font-weight:600;line-height:1.65;color:#2c1e16;">${html}</p>`;
   }
 
   if (isSummaryBlock(cleanLines)) {
     const heading = formatLineWithLinks(cleanLines[0]);
     const rest = cleanLines
       .slice(1)
-      .map((l) => `<div style="margin-top:6px;">${formatLineWithLinks(l)}</div>`)
+      .map((l) => `<div style="margin-top:4px;">${formatLineWithLinks(l)}</div>`)
       .join("");
-    return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:16px 0;background-color:#fbf7f0;border:1px solid #e7ddd1;border-radius:10px;"><tr><td style="padding:14px 18px;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.55;color:#2c1e16;"><div style="font-size:12px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#c04520;margin-bottom:6px;">${heading}</div>${rest}</td></tr></table>`;
+    return `<div style="margin:16px 0;padding-top:12px;border-top:1px solid #e5e7eb;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.6;color:#2c1e16;"><div style="font-size:12px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;color:#c04520;margin-bottom:4px;">${heading}</div>${rest}</div>`;
   }
 
   if (isSignatureBlock(cleanLines)) {
     const html = cleanLines
       .map((l, idx) =>
         idx === cleanLines.length - 1
-          ? `<strong style="color:#c04520;font-weight:700;">${formatLineWithLinks(l)}</strong>`
+          ? `<strong style="color:#2c1e16;font-weight:700;">${formatLineWithLinks(l)}</strong>`
           : formatLineWithLinks(l)
       )
       .join("<br/>");
-    return `<p style="margin:22px 0 18px 0;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.65;color:#2c1e16;">${html}</p>`;
+    return `<p style="margin:20px 0 16px 0;font-family:Arial,Helvetica,sans-serif;font-size:14.5px;line-height:1.6;color:#2c1e16;">${html}</p>`;
   }
 
   if (isFollowUsBlock(cleanLines)) {
     const content = cleanLines
-      .map((l) =>
-        isLinkLine(l)
-          ? `<div style="margin-top:6px;">&#8594; ${formatLineWithLinks(l)}</div>`
-          : `<div style="font-weight:600;color:#4a3527;margin-bottom:6px;">${formatLineWithLinks(l)}</div>`
-      )
+      .map((l) => {
+        if (isLinkLine(l)) {
+          const iconHtml = isInstagramLinkLine(l)
+            ? `<img src="${safeInstaSrc}" alt="Instagram" width="16" height="16" style="display:inline-block;width:16px;height:16px;border:0;vertical-align:middle;margin-right:7px;" />`
+            : "";
+          return `<div style="margin-top:8px;line-height:20px;">${iconHtml}<span style="vertical-align:middle;">${formatLineWithLinks(l)}</span></div>`;
+        }
+        return `<div style="font-size:13.5px;font-weight:600;color:#4a3527;margin-bottom:4px;">${formatLineWithLinks(l)}</div>`;
+      })
       .join("");
-    return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:18px 0 0 0;border-top:1px solid #e7ddd1;"><tr><td style="padding-top:16px;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.6;color:#4a3527;">${content}</td></tr></table>`;
+    return `<div style="margin:18px 0 0 0;padding-top:14px;border-top:1px solid #e5e7eb;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.6;color:#4a3527;">${content}</div>`;
   }
 
   const html = cleanLines.map((l) => formatLineWithLinks(l)).join("<br/>");
-  return `<p style="margin:0 0 15px 0;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.65;color:#3b291f;">${html}</p>`;
+  return `<p style="margin:0 0 14px 0;font-family:Arial,Helvetica,sans-serif;font-size:14.5px;line-height:1.65;color:#2c1e16;">${html}</p>`;
 }
 
 /**
- * Builds a Gmail-safe, inline-styled HTML email with the Nirmaan logo header
- * and clickable hyperlinks, while preserving the exact wording of `body`.
+ * Builds a simple, box-free, Gmail-safe HTML email with the Nirmaan logo,
+ * clickable hyperlinks, and Instagram icons next to Instagram links.
+ * Preserves the exact wording of `body`.
  */
 export function buildFormattedEmailHtml(
   body: string,
-  logoSrc: string = NIRMAAN_LOGO_PATH
+  logoSrc: string = NIRMAAN_LOGO_PATH,
+  instagramIconSrc: string = INSTAGRAM_ICON_PATH
 ): string {
-  const safeLogo = escapeAttr(sanitizeLogoSrc(logoSrc));
+  const safeLogo = escapeAttr(sanitizeImageSrc(logoSrc, NIRMAAN_LOGO_PATH));
+  const safeInsta = escapeAttr(
+    sanitizeImageSrc(instagramIconSrc, INSTAGRAM_ICON_PATH)
+  );
   const paragraphs = body
     .replace(/\r\n/g, "\n")
     .split(/\n{2,}/)
     .map((block) => block.split("\n"))
     .filter((lines) => lines.some((l) => l.trim().length > 0));
 
-  const bodyHtml = paragraphs.map(renderParagraphBlock).join("\n");
+  const bodyHtml = paragraphs
+    .map((lines) => renderParagraphBlock(lines, safeInsta))
+    .join("\n");
 
-  return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f6f1ea;padding:24px 12px;font-family:Arial,Helvetica,sans-serif;">
-  <tr>
-    <td align="center">
-      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;background-color:#ffffff;border:1px solid #e7ddd1;border-radius:14px;overflow:hidden;">
-        <tr>
-          <td style="height:4px;background-color:#c04520;font-size:0;line-height:0;">&nbsp;</td>
-        </tr>
-        <tr>
-          <td align="center" style="padding:24px 28px 18px 28px;border-bottom:1px solid #f0e8dd;background-color:#ffffff;">
-            <img src="${safeLogo}" alt="Nirmaan.org" width="190" style="display:block;width:190px;max-width:100%;height:auto;border:0;margin:0 auto;" />
-            <p style="margin:10px 0 0 0;font-family:Arial,Helvetica,sans-serif;font-size:11px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:#8c6852;">
-              Crafts of Joy &middot; Joy of Giving Week (JOGW)
-            </p>
-          </td>
-        </tr>
-        <tr>
-          <td style="padding:26px 28px 22px 28px;">
-            ${bodyHtml}
-          </td>
-        </tr>
-        <tr>
-          <td align="center" style="padding:14px 24px;background-color:#fbf7f0;border-top:1px solid #e7ddd1;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;color:#7a5b47;">
-            Nirmaan Goa Chapter &middot; Samruddhi SHG &middot; BITS Pilani K.K. Birla Goa Campus
-          </td>
-        </tr>
-      </table>
-    </td>
-  </tr>
-</table>`;
+  return `<div style="max-width:600px;background-color:#ffffff;font-family:Arial,Helvetica,sans-serif;color:#2c1e16;padding:8px 4px;">
+  <div style="padding-bottom:14px;margin-bottom:18px;border-bottom:1px solid #e5e7eb;">
+    <img src="${safeLogo}" alt="Nirmaan.org" width="160" style="display:block;width:160px;max-width:100%;height:auto;border:0;" />
+  </div>
+  ${bodyHtml}
+</div>`;
 }

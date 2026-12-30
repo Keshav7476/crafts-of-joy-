@@ -19,7 +19,11 @@ import {
   formatDateTime,
   getMessFromHostel,
 } from "@/lib/constants";
-import { NIRMAAN_LOGO_PATH, buildFormattedEmailHtml } from "@/lib/email-html";
+import {
+  INSTAGRAM_ICON_PATH,
+  NIRMAAN_LOGO_PATH,
+  buildFormattedEmailHtml,
+} from "@/lib/email-html";
 import { EmailLog, MessName, Order } from "@/lib/types";
 
 function EmailContent() {
@@ -83,25 +87,30 @@ function EmailContent() {
   );
 
   const previewHtml = useMemo(
-    () => buildFormattedEmailHtml(filledBody, NIRMAAN_LOGO_PATH),
+    () =>
+      buildFormattedEmailHtml(
+        filledBody,
+        NIRMAAN_LOGO_PATH,
+        INSTAGRAM_ICON_PATH
+      ),
     [filledBody]
   );
 
-  function getPublicLogoUrl(): string {
+  function getPublicOrigin(): string {
     const envUrl = (process.env.NEXT_PUBLIC_APP_URL || "")
       .trim()
       .replace(/\/$/, "");
     if (envUrl && /^https:\/\//i.test(envUrl) && !envUrl.includes("localhost")) {
-      return `${envUrl}${NIRMAAN_LOGO_PATH}`;
+      return envUrl;
     }
     if (
       typeof window !== "undefined" &&
       window.location.protocol === "https:" &&
       !window.location.hostname.includes("localhost")
     ) {
-      return `${window.location.origin}${NIRMAAN_LOGO_PATH}`;
+      return window.location.origin;
     }
-    return `https://crafts-of-joy.vercel.app${NIRMAAN_LOGO_PATH}`;
+    return "https://crafts-of-joy.vercel.app";
   }
 
   function buildGmailComposeUrl(): string {
@@ -110,13 +119,18 @@ function EmailContent() {
       fs: "1",
       bcc: uniqueBccEmails.join(","),
       su: filledSubject,
-      body: filledBody,
+      body: "",
     });
     return `https://mail.google.com/mail/?${params.toString()}`;
   }
 
   async function handleCopyFormattedEmail() {
-    const richHtml = buildFormattedEmailHtml(filledBody, getPublicLogoUrl());
+    const origin = getPublicOrigin();
+    const richHtml = buildFormattedEmailHtml(
+      filledBody,
+      `${origin}${NIRMAAN_LOGO_PATH}`,
+      `${origin}${INSTAGRAM_ICON_PATH}`
+    );
     try {
       if (typeof ClipboardItem !== "undefined" && navigator.clipboard?.write) {
         await navigator.clipboard.write([
@@ -132,7 +146,7 @@ function EmailContent() {
       setTimeout(() => setCopiedEmailHtml(false), 2500);
       setMessage({
         type: "ok",
-        text: "Copied formatted email (with Nirmaan logo & clickable links)! In Gmail compose, press Ctrl+A then Ctrl+V to replace the plain text body.",
+        text: "Copied formatted email (with Nirmaan logo & clickable links)! Paste (Ctrl+V) directly into the empty Gmail compose body.",
       });
     } catch {
       setMessage({
@@ -407,12 +421,11 @@ function EmailContent() {
             </div>
 
             <p className="text-[11px] text-earth-600 bg-saffron-50/70 border border-saffron-200/80 rounded-lg px-3 py-2">
-              <strong>Tip for Nirmaan Logo &amp; Hyperlinks in Gmail:</strong>{" "}
-              Gmail compose links only allow plain text. Click{" "}
-              <strong>Copy Email (Logo + Links)</strong>, then inside the Gmail
-              compose box press <strong>Ctrl+A</strong> then{" "}
-              <strong>Ctrl+V</strong> to insert the Nirmaan logo, clean
-              formatting, and clickable links.
+              <strong>Tip:</strong> Gmail opens with the recipients in{" "}
+              <strong>BCC</strong> and an <strong>empty body</strong>. Paste
+              your own email directly, or click{" "}
+              <strong>Copy Email (Logo + Links)</strong> and press{" "}
+              <strong>Ctrl+V</strong> inside Gmail.
             </p>
 
             {showPreview && (
@@ -427,9 +440,9 @@ function EmailContent() {
                 </div>
                 <iframe
                   title={`Formatted Email Preview for ${messFilter}`}
-                  srcDoc={`<!doctype html><html><head><meta charset="utf-8" /></head><body style="margin:0;padding:0;background:#f6f1ea;">${previewHtml}</body></html>`}
+                  srcDoc={`<!doctype html><html><head><meta charset="utf-8" /></head><body style="margin:0;padding:16px;background:#ffffff;">${previewHtml}</body></html>`}
                   sandbox="allow-popups allow-popups-to-escape-sandbox"
-                  className="w-full h-[460px] sm:h-[640px] border-0 bg-[#f6f1ea]"
+                  className="w-full h-[460px] sm:h-[560px] border-0 bg-white"
                 />
               </div>
             )}
