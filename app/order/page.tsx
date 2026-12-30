@@ -1119,7 +1119,7 @@ export default function OrderPage() {
                                 value={spotifyQuery}
                                 onChange={(e) => setSpotifyQuery(e.target.value)}
                                 placeholder="Search song or artist on Spotify..."
-                                className="input-field pl-9"
+                                className="input-field pl-10"
                               />
                             </div>
                             <button

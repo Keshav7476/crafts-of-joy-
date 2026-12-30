@@ -255,7 +255,7 @@ function OrdersContent() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search by recipient name or ID..."
-            className="input-field pl-9 pr-8 py-2 text-xs"
+            className="input-field pl-10 pr-8 py-2 text-xs"
             aria-label="Search orders by recipient name or ID"
           />
           {searchQuery && (
