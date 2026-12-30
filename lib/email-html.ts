@@ -226,7 +226,7 @@ function renderParagraphBlock(
 
 /**
  * Builds a simple, box-free, Gmail-safe HTML email with:
- * - JOGW logo at the top
+ * - Centered Nirmaan logo at the top
  * - Inline Samruddhi logo replacing the word "Samruddhi" in prose
  * - Instagram icon PNGs beside Instagram hyperlinks
  * - Nirmaan, JOGW, and Samruddhi logos cleanly aligned at the bottom
@@ -260,11 +260,11 @@ export function buildFormattedEmailHtml(
     .join("\n");
 
   return `<div style="max-width:600px;background-color:#ffffff;font-family:Arial,Helvetica,sans-serif;color:#2c1e16;padding:8px 4px;">
-  <div style="padding-bottom:14px;margin-bottom:18px;border-bottom:1px solid #e5e7eb;">
-    <img src="${safeJogw}" alt="JOGW — Joy of Giving Week" height="58" style="display:block;height:58px;width:auto;border:0;" />
+  <div style="text-align:center;padding-bottom:14px;margin-bottom:18px;border-bottom:1px solid #e5e7eb;">
+    <img src="${safeNirmaan}" alt="Nirmaan.org" width="170" style="display:block;width:170px;max-width:100%;height:auto;border:0;margin:0 auto;" />
   </div>
   ${bodyHtml}
-  <div style="margin-top:22px;padding-top:16px;border-top:1px solid #e5e7eb;">
+  <div style="margin-top:22px;padding-top:8px;">
     <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse;">
       <tr>
         <td style="vertical-align:middle;padding-right:16px;">
