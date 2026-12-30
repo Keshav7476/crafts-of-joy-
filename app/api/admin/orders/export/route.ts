@@ -92,9 +92,9 @@ export async function GET() {
   ];
 
   const allDetailsRows = orders.map((order) => {
-    const itemsText = order.items
-      .map((i) => `${i.name} x${i.quantity}`)
-      .join(", ");
+    const itemParts = order.items.map((i) => `${i.name} x${i.quantity}`);
+    if (order.soj_enabled) itemParts.push("SoJ");
+    const itemsText = itemParts.join(", ");
     return {
       style: getRowStyle(order),
       cells: [
@@ -118,9 +118,9 @@ export async function GET() {
   });
 
   const buyerOnlyRows = orders.map((order) => {
-    const itemsText = order.items
-      .map((i) => `${i.name} x${i.quantity}`)
-      .join(", ");
+    const itemParts = order.items.map((i) => `${i.name} x${i.quantity}`);
+    if (order.soj_enabled) itemParts.push("SoJ");
+    const itemsText = itemParts.join(", ");
     return {
       style: getRowStyle(order),
       cells: [

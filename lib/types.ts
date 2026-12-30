@@ -4,6 +4,31 @@ export type StockLocation = MessName | "Reserve";
 
 export type OrderStatus = "Pending OTP" | "Placed" | "Delivered" | "Cancelled";
 
+export type SojStatus = "none" | "pending" | "approved" | "disapproved";
+
+export interface SpotifyTrackSummary {
+  id: string;
+  title: string;
+  artist: string;
+  album?: string;
+  albumArt?: string | null;
+  url: string;
+}
+
+export interface SafeRecipientSoj {
+  id: string;
+  order_code: string;
+  mess: MessName;
+  items: OrderItem[];
+  created_at: string;
+  soj_spotify_track_id: string;
+  soj_spotify_title: string;
+  soj_spotify_artist: string;
+  soj_spotify_album_art?: string | null;
+  soj_spotify_url: string;
+  soj_note: string;
+}
+
 export interface Product {
   id: string;
   name: string;
@@ -67,6 +92,16 @@ export interface Order {
   cancelled_at?: string | null;
   email_sent_at?: string | null;
   email_batch_id?: string | null;
+  soj_enabled?: boolean;
+  soj_status?: SojStatus;
+  soj_spotify_track_id?: string | null;
+  soj_spotify_title?: string | null;
+  soj_spotify_artist?: string | null;
+  soj_spotify_album_art?: string | null;
+  soj_spotify_url?: string | null;
+  soj_note?: string | null;
+  soj_reviewed_by?: string | null;
+  soj_reviewed_at?: string | null;
   created_at: string;
 }
 

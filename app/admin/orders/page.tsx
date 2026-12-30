@@ -353,13 +353,24 @@ function OrdersContent() {
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-earth-100 bg-cream/60 px-3 py-2 text-xs text-earth-800 space-y-0.5">
-                  {order.items.map((i) => (
-                    <div key={i.product_id} className="break-words">
-                      {i.name} × <strong>{i.quantity}</strong>
-                    </div>
-                  ))}
-                  <p className="pt-1 text-[10px] text-earth-600">
+                <div className="rounded-xl border border-earth-100 bg-cream/60 px-3 py-2 text-xs text-earth-800 space-y-1">
+                  <p className="break-words leading-relaxed">
+                    {order.items
+                      .map((i) => `${i.quantity}× ${i.name}`)
+                      .join(", ")}
+                    {order.soj_enabled && (
+                      <>
+                        {", "}
+                        <span className="inline-flex items-center rounded-md bg-terracotta-100 border border-terracotta-200 px-1.5 py-0.5 text-[10px] font-bold text-terracotta-800 align-baseline">
+                          SoJ
+                          {order.soj_status && order.soj_status !== "none"
+                            ? ` · ${order.soj_status}`
+                            : ""}
+                        </span>
+                      </>
+                    )}
+                  </p>
+                  <p className="text-[10px] text-earth-600">
                     {formatDateTime(order.created_at)}
                   </p>
                 </div>
@@ -482,12 +493,23 @@ function OrdersContent() {
                     <td className="px-4 py-3 text-xs font-semibold text-earth-800">
                       {order.is_self_gift ? "—" : order.recipient_hostel}
                     </td>
-                    <td className="px-4 py-3 text-xs text-earth-700 min-w-[160px]">
-                      {order.items.map((i) => (
-                        <div key={i.product_id}>
-                          {i.name} × <strong>{i.quantity}</strong>
-                        </div>
-                      ))}
+                    <td className="px-4 py-3 text-xs text-earth-700 min-w-[190px]">
+                      <div className="leading-relaxed">
+                        {order.items
+                          .map((i) => `${i.quantity}× ${i.name}`)
+                          .join(", ")}
+                        {order.soj_enabled && (
+                          <>
+                            {", "}
+                            <span className="inline-flex items-center rounded-md bg-terracotta-100 border border-terracotta-200 px-1.5 py-0.5 text-[10px] font-bold text-terracotta-800">
+                              SoJ
+                              {order.soj_status && order.soj_status !== "none"
+                                ? ` · ${order.soj_status}`
+                                : ""}
+                            </span>
+                          </>
+                        )}
+                      </div>
                     </td>
                     <td className="px-4 py-3 text-xs text-earth-600 whitespace-nowrap">
                       {formatDateTime(order.created_at)}

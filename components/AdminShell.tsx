@@ -11,6 +11,7 @@ import {
   Mail,
   Power,
   ShieldCheck,
+  Sparkles,
   ArrowRight,
 } from "lucide-react";
 import {
@@ -23,6 +24,7 @@ const ADMIN_TABS = [
   { href: "/admin/orders", label: "Orders", icon: ClipboardList },
   { href: "/admin/otp", label: "OTP", icon: KeyRound },
   { href: "/admin/email", label: "Email", icon: Mail },
+  { href: "/admin/soj", label: "SoJ", icon: Sparkles },
 ];
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
@@ -355,8 +357,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             </div>
           </div>
 
-          {/* Mobile 4-column equal tab bar (no sideways clipping) */}
-          <nav className="mt-2.5 grid grid-cols-4 gap-1 md:hidden">
+          {/* Mobile 5-column equal tab bar (no sideways clipping) */}
+          <nav className="mt-2.5 grid grid-cols-5 gap-1 md:hidden">
             {ADMIN_TABS.map((tab) => {
               const Icon = tab.icon;
               const active = pathname === tab.href;

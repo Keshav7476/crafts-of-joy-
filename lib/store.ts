@@ -16,6 +16,8 @@ import {
   OrderStatus,
   Product,
   ProductWithStock,
+  SafeRecipientSoj,
+  SojStatus,
   StockLocation,
 } from "./types";
 import { getSupabaseAdminClient, isSupabaseConfigured } from "./supabase";
@@ -1018,6 +1020,13 @@ export async function createOrder(input: {
   recipient_hostel: string;
   recipient_phone: string;
   items: { product_id: string; quantity: number }[];
+  soj_enabled?: boolean;
+  soj_spotify_track_id?: string | null;
+  soj_spotify_title?: string | null;
+  soj_spotify_artist?: string | null;
+  soj_spotify_album_art?: string | null;
+  soj_spotify_url?: string | null;
+  soj_note?: string | null;
 }): Promise<{ ok: boolean; error?: string; order?: Order }> {
   await expirePendingOtps();
 
@@ -1073,6 +1082,19 @@ export async function createOrder(input: {
   const now = new Date().toISOString();
   const orderCode = generateOrderCode();
 
+  const sojEnabled = Boolean(input.soj_enabled && !input.is_self_gift);
+  const sojStatus: SojStatus = sojEnabled ? "pending" : "none";
+  const sojTrackId = sojEnabled ? (input.soj_spotify_track_id || "").trim() || null : null;
+  const sojTitle = sojEnabled ? (input.soj_spotify_title || "").trim() || null : null;
+  const sojArtist = sojEnabled ? (input.soj_spotify_artist || "").trim() || null : null;
+  const sojAlbumArt = sojEnabled ? (input.soj_spotify_album_art || "").trim() || null : null;
+  const sojUrl = sojEnabled ? (input.soj_spotify_url || "").trim() || null : null;
+  const sojNote = sojEnabled ? (input.soj_note || "").trim().slice(0, 250) || null : null;
+
+  if (sojEnabled && !sojTrackId) {
+    return { ok: false, error: "Please select a Spotify song for your Scan of Joy." };
+  }
+
   if (isSupabaseConfigured) {
     const sb = getSupabaseAdminClient()!;
     // Do NOT reserve/deduct stock before OTP is verified.
@@ -1097,6 +1119,14 @@ export async function createOrder(input: {
         status: "Pending OTP",
         otp_code: otpCode,
         otp_expires_at: otpExpiresAt,
+        soj_enabled: sojEnabled,
+        soj_status: sojStatus,
+        soj_spotify_track_id: sojTrackId,
+        soj_spotify_title: sojTitle,
+        soj_spotify_artist: sojArtist,
+        soj_spotify_album_art: sojAlbumArt,
+        soj_spotify_url: sojUrl,
+        soj_note: sojNote,
       })
       .select()
       .single();
@@ -1129,6 +1159,14 @@ export async function createOrder(input: {
     status: "Pending OTP",
     otp_code: otpCode,
     otp_expires_at: otpExpiresAt,
+    soj_enabled: sojEnabled,
+    soj_status: sojStatus,
+    soj_spotify_track_id: sojTrackId,
+    soj_spotify_title: sojTitle,
+    soj_spotify_artist: sojArtist,
+    soj_spotify_album_art: sojAlbumArt,
+    soj_spotify_url: sojUrl,
+    soj_note: sojNote,
     created_at: now,
   };
   store.orders.unshift(order);
@@ -1486,6 +1524,121 @@ export async function deleteOrder(
   const store = getMemoryStore();
   store.orders = store.orders.filter((o) => o.id !== orderId);
   return { ok: true };
+}
+
+// ============================================================================
+// Scan of Joy (SoJ) Moderation & Recipient Lookup
+// ============================================================================
+
+export async function getAllSojOrders(): Promise<Order[]> {
+  const all = await getAllOrders();
+  return all.filter(
+    (o) =>
+      Boolean(o.soj_enabled) &&
+      (o.status === "Placed" || o.status === "Delivered")
+  );
+}
+
+export async function reviewOrderSoj(params: {
+  orderId: string;
+  decision: "approved" | "disapproved";
+  reviewedBy: string;
+}): Promise<{ ok: boolean; error?: string; order?: Order }> {
+  const order = await getOrderById(params.orderId);
+  if (!order) {
+    return { ok: false, error: "Order not found." };
+  }
+  if (!order.soj_enabled) {
+    return { ok: false, error: "This order does not have a Scan of Joy." };
+  }
+  if (order.status === "Pending OTP" || order.status === "Cancelled") {
+    return {
+      ok: false,
+      error: `Cannot moderate SoJ for an order with status "${order.status}".`,
+    };
+  }
+
+  const now = new Date().toISOString();
+
+  if (isSupabaseConfigured) {
+    const sb = getSupabaseAdminClient()!;
+    const { data, error } = await sb
+      .from("orders")
+      .update({
+        soj_status: params.decision,
+        soj_reviewed_by: params.reviewedBy,
+        soj_reviewed_at: now,
+      })
+      .eq("id", params.orderId)
+      .select()
+      .single();
+
+    if (error || !data) {
+      return {
+        ok: false,
+        error: error?.message || "Failed to update Scan of Joy status.",
+      };
+    }
+    return { ok: true, order: data as Order };
+  }
+
+  order.soj_status = params.decision;
+  order.soj_reviewed_by = params.reviewedBy;
+  order.soj_reviewed_at = now;
+  return { ok: true, order };
+}
+
+export async function getApprovedSojForRecipient(
+  recipientEmail: string
+): Promise<SafeRecipientSoj[]> {
+  const cleanEmail = recipientEmail.trim().toLowerCase();
+  if (!cleanEmail) return [];
+
+  let matched: Order[] = [];
+
+  if (isSupabaseConfigured) {
+    const sb = getSupabaseAdminClient()!;
+    const { data, error } = await sb
+      .from("orders")
+      .select(
+        "id, order_code, mess, items, created_at, status, soj_enabled, soj_status, soj_spotify_track_id, soj_spotify_title, soj_spotify_artist, soj_spotify_album_art, soj_spotify_url, soj_note"
+      )
+      .eq("recipient_email", cleanEmail)
+      .eq("soj_enabled", true)
+      .eq("soj_status", "approved")
+      .in("status", ["Placed", "Delivered"])
+      .order("created_at", { ascending: false });
+
+    if (error || !data) return [];
+    matched = data as Order[];
+  } else {
+    matched = getMemoryStore().orders.filter(
+      (o) =>
+        o.recipient_email.toLowerCase() === cleanEmail &&
+        Boolean(o.soj_enabled) &&
+        o.soj_status === "approved" &&
+        (o.status === "Placed" || o.status === "Delivered")
+    );
+  }
+
+  // Strictly return ONLY recipient-safe fields (never expose buyer identity)
+  return matched
+    .filter((o) => Boolean(o.soj_spotify_track_id))
+    .map((o) => ({
+      id: o.id,
+      order_code: o.order_code,
+      mess: o.mess,
+      items: o.items || [],
+      created_at: o.created_at,
+      soj_spotify_track_id: o.soj_spotify_track_id!,
+      soj_spotify_title: o.soj_spotify_title || "Dedicated Song",
+      soj_spotify_artist: o.soj_spotify_artist || "Spotify",
+      soj_spotify_album_art: o.soj_spotify_album_art || null,
+      soj_spotify_url:
+        o.soj_spotify_url ||
+        `https://open.spotify.com/track/${o.soj_spotify_track_id}`,
+      soj_note: o.soj_note || "",
+    }));
 }
 
 // ============================================================================

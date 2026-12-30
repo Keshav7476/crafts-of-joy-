@@ -69,8 +69,31 @@ create table if not exists public.orders (
   cancelled_at timestamptz,
   email_sent_at timestamptz,
   email_batch_id text,
+  soj_enabled boolean not null default false,
+  soj_status text not null check (soj_status in ('none', 'pending', 'approved', 'disapproved')) default 'none',
+  soj_spotify_track_id text,
+  soj_spotify_title text,
+  soj_spotify_artist text,
+  soj_spotify_album_art text,
+  soj_spotify_url text,
+  soj_note text,
+  soj_reviewed_by text,
+  soj_reviewed_at timestamptz,
   created_at timestamptz not null default now()
 );
+
+-- Safe migration for existing deployments (run in Supabase SQL Editor)
+alter table public.orders
+  add column if not exists soj_enabled boolean not null default false,
+  add column if not exists soj_status text not null default 'none',
+  add column if not exists soj_spotify_track_id text,
+  add column if not exists soj_spotify_title text,
+  add column if not exists soj_spotify_artist text,
+  add column if not exists soj_spotify_album_art text,
+  add column if not exists soj_spotify_url text,
+  add column if not exists soj_note text,
+  add column if not exists soj_reviewed_by text,
+  add column if not exists soj_reviewed_at timestamptz;
 
 -- 5. Email Logs (supports end-of-day BCC batch packets)
 create table if not exists public.email_logs (

@@ -8,11 +8,16 @@ import {
   ArrowRight,
   CheckCircle2,
   Clock,
+  ExternalLink,
   Gift,
   KeyRound,
+  Link2,
   Minus,
+  Music,
   Plus,
+  Search,
   ShoppingBag,
+  Sparkles,
   Store,
   UserCheck,
 } from "lucide-react";
@@ -30,18 +35,24 @@ import {
   isValidPhone,
   validateBuyerIdMatchesEmail,
 } from "@/lib/id-validator";
-import { MessName, Order, ProductWithStock } from "@/lib/types";
+import {
+  MessName,
+  Order,
+  ProductWithStock,
+  SpotifyTrackSummary,
+} from "@/lib/types";
 import {
   getSupabaseBrowserClient,
   isSupabaseClientConfigured,
 } from "@/lib/supabase";
 
-type Step = 1 | 2 | 3 | 4 | 5;
+type Step = 1 | 2 | 3 | 4 | 5 | 6;
 
 const STEP_LABELS = [
   "Buyer",
   "Products",
   "Recipient",
+  "SoJ",
   "OTP",
   "Receipt",
 ];
@@ -73,6 +84,20 @@ export default function OrderPage() {
   const [recipientHostel, setRecipientHostel] = useState("AH1");
   const [recipientPhone, setRecipientPhone] = useState("");
   const [swdConsent, setSwdConsent] = useState(false);
+
+  // Scan of Joy (SoJ) state
+  const [sojChoice, setSojChoice] = useState<"yes" | "no" | "">("");
+  const [spotifyMode, setSpotifyMode] = useState<"search" | "link">("search");
+  const [spotifyQuery, setSpotifyQuery] = useState("");
+  const [spotifyResults, setSpotifyResults] = useState<SpotifyTrackSummary[]>([]);
+  const [spotifySearching, setSpotifySearching] = useState(false);
+  const [spotifySearchMsg, setSpotifySearchMsg] = useState("");
+  const [spotifyApiReady, setSpotifyApiReady] = useState(true);
+  const [spotifyLinkInput, setSpotifyLinkInput] = useState("");
+  const [resolvingLink, setResolvingLink] = useState(false);
+  const [selectedTrack, setSelectedTrack] =
+    useState<SpotifyTrackSummary | null>(null);
+  const [sojNote, setSojNote] = useState("");
 
   // Order / OTP state
   const [placedOrder, setPlacedOrder] = useState<SafeOrder | null>(null);
@@ -131,7 +156,7 @@ export default function OrderPage() {
 
   // Countdown timer for OTP step
   useEffect(() => {
-    if (step !== 4 || !placedOrder?.otp_expires_at) return;
+    if (step !== 5 || !placedOrder?.otp_expires_at) return;
     const tick = () => {
       const diff = Math.max(
         0,
@@ -220,6 +245,83 @@ export default function OrderPage() {
     setStep(3);
   }
 
+  function handleNextFromStep3() {
+    setErrorMsg("");
+    if (!isSelfGift) {
+      if (!recipientName.trim()) {
+        setErrorMsg("Please enter the recipient's name.");
+        return;
+      }
+      const recCheck = deriveEmailFromId(recipientId);
+      if (!recCheck.valid) {
+        setErrorMsg("Invalid ID.");
+        return;
+      }
+      if (!isValidPhone(recipientPhone)) {
+        setErrorMsg("Please enter a valid recipient phone number.");
+        return;
+      }
+    }
+    setStep(4);
+  }
+
+  async function handleSpotifySearch(e?: React.FormEvent) {
+    if (e) e.preventDefault();
+    const q = spotifyQuery.trim();
+    if (q.length < 2) {
+      setSpotifySearchMsg("Enter at least 2 letters to search Spotify.");
+      return;
+    }
+    setSpotifySearching(true);
+    setSpotifySearchMsg("");
+    try {
+      const res = await fetch(
+        `/api/spotify/search?q=${encodeURIComponent(q)}`,
+        { cache: "no-store" }
+      );
+      const data = await res.json();
+      setSpotifyApiReady(data.configured !== false);
+      const list = (data.tracks || []) as SpotifyTrackSummary[];
+      setSpotifyResults(list);
+      if (data.error) {
+        setSpotifySearchMsg(data.error);
+      } else if (list.length === 0) {
+        setSpotifySearchMsg(`No Spotify tracks found for "${q}". Try another search or paste a Spotify song link.`);
+      }
+    } catch {
+      setSpotifySearchMsg("Could not search Spotify right now. Try pasting a Spotify song link.");
+    } finally {
+      setSpotifySearching(false);
+    }
+  }
+
+  async function handleResolveSpotifyLink() {
+    setSpotifySearchMsg("");
+    if (!spotifyLinkInput.trim()) {
+      setSpotifySearchMsg("Paste a Spotify song link first.");
+      return;
+    }
+    setResolvingLink(true);
+    try {
+      const res = await fetch("/api/spotify/track", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: spotifyLinkInput.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.track) {
+        setSpotifySearchMsg(data.error || "Invalid Spotify track link.");
+        return;
+      }
+      setSelectedTrack(data.track as SpotifyTrackSummary);
+      setSpotifyLinkInput("");
+    } catch {
+      setSpotifySearchMsg("Could not load that Spotify link. Please check it and try again.");
+    } finally {
+      setResolvingLink(false);
+    }
+  }
+
   async function handleConfirmOrder() {
     setErrorMsg("");
     if (selectedItems.length === 0) {
@@ -246,7 +348,18 @@ export default function OrderPage() {
         setErrorMsg("Please enter a valid recipient phone number.");
         return;
       }
+      if (!sojChoice) {
+        setErrorMsg("Please choose whether you want to send a Scan of Joy (SoJ) or skip it.");
+        return;
+      }
+      if (sojChoice === "yes" && !selectedTrack) {
+        setErrorMsg("Please pick a Spotify song (via search or link) for your Scan of Joy.");
+        return;
+      }
     }
+
+    const wantSoj = !isSelfGift && sojChoice === "yes" && Boolean(selectedTrack);
+
     setSubmitting(true);
     try {
       const res = await fetch("/api/orders", {
@@ -267,6 +380,13 @@ export default function OrderPage() {
             product_id: i.product_id,
             quantity: i.quantity,
           })),
+          soj_enabled: wantSoj,
+          soj_spotify_track_id: wantSoj ? selectedTrack!.id : null,
+          soj_spotify_title: wantSoj ? selectedTrack!.title : null,
+          soj_spotify_artist: wantSoj ? selectedTrack!.artist : null,
+          soj_spotify_album_art: wantSoj ? selectedTrack!.albumArt || null : null,
+          soj_spotify_url: wantSoj ? selectedTrack!.url : null,
+          soj_note: wantSoj ? sojNote.trim().slice(0, 250) : null,
         }),
       });
       const data = await res.json();
@@ -275,7 +395,7 @@ export default function OrderPage() {
         return;
       }
       setPlacedOrder(data.order as SafeOrder);
-      setStep(4);
+      setStep(5);
     } catch {
       setErrorMsg("Network error while placing order.");
     } finally {
@@ -301,7 +421,7 @@ export default function OrderPage() {
       }
       setPlacedOrder(data.order as SafeOrder);
       setEmailStatus(data.emailStatus || "");
-      setStep(5);
+      setStep(6);
     } catch {
       setErrorMsg("Network error while verifying OTP.");
     } finally {
@@ -397,7 +517,7 @@ export default function OrderPage() {
         </div>
 
         {/* Closed Sales Banner */}
-        {!salesOpen && step < 4 && (
+        {!salesOpen && step < 5 && (
           <div className="mb-6 rounded-2xl border border-amber-300 bg-amber-50 p-4 flex items-start gap-3 text-amber-900">
             <AlertCircle className="h-5 w-5 shrink-0 mt-0.5 text-amber-600" />
             <div>
@@ -788,8 +908,393 @@ export default function OrderPage() {
               </button>
               <button
                 type="button"
+                onClick={handleNextFromStep3}
+                className="btn-primary px-6 py-3"
+              >
+                Scan of Joy (SoJ)
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* STEP 4: Scan of Joy (SoJ) */}
+        {step === 4 && (
+          <div className="rounded-2xl border border-earth-200 bg-white p-6 shadow-sm sm:p-8 space-y-6">
+            <div>
+              <div className="flex items-center gap-2.5 mb-1">
+                <Sparkles className="h-5 w-5 text-terracotta-600" />
+                <h1 className="font-display text-2xl font-bold text-earth-900">
+                  Scan of Joy (SoJ)
+                </h1>
+              </div>
+              <p className="text-sm text-earth-600">
+                Optional Spotify song dedication &amp; anonymous note attached to
+                your gift.
+              </p>
+            </div>
+
+            {/* Explanation Box */}
+            <div className="rounded-xl border border-saffron-200 bg-saffron-50/70 p-4 text-xs sm:text-sm text-earth-800 space-y-1.5">
+              <p className="font-semibold text-earth-900">
+                What is Scan of Joy (SoJ)?
+              </p>
+              <p className="leading-relaxed">
+                Want to make your gift unforgettable? Dedicate a{" "}
+                <strong>Spotify song</strong> and write a{" "}
+                <strong>short anonymous note</strong> (one SoJ per order). Your
+                gift will carry a QR code — when your recipient scans it and
+                signs in with their BITS Google email, they&apos;ll unlock your
+                song and note (your identity always stays{" "}
+                <strong>100% anonymous</strong>!).
+              </p>
+            </div>
+
+            {isSelfGift ? (
+              <div className="rounded-xl border border-earth-200 bg-cream p-4 text-sm text-earth-700">
+                You selected <strong>Gift to myself</strong>, so Scan of Joy is
+                skipped. Click <strong>Confirm and Place Order</strong> below to
+                generate your stall OTP!
+              </div>
+            ) : (
+              <>
+                {/* Yes / No Choice */}
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <button
+                    type="button"
+                    onClick={() => setSojChoice("yes")}
+                    className={`flex items-start gap-3 rounded-xl border p-4 text-left transition ${
+                      sojChoice === "yes"
+                        ? "border-terracotta-600 bg-terracotta-50/70 ring-2 ring-terracotta-600/20"
+                        : "border-earth-200 bg-white hover:bg-cream"
+                    }`}
+                  >
+                    <div
+                      className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
+                        sojChoice === "yes"
+                          ? "bg-terracotta-600 text-white"
+                          : "bg-earth-100 text-earth-600"
+                      }`}
+                    >
+                      <Music className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-bold text-earth-900">
+                        Yes, add a Scan of Joy
+                      </p>
+                      <p className="mt-0.5 text-xs text-earth-600">
+                        Dedicate a Spotify song &amp; short note with this gift
+                      </p>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setSojChoice("no")}
+                    className={`flex items-start gap-3 rounded-xl border p-4 text-left transition ${
+                      sojChoice === "no"
+                        ? "border-terracotta-600 bg-terracotta-50/70 ring-2 ring-terracotta-600/20"
+                        : "border-earth-200 bg-white hover:bg-cream"
+                    }`}
+                  >
+                    <div
+                      className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
+                        sojChoice === "no"
+                          ? "bg-terracotta-600 text-white"
+                          : "bg-earth-100 text-earth-600"
+                      }`}
+                    >
+                      <ArrowRight className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-bold text-earth-900">
+                        No thanks, skip SoJ
+                      </p>
+                      <p className="mt-0.5 text-xs text-earth-600">
+                        Place the gift order without a song or note
+                      </p>
+                    </div>
+                  </button>
+                </div>
+
+                {/* Song Picker & Short Note */}
+                {sojChoice === "yes" && (
+                  <div className="space-y-5 border-t border-earth-200 pt-5">
+                    <div>
+                      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <label className="text-xs font-bold uppercase tracking-wider text-earth-700">
+                          1. Choose a Spotify Song
+                        </label>
+                        <div className="inline-flex rounded-lg border border-earth-200 bg-cream p-0.5 text-xs">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSpotifyMode("search");
+                              setSpotifySearchMsg("");
+                            }}
+                            className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-semibold transition ${
+                              spotifyMode === "search"
+                                ? "bg-white text-terracotta-700 shadow-sm"
+                                : "text-earth-600 hover:text-earth-900"
+                            }`}
+                          >
+                            <Search className="h-3 w-3" />
+                            Search Spotify
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSpotifyMode("link");
+                              setSpotifySearchMsg("");
+                            }}
+                            className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-semibold transition ${
+                              spotifyMode === "link"
+                                ? "bg-white text-terracotta-700 shadow-sm"
+                                : "text-earth-600 hover:text-earth-900"
+                            }`}
+                          >
+                            <Link2 className="h-3 w-3" />
+                            Paste Song Link
+                          </button>
+                        </div>
+                      </div>
+
+                      {selectedTrack && (
+                        <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50/60 p-3.5 space-y-3">
+                          <div className="flex items-center justify-between gap-3">
+                            <div className="flex items-center gap-3 min-w-0">
+                              {selectedTrack.albumArt ? (
+                                <img
+                                  src={selectedTrack.albumArt}
+                                  alt={selectedTrack.title}
+                                  className="h-11 w-11 shrink-0 rounded-lg object-cover border border-emerald-200"
+                                />
+                              ) : (
+                                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700">
+                                  <Music className="h-5 w-5" />
+                                </div>
+                              )}
+                              <div className="min-w-0">
+                                <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-800">
+                                  Selected Song
+                                </p>
+                                <p className="truncate text-sm font-bold text-earth-900">
+                                  {selectedTrack.title}
+                                </p>
+                                <p className="truncate text-xs text-earth-700">
+                                  {selectedTrack.artist}
+                                </p>
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => setSelectedTrack(null)}
+                              className="shrink-0 rounded-lg border border-earth-200 bg-white px-2.5 py-1 text-xs font-semibold text-earth-700 hover:bg-earth-100"
+                            >
+                              Change
+                            </button>
+                          </div>
+                          <iframe
+                            title={`Spotify preview: ${selectedTrack.title}`}
+                            src={`https://open.spotify.com/embed/track/${selectedTrack.id}?utm_source=generator`}
+                            width="100%"
+                            height="80"
+                            allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+                            loading="lazy"
+                            className="rounded-lg border-0"
+                          />
+                        </div>
+                      )}
+
+                      {spotifyMode === "search" ? (
+                        <div className="space-y-3">
+                          <form
+                            onSubmit={handleSpotifySearch}
+                            className="flex flex-col gap-2 sm:flex-row"
+                          >
+                            <div className="relative flex-1">
+                              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-earth-600" />
+                              <input
+                                type="text"
+                                value={spotifyQuery}
+                                onChange={(e) => setSpotifyQuery(e.target.value)}
+                                placeholder="Search song or artist on Spotify..."
+                                className="input-field pl-9"
+                              />
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => handleSpotifySearch()}
+                              disabled={spotifySearching}
+                              className="btn-secondary shrink-0"
+                            >
+                              {spotifySearching ? "Searching..." : "Search"}
+                            </button>
+                          </form>
+
+                          {!spotifyApiReady && (
+                            <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 flex flex-wrap items-center justify-between gap-2">
+                              <span>
+                                Spotify API keys aren&apos;t set yet — paste a
+                                Spotify song link instead.
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => setSpotifyMode("link")}
+                                className="font-semibold underline"
+                              >
+                                Switch to Paste Link
+                              </button>
+                            </div>
+                          )}
+
+                          {spotifySearchMsg && (
+                            <p className="text-xs text-earth-600">
+                              {spotifySearchMsg}
+                            </p>
+                          )}
+
+                          {spotifyResults.length > 0 && (
+                            <div className="max-h-64 overflow-y-auto divide-y divide-earth-100 rounded-xl border border-earth-200 bg-cream/40">
+                              {spotifyResults.map((track) => {
+                                const isPicked = selectedTrack?.id === track.id;
+                                return (
+                                  <button
+                                    key={track.id}
+                                    type="button"
+                                    onClick={() => setSelectedTrack(track)}
+                                    className={`flex w-full items-center justify-between gap-3 p-3 text-left transition ${
+                                      isPicked
+                                        ? "bg-terracotta-50"
+                                        : "hover:bg-white"
+                                    }`}
+                                  >
+                                    <div className="flex items-center gap-3 min-w-0">
+                                      {track.albumArt ? (
+                                        <img
+                                          src={track.albumArt}
+                                          alt={track.title}
+                                          className="h-10 w-10 shrink-0 rounded-md object-cover"
+                                        />
+                                      ) : (
+                                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-earth-100 text-earth-600">
+                                          <Music className="h-4 w-4" />
+                                        </div>
+                                      )}
+                                      <div className="min-w-0">
+                                        <p className="truncate text-sm font-semibold text-earth-900">
+                                          {track.title}
+                                        </p>
+                                        <p className="truncate text-xs text-earth-600">
+                                          {track.artist}
+                                        </p>
+                                      </div>
+                                    </div>
+                                    <span
+                                      className={`shrink-0 rounded-lg px-2.5 py-1 text-xs font-semibold ${
+                                        isPicked
+                                          ? "bg-terracotta-600 text-white"
+                                          : "border border-earth-200 bg-white text-earth-800"
+                                      }`}
+                                    >
+                                      {isPicked ? "Selected" : "Select"}
+                                    </span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="space-y-2">
+                          <div className="flex flex-col gap-2 sm:flex-row">
+                            <input
+                              type="url"
+                              value={spotifyLinkInput}
+                              onChange={(e) =>
+                                setSpotifyLinkInput(e.target.value)
+                              }
+                              placeholder="https://open.spotify.com/track/..."
+                              className="input-field flex-1"
+                            />
+                            <button
+                              type="button"
+                              onClick={handleResolveSpotifyLink}
+                              disabled={resolvingLink}
+                              className="btn-secondary shrink-0"
+                            >
+                              {resolvingLink ? "Loading..." : "Load Song"}
+                            </button>
+                          </div>
+                          {spotifySearchMsg && (
+                            <p className="text-xs text-red-600">
+                              {spotifySearchMsg}
+                            </p>
+                          )}
+                          <p className="text-[11px] text-earth-600 flex items-center gap-1">
+                            In Spotify app: tap <strong>Share → Copy link</strong>{" "}
+                            on any song and paste it here.{" "}
+                            <a
+                              href="https://open.spotify.com/search"
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-0.5 font-semibold text-terracotta-700 underline ml-1"
+                            >
+                              Open Spotify
+                              <ExternalLink className="h-3 w-3" />
+                            </a>
+                          </p>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Short Anonymous Note */}
+                    <div>
+                      <div className="mb-1 flex items-center justify-between">
+                        <label className="text-xs font-bold uppercase tracking-wider text-earth-700">
+                          2. Short Anonymous Note (optional)
+                        </label>
+                        <span className="text-[11px] font-mono text-earth-600">
+                          {sojNote.length}/250
+                        </span>
+                      </div>
+                      <textarea
+                        rows={3}
+                        maxLength={250}
+                        value={sojNote}
+                        onChange={(e) => setSojNote(e.target.value)}
+                        placeholder="Write a warm, kind, or fun message (your identity stays anonymous)..."
+                        className="input-field resize-none"
+                      />
+                      <p className="mt-1 text-[11px] text-earth-600">
+                        Your message will be reviewed by our team before it
+                        appears on the recipient&apos;s Scan of Joy page.
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+
+            <div className="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-earth-100">
+              <button
+                type="button"
+                onClick={() => setStep(3)}
+                className="btn-secondary"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                Recipient
+              </button>
+              <button
+                type="button"
                 onClick={handleConfirmOrder}
-                disabled={submitting || !salesOpen || !swdConsent}
+                disabled={
+                  submitting ||
+                  !salesOpen ||
+                  !swdConsent ||
+                  (!isSelfGift &&
+                    (!sojChoice || (sojChoice === "yes" && !selectedTrack)))
+                }
                 className="btn-primary px-6 py-3"
               >
                 {submitting ? "Placing Order..." : "Confirm and Place Order"}
@@ -799,8 +1304,8 @@ export default function OrderPage() {
           </div>
         )}
 
-        {/* STEP 4: OTP Verification */}
-        {step === 4 && placedOrder && (
+        {/* STEP 5: OTP Verification */}
+        {step === 5 && placedOrder && (
           <div className="mx-auto max-w-md rounded-2xl border border-earth-200 bg-white p-6 shadow-sm sm:p-8 text-center">
             <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-terracotta-50 text-terracotta-600">
               <KeyRound className="h-7 w-7" />
@@ -858,8 +1363,8 @@ export default function OrderPage() {
           </div>
         )}
 
-        {/* STEP 5: Thank-you & Printable Receipt */}
-        {step === 5 && placedOrder && (
+        {/* STEP 6: Thank-you & Printable Receipt */}
+        {step === 6 && placedOrder && (
           <div className="space-y-6">
             <div className="no-print text-center">
               <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
@@ -898,6 +1403,12 @@ export default function OrderPage() {
                   setRecipientPhone("");
                   setIsSelfGift(false);
                   setSwdConsent(false);
+                  setSojChoice("");
+                  setSelectedTrack(null);
+                  setSpotifyQuery("");
+                  setSpotifyResults([]);
+                  setSpotifyLinkInput("");
+                  setSojNote("");
                   setStep(1);
                 }}
                 className="btn-secondary"

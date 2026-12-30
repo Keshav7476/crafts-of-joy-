@@ -51,9 +51,9 @@ export async function GET(req: NextRequest) {
     );
 
     for (const order of orders) {
-      const itemsText = order.items
-        .map((i) => `${i.name} x${i.quantity}`)
-        .join("; ");
+      const itemParts = order.items.map((i) => `${i.name} x${i.quantity}`);
+      if (order.soj_enabled) itemParts.push("SoJ");
+      const itemsText = itemParts.join("; ");
       const status =
         order.status === "Delivered"
           ? "Delivered"
@@ -100,9 +100,9 @@ export async function GET(req: NextRequest) {
     );
 
     for (const order of orders) {
-      const itemsText = order.items
-        .map((i) => `${i.name} x${i.quantity}`)
-        .join("; ");
+      const itemParts = order.items.map((i) => `${i.name} x${i.quantity}`);
+      if (order.soj_enabled) itemParts.push("SoJ");
+      const itemsText = itemParts.join("; ");
       const status =
         order.status === "Delivered"
           ? "Delivered"

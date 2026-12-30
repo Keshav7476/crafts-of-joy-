@@ -1,0 +1,401 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import {
+  ArrowRight,
+  ExternalLink,
+  Gift,
+  LogOut,
+  Music,
+  RefreshCw,
+  ShieldCheck,
+  Sparkles,
+} from "lucide-react";
+import { Navbar } from "@/components/Navbar";
+import { ALLOWED_DOMAIN, formatDateTime } from "@/lib/constants";
+import { SafeRecipientSoj } from "@/lib/types";
+import {
+  getSupabaseBrowserClient,
+  isSupabaseClientConfigured,
+} from "@/lib/supabase";
+import { isValidBitsEmail } from "@/lib/id-validator";
+
+export default function RecipientSojPage() {
+  const [checked, setChecked] = useState(false);
+  const [userEmail, setUserEmail] = useState("");
+  const [accessToken, setAccessToken] = useState("");
+  const [sojItems, setSojItems] = useState<SafeRecipientSoj[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [loggingIn, setLoggingIn] = useState(false);
+  const [demoEmailInput, setDemoEmailInput] = useState("");
+  const [error, setError] = useState("");
+
+  const fetchSoj = useCallback(
+    async (opts: { token?: string; demoEmail?: string }) => {
+      setLoading(true);
+      setError("");
+      try {
+        const headers: Record<string, string> = {};
+        if (opts.token) {
+          headers.Authorization = `Bearer ${opts.token}`;
+        } else if (opts.demoEmail) {
+          headers["x-demo-email"] = opts.demoEmail;
+        }
+        const res = await fetch("/api/soj", {
+          headers,
+          cache: "no-store",
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          setError(data.error || "Unable to load your Scan of Joy.");
+          setSojItems([]);
+          return;
+        }
+        setSojItems((data.sojItems || []) as SafeRecipientSoj[]);
+      } catch {
+        setError("Network error while loading your Scan of Joy.");
+      } finally {
+        setLoading(false);
+      }
+    },
+    []
+  );
+
+  useEffect(() => {
+    let active = true;
+    let unsubscribe: (() => void) | undefined;
+
+    async function init() {
+      if (isSupabaseClientConfigured) {
+        const sb = getSupabaseBrowserClient();
+        if (sb) {
+          const { data: sub } = sb.auth.onAuthStateChange(
+            async (_event, session) => {
+              if (!active) return;
+              if (session?.access_token && session.user?.email) {
+                const email = session.user.email.toLowerCase();
+                setUserEmail(email);
+                setAccessToken(session.access_token);
+                await fetchSoj({ token: session.access_token });
+              } else {
+                setUserEmail("");
+                setAccessToken("");
+                setSojItems([]);
+              }
+            }
+          );
+          unsubscribe = () => sub.subscription.unsubscribe();
+
+          const {
+            data: { session },
+          } = await sb.auth.getSession();
+          if (session?.access_token && session.user?.email) {
+            const email = session.user.email.toLowerCase();
+            if (active) {
+              setUserEmail(email);
+              setAccessToken(session.access_token);
+              await fetchSoj({ token: session.access_token });
+            }
+          }
+        }
+      } else {
+        const saved = sessionStorage.getItem("coj_soj_demo_email");
+        if (saved && isValidBitsEmail(saved) && active) {
+          setUserEmail(saved);
+          await fetchSoj({ demoEmail: saved });
+        }
+      }
+      if (active) setChecked(true);
+    }
+
+    init();
+    return () => {
+      active = false;
+      if (unsubscribe) unsubscribe();
+    };
+  }, [fetchSoj]);
+
+  async function handleGoogleLogin() {
+    setError("");
+    setLoggingIn(true);
+    try {
+      const sb = getSupabaseBrowserClient();
+      if (!sb) {
+        setError("Google Sign-In is not configured.");
+        setLoggingIn(false);
+        return;
+      }
+      const redirectTo = `${window.location.origin}/soj`;
+      const { error: authErr } = await sb.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo,
+          queryParams: {
+            prompt: "select_account",
+          },
+        },
+      });
+      if (authErr) {
+        setError(authErr.message);
+        setLoggingIn(false);
+      }
+    } catch {
+      setError("Could not start Google Sign-In.");
+      setLoggingIn(false);
+    }
+  }
+
+  async function handleDemoLogin(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    const clean = demoEmailInput.trim().toLowerCase();
+    if (!isValidBitsEmail(clean)) {
+      setError(`Please enter a valid ${ALLOWED_DOMAIN} email.`);
+      return;
+    }
+    sessionStorage.setItem("coj_soj_demo_email", clean);
+    setUserEmail(clean);
+    await fetchSoj({ demoEmail: clean });
+  }
+
+  async function handleLogout() {
+    if (isSupabaseClientConfigured) {
+      const sb = getSupabaseBrowserClient();
+      if (sb) await sb.auth.signOut();
+    } else {
+      sessionStorage.removeItem("coj_soj_demo_email");
+    }
+    setUserEmail("");
+    setAccessToken("");
+    setSojItems([]);
+  }
+
+  return (
+    <div className="min-h-screen flex flex-col bg-cream">
+      <Navbar showAdminLink={false} />
+
+      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
+        {!checked ? (
+          <div className="rounded-2xl border border-earth-200 bg-white p-10 text-center text-sm text-earth-600 shadow-sm">
+            Loading Scan of Joy...
+          </div>
+        ) : !userEmail ? (
+          <div className="mx-auto max-w-md rounded-3xl border border-earth-200 bg-white p-6 sm:p-8 text-center shadow-sm">
+            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-terracotta-50 text-terracotta-600">
+              <Sparkles className="h-7 w-7" />
+            </div>
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-earth-900">
+              Scan of Joy (SoJ)
+            </h1>
+            <p className="mt-2 text-sm text-earth-600 leading-relaxed">
+              Someone gifted you a handmade Craft of Joy with a{" "}
+              <strong>Spotify song dedication</strong> &amp; anonymous note!
+              Sign in with your Google account to unlock gifts sent to you.
+            </p>
+
+            {error && (
+              <p className="mt-4 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
+                {error}
+              </p>
+            )}
+
+            <div className="mt-6">
+              {isSupabaseClientConfigured ? (
+                <button
+                  type="button"
+                  onClick={handleGoogleLogin}
+                  disabled={loggingIn}
+                  className="btn-primary w-full py-3"
+                >
+                  {loggingIn ? "Redirecting to Google..." : "Sign in with Google"}
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+              ) : (
+                <form onSubmit={handleDemoLogin} className="space-y-3 text-left">
+                  <label className="block text-xs font-semibold text-earth-700">
+                    Recipient Email (Demo Mode)
+                  </label>
+                  <input
+                    type="email"
+                    value={demoEmailInput}
+                    onChange={(e) => setDemoEmailInput(e.target.value)}
+                    placeholder={`f20251103${ALLOWED_DOMAIN}`}
+                    className="input-field"
+                    required
+                  />
+                  <button type="submit" className="btn-primary w-full py-3">
+                    Unlock My Scan of Joy
+                    <ArrowRight className="h-4 w-4" />
+                  </button>
+                </form>
+              )}
+            </div>
+
+            <p className="mt-4 flex items-center justify-center gap-1.5 text-[11px] text-earth-600">
+              <ShieldCheck className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+              Only your verified email can view gifts addressed to you.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-6">
+            {/* Signed-in Header */}
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-earth-200 bg-white px-5 py-4 shadow-sm">
+              <div className="min-w-0">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-terracotta-700">
+                  Scan of Joy
+                </p>
+                <h1 className="font-display text-xl sm:text-2xl font-bold text-earth-900">
+                  Your Gift Dedications
+                </h1>
+                <p className="truncate text-xs text-earth-600">
+                  Signed in as <strong className="text-earth-900">{userEmail}</strong>
+                </p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() =>
+                    fetchSoj(
+                      accessToken
+                        ? { token: accessToken }
+                        : { demoEmail: userEmail }
+                    )
+                  }
+                  className="btn-secondary text-xs py-2 px-3"
+                >
+                  <RefreshCw
+                    className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`}
+                  />
+                  Refresh
+                </button>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="inline-flex items-center gap-1 rounded-xl border border-earth-200 bg-white px-3 py-2 text-xs font-semibold text-earth-700 hover:bg-earth-100"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  Switch
+                </button>
+              </div>
+            </div>
+
+            {error && (
+              <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                {error}
+              </div>
+            )}
+
+            {loading ? (
+              <div className="rounded-2xl border border-earth-200 bg-white p-10 text-center text-sm text-earth-600 shadow-sm">
+                Unlocking your Scan of Joy messages...
+              </div>
+            ) : sojItems.length === 0 ? (
+              <div className="rounded-2xl border border-earth-200 bg-white p-8 sm:p-10 text-center shadow-sm">
+                <Music className="mx-auto mb-3 h-10 w-10 text-earth-600/50" />
+                <p className="font-display text-lg font-bold text-earth-900">
+                  No approved Scan of Joy messages yet
+                </p>
+                <p className="mt-1.5 text-sm text-earth-600 max-w-md mx-auto">
+                  If someone sent you a gift with a Scan of Joy, it will appear
+                  right here once reviewed and approved by our Crafts of Joy
+                  team.
+                </p>
+                <Link href="/" className="btn-secondary mt-5 inline-flex text-xs">
+                  Visit Crafts of Joy Home
+                </Link>
+              </div>
+            ) : (
+              <div className="space-y-5">
+                <p className="text-xs font-semibold uppercase tracking-wider text-earth-600 px-1">
+                  {sojItems.length} Dedicated Gift
+                  {sojItems.length === 1 ? "" : "s"} Found
+                </p>
+
+                {sojItems.map((item, idx) => (
+                  <article
+                    key={item.id}
+                    className="overflow-hidden rounded-3xl border border-earth-200 bg-white shadow-sm"
+                  >
+                    {/* Gift Product Attribution Banner (identifies which gift this SoJ came with) */}
+                    <div className="border-b border-earth-200 bg-saffron-50/70 px-5 py-3.5 flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Gift className="h-4 w-4 shrink-0 text-terracotta-600" />
+                        <p className="text-xs font-semibold text-earth-900">
+                          {sojItems.length > 1 ? `Gift #${idx + 1} · ` : ""}
+                          Came with:{" "}
+                          <span className="text-terracotta-800">
+                            {item.items
+                              .map((p) => `${p.quantity}× ${p.name}`)
+                              .join(", ")}
+                          </span>
+                        </p>
+                      </div>
+                      <span className="shrink-0 rounded-full border border-earth-200 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-earth-700">
+                        {item.mess} · {formatDateTime(item.created_at)}
+                      </span>
+                    </div>
+
+                    <div className="p-5 sm:p-6 space-y-5">
+                      {/* Spotify Player */}
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <Music className="h-4 w-4 shrink-0 text-emerald-600" />
+                            <div className="min-w-0">
+                              <p className="truncate text-sm font-bold text-earth-900">
+                                {item.soj_spotify_title}
+                              </p>
+                              <p className="truncate text-xs text-earth-600">
+                                {item.soj_spotify_artist}
+                              </p>
+                            </div>
+                          </div>
+                          <a
+                            href={item.soj_spotify_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="shrink-0 inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 transition"
+                          >
+                            Open in Spotify
+                            <ExternalLink className="h-3 w-3" />
+                          </a>
+                        </div>
+
+                        <iframe
+                          title={`Spotify song: ${item.soj_spotify_title}`}
+                          src={`https://open.spotify.com/embed/track/${item.soj_spotify_track_id}?utm_source=generator`}
+                          width="100%"
+                          height="152"
+                          allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+                          loading="lazy"
+                          className="rounded-2xl border-0"
+                        />
+                      </div>
+
+                      {/* Anonymous Note */}
+                      {item.soj_note && (
+                        <div className="rounded-2xl border border-terracotta-200/70 bg-cream/70 p-4 sm:p-5">
+                          <p className="text-[10px] font-bold uppercase tracking-widest text-terracotta-700 mb-1.5">
+                            Anonymous Note For You
+                          </p>
+                          <p className="text-sm sm:text-base text-earth-900 leading-relaxed whitespace-pre-wrap">
+                            &ldquo;{item.soj_note}&rdquo;
+                          </p>
+                        </div>
+                      )}
+
+                      <p className="text-[11px] text-earth-600 text-right">
+                        Sent anonymously with love via Crafts of Joy (JOGW)
+                      </p>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}

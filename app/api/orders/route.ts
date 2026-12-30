@@ -27,6 +27,13 @@ export async function POST(req: NextRequest) {
       recipient_phone,
       pickup_mess,
       items,
+      soj_enabled,
+      soj_spotify_track_id,
+      soj_spotify_title,
+      soj_spotify_artist,
+      soj_spotify_album_art,
+      soj_spotify_url,
+      soj_note,
     } = body;
 
     if (!buyer_name || !buyer_email || !buyer_id || !buyer_phone || !mess) {
@@ -109,6 +116,17 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    const wantSoj = Boolean(soj_enabled && !is_self_gift);
+    if (wantSoj) {
+      const cleanTrackId = String(soj_spotify_track_id || "").trim();
+      if (!/^[A-Za-z0-9]{22}$/.test(cleanTrackId)) {
+        return NextResponse.json(
+          { error: "Please select a valid Spotify track for your Scan of Joy." },
+          { status: 400 }
+        );
+      }
+    }
+
     const result = await createOrder({
       buyer_name: buyer_name.trim(),
       buyer_email: buyer_email.trim().toLowerCase(),
@@ -122,6 +140,13 @@ export async function POST(req: NextRequest) {
       recipient_hostel: finalRecipientHostel,
       recipient_phone: finalRecipientPhone,
       items: Array.isArray(items) ? items : [],
+      soj_enabled: wantSoj,
+      soj_spotify_track_id: wantSoj ? String(soj_spotify_track_id || "").trim() : null,
+      soj_spotify_title: wantSoj ? String(soj_spotify_title || "").trim() : null,
+      soj_spotify_artist: wantSoj ? String(soj_spotify_artist || "").trim() : null,
+      soj_spotify_album_art: wantSoj ? String(soj_spotify_album_art || "").trim() || null : null,
+      soj_spotify_url: wantSoj ? String(soj_spotify_url || "").trim() : null,
+      soj_note: wantSoj ? String(soj_note || "").trim().slice(0, 250) : null,
     });
 
     if (!result.ok || !result.order) {
