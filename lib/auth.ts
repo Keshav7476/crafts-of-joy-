@@ -14,6 +14,7 @@ export const ADMIN_ALLOWLIST: Record<string, string> = {
   "f20250764@goa.bits-pilani.ac.in": "SHUBHAM B",
   "f20240887@goa.bits-pilani.ac.in": "ARCHIT",
   "joyofgivingweek@gmail.com": "JOGW",
+  "nirmaanjoyofgivingweek@gmail.com": "JOGW",
   "f20241059@goa.bits-pilani.ac.in": "KRITI",
   "f20241469@goa.bits-pilani.ac.in": "SOYANK",
   "f20240982@goa.bits-pilani.ac.in": "NAVYA",
