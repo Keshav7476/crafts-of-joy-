@@ -35,7 +35,7 @@ export const OTP_EXPIRY_MINUTES = 10;
 export const DEFAULT_LOW_STOCK_THRESHOLD = 5;
 
 export const DEFAULT_EMAIL_TEMPLATE = {
-  subject: "A little surprise for you: Crafts of Joy (JOGW)",
+  subject: "A little surprise for you — Crafts of Joy (JOGW)",
   body: `Greetings from Nirmaan Goa Chapter!
 
 We have a little surprise for you!
@@ -54,7 +54,7 @@ Team Crafts of Joy
 
 Follow us and know more about our initiatives:
 Nirmaan Goa Chapter: https://www.instagram.com/nirmaangoa/
-Samruddhi, Nirmaan Goa: https://www.instagram.com/samruddhi.nirmaangoa/`,
+Samruddhi – Nirmaan Goa: https://www.instagram.com/samruddhi.nirmaangoa/`,
 };
 
 export const EVENT_SCHEDULE = [

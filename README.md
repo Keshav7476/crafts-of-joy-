@@ -1,4 +1,4 @@
-# Crafts of Joy: Gifting & Inventory Website
+# Crafts of Joy — Gifting & Inventory Website
 
 A Next.js (App Router) website built from the *Crafts of Joy: Website Plan* PDF, ready to deploy directly to **Vercel**.
 
@@ -9,18 +9,18 @@ A Next.js (App Router) website built from the *Crafts of Joy: Website Plan* PDF,
   - Security headers & `no-store` cache headers on `/api/*`
   - Vercel Cron job (`/api/cron/expire-otps` every 5 minutes) to release reserved stock from expired 10-minute OTPs
 - **Buyer Side (7-step flow)**
-  1. Landing page (`/`): SHG women showcase, making-of video slot, 8-day schedule, and login restricted to `@goa.bits-pilani.ac.in`
-  2. Buyer details (`/order`): Name, Student ID (validated against logged-in email), phone, mess/stall selector
-  3. Product selection: Live available stock per stall (`total - reserved`), out-of-stock greyed out & labelled, live subtotal
-  4. Recipient details: `"Gift to myself (collect now at stall)"` skip toggle, validated recipient ID (auto-derives email), 23 hostels (`AH1` to `AH10`, `CH1` to `CH7`, `DH1` to `DH6`), phone
+  1. Landing page (`/`) — SHG women showcase, making-of video slot, 8-day schedule, and login restricted to `@goa.bits-pilani.ac.in`
+  2. Buyer details (`/order`) — Name, Student ID (validated against logged-in email), phone, mess/stall selector
+  3. Product selection — Live available stock per stall (`total - reserved`), out-of-stock greyed out & labelled, live subtotal
+  4. Recipient details — `"Gift to myself (collect now at stall)"` skip toggle, validated recipient ID (auto-derives email), 23 hostels (`AH1`–`AH10`, `CH1`–`CH7`, `DH1`–`DH6`), phone
   5. Review order
-  6. OTP verification: Per-order 6-digit OTP with 10-minute expiry
-  7. Thank-you page: Custom printable receipt (`Print Receipt`)
+  6. OTP verification — Per-order 6-digit OTP with 10-minute expiry
+  7. Thank-you page — Custom printable receipt (`Print Receipt`)
 - **Admin Side (4 pages, single shared login)**
-  1. `/admin/inventory`: SKUs × A/C/D Mess table (`total`, `reserved`, `available`), aggregate totals, low-stock/out-of-stock alerts, confirmation modal, GitHub-commit style history log
-  2. `/admin/orders`: Sender, recipient, hostel, items, date/time, stall, green/red **Delivered** toggle (finalizes stock deduction), Cancel button, stored printable receipts, live Google Sheet sync
-  3. `/admin/otp`: Live auto-refreshing view of active 6-digit stall OTPs with countdown timers
-  4. `/admin/email`: Sent/failed email log, Resend button, editable anonymous email template
+  1. `/admin/inventory` — SKUs × A/C/D Mess table (`total`, `reserved`, `available`), aggregate totals, low-stock/out-of-stock alerts, confirmation modal, GitHub-commit style history log
+  2. `/admin/orders` — Sender, recipient, hostel, items, date/time, stall, green/red **Delivered** toggle (finalizes stock deduction), Cancel button, stored printable receipts, live Google Sheet sync
+  3. `/admin/otp` — Live auto-refreshing view of active 6-digit stall OTPs with countdown timers
+  4. `/admin/email` — Sent/failed email log, Resend button, editable anonymous email template
   - Plus an **Open / Close Sales** toggle switch in the admin top bar.
 
 ## ID & Email Validation Rules

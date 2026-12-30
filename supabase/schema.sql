@@ -1,5 +1,5 @@
 -- ============================================================================
--- Crafts of Joy: Supabase PostgreSQL Schema
+-- Crafts of Joy — Supabase PostgreSQL Schema
 -- Run this entire file in the Supabase SQL Editor.
 -- ============================================================================
 

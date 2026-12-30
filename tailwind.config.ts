@@ -9,47 +9,36 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        desk: "rgb(var(--desk-rgb) / <alpha-value>)",
-        paper: "rgb(var(--paper-rgb) / <alpha-value>)",
-        accent: "rgb(var(--accent-rgb) / <alpha-value>)",
-        "accent-text": "rgb(var(--accent-text-rgb) / <alpha-value>)",
-        soft: "rgb(var(--soft-rgb) / <alpha-value>)",
-        blob: "rgb(var(--blob-rgb) / <alpha-value>)",
-        ink: "rgb(var(--ink-rgb) / <alpha-value>)",
-        "ink-2": "rgb(var(--ink-2-rgb) / <alpha-value>)",
-        success: "rgb(var(--success-rgb) / <alpha-value>)",
-        "success-text": "rgb(var(--success-text-rgb) / <alpha-value>)",
-        danger: "rgb(var(--danger-rgb) / <alpha-value>)",
-        "danger-text": "rgb(var(--danger-text-rgb) / <alpha-value>)",
+        cream: "#FDF9F3",
+        sakura: {
+          100: "#FCEBF0",
+          200: "#F6CBD6",
+          300: "#EC9FB3",
+          600: "#A94463",
+          700: "#8F3652",
+        },
+        lavender: {
+          100: "#EEE8F8",
+          300: "#C9B8E8",
+        },
+        wood: {
+          100: "#F5EEE6",
+          200: "#E4D7CA",
+          700: "#634736",
+          900: "#35241A",
+        },
+        success: "#2F6B45",
+        danger: "#B3261E",
         warning: "#F4C95D",
-        warningInk: "#2B1F1B",
       },
       fontFamily: {
-        sans: ["var(--font-nunito)", "system-ui", "sans-serif"],
-        display: ["var(--font-fraunces)", "Georgia", "serif"],
-      },
-      fontSize: {
-        display: [
-          "clamp(1.9rem, 2.6vw + 1rem, 3.5rem)",
-          { lineHeight: "1.1", letterSpacing: "-0.025em" },
-        ],
-        heading: [
-          "clamp(1.6rem, 3vw + 0.6rem, 3rem)",
-          { lineHeight: "1.15", letterSpacing: "-0.02em" },
-        ],
-        subheading: ["1.25rem", { lineHeight: "1.3" }],
-        body: ["1rem", { lineHeight: "1.65" }],
-        "body-lg": ["1.125rem", { lineHeight: "1.65" }],
-        small: ["0.875rem", { lineHeight: "1.5" }],
+        sans: ["var(--font-inter)", "system-ui", "sans-serif"],
+        display: ["var(--font-instrument-serif)", "Georgia", "serif"],
       },
       boxShadow: {
-        card: "0 24px 56px -18px rgb(var(--shadow-rgb) / 0.18), 0 4px 16px -4px rgb(var(--shadow-rgb) / 0.08)",
-        panel: "0 16px 36px -14px rgb(var(--shadow-rgb) / 0.15), 0 2px 10px -2px rgb(var(--shadow-rgb) / 0.06)",
-        accent: "0 10px 24px -8px rgb(var(--accent-rgb) / 0.42)",
-        pill: "0 14px 32px -12px rgb(var(--shadow-rgb) / 0.20), 0 4px 12px -4px rgb(var(--shadow-rgb) / 0.08)",
-      },
-      maxWidth: {
-        card: "1120px",
+        glass:
+          "0 12px 32px -12px rgba(53, 36, 26, 0.12), 0 2px 8px -2px rgba(53, 36, 26, 0.06)",
+        soft: "0 6px 20px -8px rgba(53, 36, 26, 0.10)",
       },
     },
   },

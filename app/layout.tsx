@@ -1,20 +1,18 @@
 import type { Metadata } from "next";
-import { Fraunces, Nunito } from "next/font/google";
+import { Instrument_Serif, Inter } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 
-const fraunces = Fraunces({
+const inter = Inter({
   subsets: ["latin"],
-  weight: ["500", "600", "700"],
-  style: ["normal", "italic"],
-  variable: "--font-fraunces",
+  variable: "--font-inter",
   display: "swap",
 });
 
-const nunito = Nunito({
+const instrumentSerif = Instrument_Serif({
+  weight: "400",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-nunito",
+  variable: "--font-instrument-serif",
   display: "swap",
 });
 
@@ -30,12 +28,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html
-      lang="en"
-      data-page="rose"
-      className={`${fraunces.variable} ${nunito.variable}`}
-    >
-      <body className="font-sans min-h-screen bg-desk text-ink antialiased">
+    <html lang="en" className={`${inter.variable} ${instrumentSerif.variable}`}>
+      <body className="font-sans min-h-screen bg-cream text-wood-900 antialiased">
         {children}
         <Analytics />
       </body>

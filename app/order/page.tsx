@@ -6,32 +6,33 @@ import {
   ArrowLeft,
   ArrowRight,
   Clock,
+  Gift,
   Minus,
   Plus,
+  ShoppingBag,
   Store,
+  UserCheck,
 } from "lucide-react";
+import { Navbar } from "@/components/Navbar";
+import { ReceiptView } from "@/components/ReceiptView";
 import {
   Alert,
   Badge,
   Button,
-  Card,
   Footer,
+  GlassPanel,
   IconButton,
   Input,
-  ItemCard,
-  Navbar,
   PageBackground,
-  Panel,
   Select,
   Stepper,
 } from "@/components/ui";
-import type { PageTheme } from "@/components/ui";
 import {
-  BalloonsArt,
-  GiftBoxArt,
-  RibbonBowArt,
+  FloatingBalloons,
+  GiftTagArt,
+  KeyArt,
+  WrappedGiftArt,
 } from "@/components/artwork";
-import { ReceiptView } from "@/components/ReceiptView";
 import {
   ALLOWED_DOMAIN,
   HOSTELS,
@@ -61,15 +62,6 @@ const STEP_LABELS = [
   "OTP",
   "Receipt",
 ];
-
-const STEP_THEMES: Record<Step, PageTheme> = {
-  1: "teal",
-  2: "lavender",
-  3: "moss",
-  4: "teal",
-  5: "teal",
-  6: "rose",
-};
 
 type SafeOrder = Omit<Order, "otp_code">;
 
@@ -117,7 +109,7 @@ export default function OrderPage() {
         setSalesOpen(data.salesOpen ?? true);
         setMode(data.mode || "demo");
       } catch {
-        setErrorMsg("Unable to load products right now. Please refresh the page.");
+        setErrorMsg("Unable to load products. Please refresh.");
       } finally {
         setCatalogLoading(false);
       }
@@ -199,10 +191,7 @@ export default function OrderPage() {
 
   function updateQty(productId: string, delta: number, maxAvailable: number) {
     setCart((prev) => {
-      const next = Math.max(
-        0,
-        Math.min(maxAvailable, (prev[productId] || 0) + delta)
-      );
+      const next = Math.max(0, Math.min(maxAvailable, (prev[productId] || 0) + delta));
       return { ...prev, [productId]: next };
     });
   }
@@ -214,18 +203,16 @@ export default function OrderPage() {
       return;
     }
     if (!isValidBitsEmail(buyerEmail)) {
-      setErrorMsg(`Please sign in with an email ending in ${ALLOWED_DOMAIN}.`);
+      setErrorMsg(`Please sign in with an ${ALLOWED_DOMAIN} email.`);
       return;
     }
     const idCheck = validateBuyerIdMatchesEmail(buyerId, buyerEmail);
     if (!idCheck.valid) {
-      setErrorMsg(
-        "Your student ID does not match the signed-in email. Check the year and last four digits."
-      );
+      setErrorMsg("Invalid ID.");
       return;
     }
     if (!isValidPhone(buyerPhone)) {
-      setErrorMsg("Please enter a valid 10 digit phone number.");
+      setErrorMsg("Please enter a valid 10-digit phone number.");
       return;
     }
     setStep(2);
@@ -234,7 +221,7 @@ export default function OrderPage() {
   function handleNextFromStep2() {
     setErrorMsg("");
     if (selectedItems.length === 0) {
-      setErrorMsg("Please select at least one gift before continuing.");
+      setErrorMsg("Please select at least one product to continue.");
       return;
     }
     setStep(3);
@@ -247,16 +234,16 @@ export default function OrderPage() {
       return;
     }
     if (!recipientName.trim()) {
-      setErrorMsg("Please enter the recipient name.");
+      setErrorMsg("Please enter the recipient's name.");
       return;
     }
     const recCheck = deriveEmailFromId(recipientId);
     if (!recCheck.valid) {
-      setErrorMsg("Please enter a valid recipient student ID ending with G.");
+      setErrorMsg("Invalid ID.");
       return;
     }
     if (!isValidPhone(recipientPhone)) {
-      setErrorMsg("Please enter a valid 10 digit recipient phone number.");
+      setErrorMsg("Please enter a valid recipient phone number.");
       return;
     }
     setStep(4);
@@ -265,9 +252,7 @@ export default function OrderPage() {
   async function handleConfirmOrder() {
     setErrorMsg("");
     if (!swdConsent) {
-      setErrorMsg(
-        "Please check the consent box to allow SWD account deduction before placing your order."
-      );
+      setErrorMsg("Please agree to the SWD account deduction consent before placing your order.");
       return;
     }
     setSubmitting(true);
@@ -294,13 +279,13 @@ export default function OrderPage() {
       });
       const data = await res.json();
       if (!res.ok) {
-        setErrorMsg(data.error || "Could not place order. Please review your entries.");
+        setErrorMsg(data.error || "Could not place order.");
         return;
       }
       setPlacedOrder(data.order as SafeOrder);
       setStep(5);
     } catch {
-      setErrorMsg("Network error while placing order. Please try again.");
+      setErrorMsg("Network error while placing order.");
     } finally {
       setSubmitting(false);
     }
@@ -319,14 +304,14 @@ export default function OrderPage() {
       });
       const data = await res.json();
       if (!res.ok) {
-        setErrorMsg(data.error || "That OTP did not match. Ask the stall admin to repeat it.");
+        setErrorMsg(data.error || "Invalid OTP.");
         return;
       }
       setPlacedOrder(data.order as SafeOrder);
       setEmailStatus(data.emailStatus || "");
       setStep(6);
     } catch {
-      setErrorMsg("Network error while verifying OTP. Please try again.");
+      setErrorMsg("Network error while verifying OTP.");
     } finally {
       setSubmitting(false);
     }
@@ -340,79 +325,74 @@ export default function OrderPage() {
 
   if (catalogLoading || !authChecked) {
     return (
-      <PageBackground theme="rose">
+      <PageBackground variant="festive">
         <Navbar />
-        <main className="mx-auto flex w-full max-w-card flex-1 flex-col items-center justify-center gap-4 px-4 py-12">
-          <GiftBoxArt className="h-14 w-14" />
-          <p className="text-body text-ink-2">
+        <div className="flex-1 flex flex-col items-center justify-center p-8 gap-3">
+          <GiftTagArt className="h-12 w-12" />
+          <p className="text-sm text-wood-700">
             Loading Crafts of Joy stall catalog...
           </p>
-        </main>
-        <Footer />
+        </div>
       </PageBackground>
     );
   }
 
   if (!buyerEmail) {
     return (
-      <PageBackground theme="rose">
+      <PageBackground variant="sakura">
         <Navbar />
-        <main className="mx-auto flex w-full max-w-card flex-1 items-center justify-center px-4 py-12 sm:px-6">
-          <Card className="max-w-lg p-8 sm:p-12 text-center">
-            <div className="mx-auto mb-6 flex justify-center">
-              <GiftBoxArt className="h-14 w-14" />
+        <main className="flex-1 flex items-center justify-center px-4 py-12">
+          <GlassPanel tone="form" className="w-full max-w-md p-8 text-center">
+            <div className="mx-auto mb-4 flex justify-center">
+              <GiftTagArt className="h-12 w-12" />
             </div>
-            <h1 className="font-display text-heading font-semibold text-ink">
+            <h1 className="font-display text-3xl text-wood-900">
               Sign in required
             </h1>
-            <p className="mt-3 text-body text-ink-2">
+            <p className="mt-2 text-sm text-wood-700">
               Please sign in with your {ALLOWED_DOMAIN} account on the home page
               before placing an order.
             </p>
-            <div className="mt-8 flex justify-center">
+            <div className="mt-6 flex justify-center">
               <Link
                 href="/"
-                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-accent px-6 py-3 text-base font-bold text-white shadow-accent transition hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-text focus-visible:ring-offset-2 focus-visible:ring-offset-paper"
+                className="inline-flex items-center gap-2 rounded-full bg-sakura-600 px-6 py-2.5 text-sm font-medium text-white shadow-soft hover:bg-sakura-700 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sakura-600 focus-visible:ring-offset-2 focus-visible:ring-offset-cream"
               >
-                <ArrowLeft className="h-5 w-5 stroke-[1.75]" aria-hidden="true" />
-                Back to home
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                Go to Home Page
               </Link>
             </div>
-          </Card>
+          </GlassPanel>
         </main>
         <Footer />
       </PageBackground>
     );
   }
 
-  const activeTheme = STEP_THEMES[step];
-
   return (
-    <PageBackground theme={activeTheme}>
+    <PageBackground variant="festive">
       <Navbar />
 
-      <main className="mx-auto w-full max-w-card flex-1 space-y-6 px-4 py-4 sm:px-6 sm:py-6">
+      <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
         <Stepper steps={STEP_LABELS} currentStep={step} />
 
         {/* Closed Sales Banner */}
         {!salesOpen && step < 5 && (
-          <Alert variant="warning" title="Sales are currently closed">
-            Orders can only be placed during stall hours when the admin opens
-            sales. Check back at the stall once hours open.
-          </Alert>
+          <div className="mb-6">
+            <Alert variant="warning" title="Sales are currently closed">
+              Orders can only be placed during stall hours when the admin opens
+              sales. Please check back at the stall!
+            </Alert>
+          </div>
         )}
 
-        {/* Demo Mode Notice */}
+        {/* Mode Notice */}
         {mode === "demo" && step === 1 && (
-          <div className="no-print">
+          <div className="no-print mb-5">
             <Alert variant="info">
-              Demo Mode is running with local sample stock. You can read live
-              order OTPs on the{" "}
-              <Link
-                href="/admin/otp"
-                className="font-bold text-accent-text underline underline-offset-4"
-                target="_blank"
-              >
+              <strong>Demo Mode:</strong> Running with local sample stock (Supabase
+              keys not configured yet). Test OTPs appear live on the{" "}
+              <Link href="/admin/otp" className="underline font-medium text-sakura-600" target="_blank">
                 Admin OTP page
               </Link>
               .
@@ -421,280 +401,274 @@ export default function OrderPage() {
         )}
 
         {errorMsg && (
-          <div className="no-print">
+          <div className="no-print mb-5">
             <Alert variant="danger">{errorMsg}</Alert>
           </div>
         )}
 
-        {/* STEP 1: Buyer Details (Teal) */}
+        {/* STEP 1: Buyer Details */}
         {step === 1 && (
-          <Card className="p-6 sm:p-12">
-            <div className="space-y-8">
-              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-ink/[0.16] pb-6">
-                <div>
-                  <h1 className="font-display text-heading font-semibold text-ink">
-                    Buyer <span className="italic text-accent-text">details</span>
-                  </h1>
-                  <p className="mt-2 text-body text-ink-2">
-                    Enter your ID, phone number, and select the mess stall where
-                    you are standing.
-                  </p>
-                </div>
-                <RibbonBowArt className="h-12 w-12 shrink-0" />
-              </div>
+          <GlassPanel tone="form" className="p-6 sm:p-8">
+            <div className="flex items-center gap-2.5 mb-6">
+              <UserCheck className="h-5 w-5 text-sakura-600" aria-hidden="true" />
+              <h1 className="font-display text-3xl text-wood-900">
+                Buyer Details
+              </h1>
+            </div>
 
-              <div className="grid gap-6 sm:grid-cols-2">
-                <Input label="Full name" value={buyerName} readOnly />
-                <Input
-                  label={`Signed-in email (${ALLOWED_DOMAIN})`}
-                  type="email"
-                  value={buyerEmail}
-                  readOnly
-                />
-                <Input
-                  label="Student ID"
-                  className="uppercase"
-                  value={buyerId}
-                  onChange={(e) => setBuyerId(e.target.value)}
-                  placeholder="e.g. 2025B7PS1103G"
-                  error={
-                    buyerIdCheck && !buyerIdCheck.valid
-                      ? "Student ID does not match your email."
-                      : undefined
-                  }
-                  hint={
-                    buyerIdCheck?.valid
-                      ? `Matches ${buyerIdCheck.email}`
-                      : undefined
-                  }
-                />
-                <Input
-                  label="Phone number"
-                  type="tel"
-                  value={buyerPhone}
-                  onChange={(e) => setBuyerPhone(e.target.value)}
-                  placeholder="e.g. 9876543210"
-                />
-              </div>
+            <div className="grid gap-5 sm:grid-cols-2">
+              <Input
+                label="Full Name"
+                value={buyerName}
+                readOnly
+              />
+              <Input
+                label={`Logged-in Email (${ALLOWED_DOMAIN})`}
+                type="email"
+                value={buyerEmail}
+                readOnly
+              />
+              <Input
+                label="Student ID"
+                className="uppercase font-mono"
+                value={buyerId}
+                onChange={(e) => setBuyerId(e.target.value)}
+                placeholder="e.g. 2025B7PS1103G"
+                error={buyerIdCheck && !buyerIdCheck.valid ? "Invalid ID." : undefined}
+                hint={
+                  buyerIdCheck?.valid
+                    ? `Verified match: ${buyerIdCheck.email}`
+                    : undefined
+                }
+              />
+              <Input
+                label="Phone Number"
+                type="tel"
+                value={buyerPhone}
+                onChange={(e) => setBuyerPhone(e.target.value)}
+                placeholder="e.g. 9876543210"
+              />
+            </div>
 
-              <div className="space-y-3 border-t border-ink/[0.16] pt-6">
-                <p className="text-small font-semibold text-ink">
-                  Stall where you are ordering
-                </p>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                  {MESSES.map((m) => {
-                    const selected = mess === m;
-                    return (
-                      <button
-                        key={m}
-                        type="button"
-                        onClick={() => {
-                          setMess(m);
-                          setCart({});
-                        }}
-                        className={`flex min-h-[56px] items-center justify-center gap-3 rounded-2xl px-4 py-3 text-body font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-text ${
-                          selected
-                            ? "bg-accent text-white shadow-accent"
-                            : "bg-soft text-ink hover:bg-blob"
-                        }`}
-                      >
-                        <Store
-                          className="h-5 w-5 shrink-0 stroke-[1.75]"
-                          aria-hidden="true"
-                        />
-                        <span>{m}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-4 border-t border-ink/[0.16] pt-6">
-                <Link
-                  href="/"
-                  className="inline-flex min-h-[48px] items-center gap-2 text-base font-bold text-accent-text underline decoration-accent-text/60 underline-offset-4 hover:decoration-accent-text"
-                >
-                  <ArrowLeft className="h-5 w-5 stroke-[1.75]" aria-hidden="true" />
-                  Back home
-                </Link>
-                <Button onClick={handleNextFromStep1} disabled={!salesOpen}>
-                  Select products
-                  <ArrowRight className="h-5 w-5 stroke-[1.75]" aria-hidden="true" />
-                </Button>
+            <div className="mt-6">
+              <label className="mb-2 block text-xs font-medium text-wood-700">
+                Select Stall / Mess Where You Are Standing
+              </label>
+              <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
+                {MESSES.map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => {
+                      setMess(m);
+                      setCart({});
+                    }}
+                    className={`flex flex-col items-center gap-1.5 rounded-2xl border p-3.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sakura-600 ${
+                      mess === m
+                        ? "border-sakura-600 bg-sakura-200/45 text-wood-900 shadow-soft"
+                        : "border-wood-200 bg-white text-wood-700 hover:bg-wood-100"
+                    }`}
+                  >
+                    <Store
+                      className={`h-4 w-4 ${
+                        mess === m ? "text-sakura-600" : "text-wood-700"
+                      }`}
+                      aria-hidden="true"
+                    />
+                    {m}
+                  </button>
+                ))}
               </div>
             </div>
-          </Card>
+
+            <div className="mt-8 flex flex-wrap justify-between items-center gap-3">
+              <Link
+                href="/"
+                className="inline-flex items-center gap-2 rounded-full border border-wood-200 bg-cream px-5 py-2.5 text-sm font-medium text-wood-900 hover:bg-wood-100 transition"
+              >
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                Back
+              </Link>
+              <Button
+                onClick={handleNextFromStep1}
+                disabled={!salesOpen}
+              >
+                Select Products
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Button>
+            </div>
+          </GlassPanel>
         )}
 
-        {/* STEP 2: Select Products (Lavender) */}
+        {/* STEP 2: Select Products */}
         {step === 2 && (
-          <Card className="p-6 sm:p-12">
-            <div className="space-y-8">
-              <div className="flex flex-wrap items-end justify-between gap-4 border-b border-ink/[0.16] pb-6">
-                <div>
-                  <h1 className="font-display text-heading font-semibold text-ink">
-                    Select <span className="italic text-accent-text">gifts</span>
+          <GlassPanel tone="form" className="p-6 sm:p-8">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+              <div>
+                <div className="flex items-center gap-2.5">
+                  <ShoppingBag className="h-5 w-5 text-sakura-600" aria-hidden="true" />
+                  <h1 className="font-display text-3xl text-wood-900">
+                    Select Products
                   </h1>
-                  <p className="mt-2 text-body text-ink-2">
-                    Showing live stock available at {mess}.
-                  </p>
                 </div>
-                <div className="sm:text-right">
-                  <p className="text-small text-ink-2">Subtotal</p>
-                  <p className="font-display text-heading font-semibold tabular-nums text-accent-text">
-                    {formatINR(subtotal)}
-                  </p>
-                </div>
+                <p className="text-sm text-wood-700 mt-1">
+                  Showing live stock available at <strong>{mess}</strong>.
+                </p>
               </div>
+              <div className="rounded-2xl bg-lavender-100 border border-lavender-300 px-4 py-2 text-right">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-wood-700">
+                  Live Subtotal
+                </p>
+                <p className="font-display text-2xl text-wood-900">
+                  {formatINR(subtotal)}
+                </p>
+              </div>
+            </div>
 
-              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                {products.map((product, idx) => {
-                  const available = product.stock[mess].available;
-                  const qty = cart[product.id] || 0;
-                  const outOfStock = available <= 0;
-                  const lowStock =
-                    available > 0 && available <= product.low_stock_threshold;
+            <div className="grid gap-4 sm:grid-cols-2">
+              {products.map((product) => {
+                const available = product.stock[mess].available;
+                const qty = cart[product.id] || 0;
+                const outOfStock = available <= 0;
+                const lowStock =
+                  available > 0 && available <= product.low_stock_threshold;
 
-                  return (
-                    <ItemCard
-                      key={product.id}
-                      muted={outOfStock}
-                      art={
-                        idx % 2 === 0 ? (
-                          <GiftBoxArt className="h-12 w-12" />
-                        ) : (
-                          <RibbonBowArt className="h-10 w-10" />
-                        )
-                      }
-                      meta={
-                        outOfStock ? (
-                          <Badge variant="danger">Out of stock</Badge>
+                return (
+                  <div
+                    key={product.id}
+                    className={`rounded-3xl border p-5 transition flex flex-col justify-between ${
+                      outOfStock
+                        ? "border-wood-200 bg-wood-100/70 opacity-65"
+                        : qty > 0
+                        ? "border-sakura-600 bg-white shadow-soft"
+                        : "border-wood-200 bg-white"
+                    }`}
+                  >
+                    <div>
+                      <div className="flex items-start justify-between gap-2">
+                        <Badge variant="neutral" className="font-mono text-[11px] px-2.5">
+                          {product.id}
+                        </Badge>
+                        {outOfStock ? (
+                          <Badge variant="danger">Out of Stock</Badge>
                         ) : lowStock ? (
                           <Badge variant="warning">Only {available} left</Badge>
                         ) : (
-                          <Badge variant="success">{available} left</Badge>
-                        )
-                      }
-                      title={product.name}
-                      detail={product.description}
-                      action={
-                        <div className="flex w-full items-center justify-between gap-3">
-                          <span className="font-display text-subheading font-semibold tabular-nums text-ink">
-                            {formatINR(product.price)}
+                          <Badge variant="success">{available} in stock</Badge>
+                        )}
+                      </div>
+                      <h3 className="mt-3 font-display text-2xl text-wood-900">
+                        {product.name}
+                      </h3>
+                      <p className="text-xs font-medium text-sakura-600 mt-0.5">
+                        {product.artisan_group}
+                      </p>
+                      <p className="mt-2 text-xs text-wood-700 leading-relaxed">
+                        {product.description}
+                      </p>
+                    </div>
+
+                    <div className="mt-4 pt-3 border-t border-wood-200/70 flex items-center justify-between">
+                      <span className="font-display text-2xl text-wood-900">
+                        {formatINR(product.price)}
+                      </span>
+
+                      {outOfStock ? (
+                        <span className="text-xs font-medium text-wood-700">
+                          Unavailable
+                        </span>
+                      ) : (
+                        <div className="flex items-center gap-2 rounded-full border border-wood-200 bg-cream p-1">
+                          <IconButton
+                            aria-label={`Decrease quantity of ${product.name}`}
+                            onClick={() => updateQty(product.id, -1, available)}
+                            disabled={qty === 0}
+                          >
+                            <Minus className="h-3.5 w-3.5" aria-hidden="true" />
+                          </IconButton>
+                          <span className="w-6 text-center text-sm font-semibold text-wood-900">
+                            {qty}
                           </span>
-
-                          {outOfStock ? (
-                            <span className="text-small font-semibold text-ink-2">
-                              Unavailable
-                            </span>
-                          ) : qty === 0 ? (
-                            <Button
-                              variant="quiet"
-                              onClick={() => updateQty(product.id, 1, available)}
-                            >
-                              Add gift
-                            </Button>
-                          ) : (
-                            <div className="flex items-center gap-2">
-                              <IconButton
-                                aria-label={`Decrease quantity of ${product.name}`}
-                                onClick={() =>
-                                  updateQty(product.id, -1, available)
-                                }
-                              >
-                                <Minus
-                                  className="h-5 w-5 stroke-[1.75]"
-                                  aria-hidden="true"
-                                />
-                              </IconButton>
-                              <span className="w-6 text-center text-body font-bold text-ink">
-                                {qty}
-                              </span>
-                              <IconButton
-                                aria-label={`Increase quantity of ${product.name}`}
-                                onClick={() => updateQty(product.id, 1, available)}
-                                disabled={qty >= available}
-                              >
-                                <Plus
-                                  className="h-5 w-5 stroke-[1.75]"
-                                  aria-hidden="true"
-                                />
-                              </IconButton>
-                            </div>
-                          )}
+                          <IconButton
+                            aria-label={`Increase quantity of ${product.name}`}
+                            onClick={() => updateQty(product.id, 1, available)}
+                            disabled={qty >= available}
+                          >
+                            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                          </IconButton>
                         </div>
-                      }
-                    />
-                  );
-                })}
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-4 border-t border-ink/[0.16] pt-6">
-                <Button variant="secondary" onClick={() => setStep(1)}>
-                  <ArrowLeft className="h-5 w-5 stroke-[1.75]" aria-hidden="true" />
-                  Buyer details
-                </Button>
-                <Button
-                  onClick={handleNextFromStep2}
-                  disabled={selectedItems.length === 0}
-                >
-                  Recipient details
-                  <ArrowRight className="h-5 w-5 stroke-[1.75]" aria-hidden="true" />
-                </Button>
-              </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
-          </Card>
+
+            <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
+              <Button variant="secondary" onClick={() => setStep(1)}>
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                Buyer Details
+              </Button>
+              <Button
+                onClick={handleNextFromStep2}
+                disabled={selectedItems.length === 0}
+              >
+                Recipient Details ({formatINR(subtotal)})
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Button>
+            </div>
+          </GlassPanel>
         )}
 
-        {/* STEP 3: Recipient Details (Moss) */}
+        {/* STEP 3: Recipient Details */}
         {step === 3 && (
-          <Card className="p-6 sm:p-12">
-            <div className="space-y-8">
-              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-ink/[0.16] pb-6">
-                <div>
-                  <h1 className="font-display text-heading font-semibold text-ink">
-                    Recipient{" "}
-                    <span className="italic text-accent-text">details</span>
-                  </h1>
-                  <p className="mt-2 text-body text-ink-2">
-                    Your Crafts of Joy gift stays anonymous.
-                  </p>
-                </div>
-                <BalloonsArt className="h-20 w-32 shrink-0" />
+          <>
+            <FloatingBalloons className="mb-3" />
+            <GlassPanel tone="form" className="p-6 sm:p-8">
+              <div className="flex items-center gap-2.5 mb-1">
+                <Gift className="h-5 w-5 text-sakura-600" aria-hidden="true" />
+                <h1 className="font-display text-3xl text-wood-900">
+                  Recipient Details
+                </h1>
               </div>
+              <p className="text-sm text-wood-700 mb-6">
+                Your Crafts of Joy is anonymous.
+              </p>
 
-              <label className="flex min-h-[56px] cursor-pointer items-center gap-3 rounded-2xl bg-soft px-4 py-3 text-body font-semibold text-ink">
+              <label className="mb-6 flex items-center gap-3 rounded-2xl border border-sakura-200 bg-lavender-100/55 p-4 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={isSelfGift}
                   onChange={(e) => setIsSelfGift(e.target.checked)}
-                  className="h-5 w-5 rounded border-ink/[0.28] text-accent focus:ring-accent-text"
+                  className="h-4 w-4 rounded border-wood-200 text-sakura-600 focus:ring-sakura-600"
                 />
-                <span>Gift to myself</span>
+                <span className="text-sm font-medium text-wood-900">
+                  Gift to myself
+                </span>
               </label>
 
               {!isSelfGift && (
-                <div className="grid gap-6 sm:grid-cols-2">
+                <div className="grid gap-5 sm:grid-cols-2">
                   <Input
-                    label="Recipient name"
+                    label="Recipient Name"
                     value={recipientName}
                     onChange={(e) => setRecipientName(e.target.value)}
                     placeholder="e.g. Meera Nair"
                   />
                   <Input
-                    label="Recipient student ID"
-                    className="uppercase"
+                    label="Recipient Student ID"
+                    className="uppercase font-mono"
                     value={recipientId}
                     onChange={(e) => setRecipientId(e.target.value)}
                     placeholder="e.g. 2025H1030131G"
                     error={
                       recipientIdCheck && !recipientIdCheck.valid
-                        ? "Enter a valid BITS Goa ID ending with G."
+                        ? "Invalid ID."
                         : undefined
                     }
                   />
                   <Select
-                    label="Recipient hostel"
+                    label="Recipient Hostel"
                     value={recipientHostel}
                     onChange={(e) => setRecipientHostel(e.target.value)}
                   >
@@ -705,7 +679,7 @@ export default function OrderPage() {
                     ))}
                   </Select>
                   <Input
-                    label="Recipient phone number"
+                    label="Recipient Phone Number"
                     type="tel"
                     value={recipientPhone}
                     onChange={(e) => setRecipientPhone(e.target.value)}
@@ -714,240 +688,235 @@ export default function OrderPage() {
                 </div>
               )}
 
-              <div className="flex flex-wrap items-center justify-between gap-4 border-t border-ink/[0.16] pt-6">
+              <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
                 <Button variant="secondary" onClick={() => setStep(2)}>
-                  <ArrowLeft className="h-5 w-5 stroke-[1.75]" aria-hidden="true" />
-                  Select products
+                  <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                  Products
                 </Button>
                 <Button onClick={handleNextFromStep3}>
-                  Review order
-                  <ArrowRight className="h-5 w-5 stroke-[1.75]" aria-hidden="true" />
+                  Review Order
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Button>
               </div>
-            </div>
-          </Card>
+            </GlassPanel>
+          </>
         )}
 
-        {/* STEP 4: Review Order (Teal) */}
+        {/* STEP 4: Review Order */}
         {step === 4 && (
-          <Card className="p-6 sm:p-12">
-            <div className="space-y-8">
-              <div className="border-b border-ink/[0.16] pb-6">
-                <h1 className="font-display text-heading font-semibold text-ink">
-                  Review <span className="italic text-accent-text">order</span>
-                </h1>
-                <p className="mt-2 text-body text-ink-2">
-                  Confirm every detail before generating your stall OTP.
+          <GlassPanel tone="form" className="p-6 sm:p-8">
+            <h1 className="font-display text-3xl text-wood-900">
+              Review Order
+            </h1>
+            <p className="text-sm text-wood-700 mt-1 mb-6">
+              Double-check every detail before generating your stall OTP.
+            </p>
+
+            <div className="grid gap-4 sm:grid-cols-2 mb-6">
+              <div className="rounded-2xl bg-white p-4 border border-wood-200">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-wood-700">
+                  Buyer Details
                 </p>
-              </div>
-
-              <div className="grid gap-6 sm:grid-cols-2">
-                <Panel className="space-y-2 p-6">
-                  <p className="text-small font-bold text-ink-2">Buyer</p>
-                  <p className="text-body font-semibold text-ink">
-                    {buyerName}
-                  </p>
-                  <p className="text-small text-ink-2">
-                    {buyerId.toUpperCase()}
-                  </p>
-                  <p className="text-small text-ink-2">{buyerEmail}</p>
-                  <p className="text-small text-ink-2">{buyerPhone}</p>
-                  <div className="pt-2">
-                    <Badge variant="soft">Stall: {mess}</Badge>
-                  </div>
-                </Panel>
-
-                <Panel className="space-y-2 p-6">
-                  <p className="text-small font-bold text-ink-2">Recipient</p>
-                  {isSelfGift ? (
-                    <p className="text-body font-semibold text-success-text">
-                      Gift to myself, collect now at {mess}
-                    </p>
-                  ) : (
-                    <>
-                      <p className="text-body font-semibold text-ink">
-                        {recipientName}
-                      </p>
-                      <p className="text-small text-ink-2">
-                        {recipientId.toUpperCase()}
-                      </p>
-                      <p className="text-small text-ink-2">
-                        {recipientIdCheck?.email}
-                      </p>
-                      <p className="text-small text-ink-2">
-                        Hostel {recipientHostel}, {recipientPhone}
-                      </p>
-                      <div className="pt-2">
-                        <Badge variant="soft">
-                          Pickup: {getMessFromHostel(recipientHostel, mess)}
-                        </Badge>
-                      </div>
-                    </>
-                  )}
-                </Panel>
-              </div>
-
-              <Panel className="p-6">
-                <p className="mb-4 text-small font-bold text-ink-2">
-                  Selected gifts
+                <p className="mt-1.5 font-medium text-wood-900">{buyerName}</p>
+                <p className="text-xs text-wood-700 font-mono">
+                  {buyerId.toUpperCase()}
                 </p>
-                <div className="divide-y divide-ink/[0.16]">
-                  {selectedItems.map((item) => (
-                    <div
-                      key={item.product_id}
-                      className="flex items-center justify-between gap-4 py-3 text-body"
-                    >
-                      <div>
-                        <p className="font-semibold text-ink">{item.name}</p>
-                        <p className="text-small text-ink-2">
-                          {formatINR(item.price)} x {item.quantity}
-                        </p>
-                      </div>
-                      <p className="font-semibold tabular-nums text-ink">
-                        {formatINR(item.price * item.quantity)}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-                <div className="mt-4 flex items-center justify-between border-t border-ink/[0.16] pt-4">
-                  <span className="text-body font-bold text-ink">Total</span>
-                  <span className="font-display text-heading font-semibold tabular-nums text-accent-text">
-                    {formatINR(subtotal)}
-                  </span>
-                </div>
-              </Panel>
-
-              <label className="flex cursor-pointer items-start gap-3 rounded-2xl bg-soft px-4 py-4 text-body text-ink">
-                <input
-                  type="checkbox"
-                  checked={swdConsent}
-                  onChange={(e) => setSwdConsent(e.target.checked)}
-                  className="mt-1 h-5 w-5 shrink-0 rounded border-ink/[0.28] text-accent focus:ring-accent-text"
-                />
-                <span>
-                  The amount will be deducted from my SWD account. I consent to
-                  deduct <strong>{formatINR(subtotal)}</strong> from my SWD
-                  account.
-                </span>
-              </label>
-
-              <div className="flex flex-wrap items-center justify-between gap-4 border-t border-ink/[0.16] pt-6">
-                <Button variant="secondary" onClick={() => setStep(3)}>
-                  <ArrowLeft className="h-5 w-5 stroke-[1.75]" aria-hidden="true" />
-                  Edit recipient
-                </Button>
-                <Button
-                  loading={submitting}
-                  onClick={handleConfirmOrder}
-                  disabled={!salesOpen || !swdConsent}
-                >
-                  {submitting ? "Placing order" : "Place order"}
-                  {!submitting && (
-                    <ArrowRight
-                      className="h-5 w-5 stroke-[1.75]"
-                      aria-hidden="true"
-                    />
-                  )}
-                </Button>
-              </div>
-            </div>
-          </Card>
-        )}
-
-        {/* STEP 5: OTP Verification (Teal) */}
-        {step === 5 && placedOrder && (
-          <Card className="mx-auto max-w-lg p-6 sm:p-12 text-center">
-            <div className="space-y-6">
-              <div className="mx-auto flex justify-center">
-                <GiftBoxArt className="h-14 w-14" />
-              </div>
-              <div>
-                <h1 className="font-display text-heading font-semibold text-ink">
-                  Enter stall <span className="italic text-accent-text">OTP</span>
-                </h1>
-                <p className="mt-2 text-body text-ink-2">
-                  Ask the admin at {placedOrder.mess} for the 6 digit OTP for
-                  order {placedOrder.order_code}.
-                </p>
-              </div>
-
-              <div className="flex justify-center">
-                <Badge variant={secondsLeft <= 120 ? "warning" : "soft"}>
-                  <Clock className="h-5 w-5 stroke-[1.75]" aria-hidden="true" />
-                  Expires in {formatCountdown(secondsLeft)}
+                <p className="text-xs text-wood-700">{buyerEmail}</p>
+                <p className="text-xs text-wood-700">{buyerPhone}</p>
+                <Badge variant="sakura" className="mt-2.5">
+                  Stall: {mess}
                 </Badge>
               </div>
 
-              <form onSubmit={handleVerifyOtp} className="space-y-4">
-                <Input
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={6}
-                  value={otpInput}
-                  onChange={(e) => setOtpInput(e.target.value.replace(/\D/g, ""))}
-                  placeholder="000000"
-                  className="text-center text-subheading font-bold tracking-[0.35em]"
-                  aria-label="6 digit stall OTP"
-                  required
-                />
-                <Button
-                  type="submit"
-                  loading={submitting}
-                  disabled={otpInput.length !== 6 || secondsLeft === 0}
-                  className="w-full"
-                >
-                  {submitting ? "Verifying" : "Verify OTP"}
-                </Button>
-              </form>
+              <div className="rounded-2xl bg-white p-4 border border-wood-200">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-wood-700">
+                  Recipient Details
+                </p>
+                {isSelfGift ? (
+                  <p className="mt-2 text-sm font-medium text-success">
+                    Gift to myself — collect now at {mess}
+                  </p>
+                ) : (
+                  <>
+                    <p className="mt-1.5 font-medium text-wood-900">
+                      {recipientName}
+                    </p>
+                    <p className="text-xs text-wood-700 font-mono">
+                      {recipientId.toUpperCase()}
+                    </p>
+                    <p className="text-xs text-wood-700">
+                      {recipientIdCheck?.email}
+                    </p>
+                    <p className="text-xs text-wood-700">
+                      Hostel: {recipientHostel} · {recipientPhone}
+                    </p>
+                    <Badge variant="lavender" className="mt-2.5">
+                      Pickup Stall: {getMessFromHostel(recipientHostel, mess)}
+                    </Badge>
+                  </>
+                )}
+              </div>
+            </div>
 
-              {mode === "demo" && (
-                <p className="text-small text-ink-2">
-                  In Demo Mode, you can open the{" "}
-                  <Link
-                    href="/admin/otp"
-                    target="_blank"
-                    className="font-bold text-accent-text underline underline-offset-4"
+            <div className="rounded-2xl border border-wood-200 bg-white overflow-hidden mb-6">
+              <div className="bg-wood-100 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-wood-700">
+                Selected Items
+              </div>
+              <div className="divide-y divide-wood-200/70">
+                {selectedItems.map((item) => (
+                  <div
+                    key={item.product_id}
+                    className="flex items-center justify-between px-4 py-3 text-sm"
                   >
-                    Admin OTP page
-                  </Link>{" "}
-                  in another tab to read this OTP.
+                    <div>
+                      <p className="font-medium text-wood-900">{item.name}</p>
+                      <p className="text-xs text-wood-700">
+                        {formatINR(item.price)} × {item.quantity}
+                      </p>
+                    </div>
+                    <p className="font-semibold text-wood-900">
+                      {formatINR(item.price * item.quantity)}
+                    </p>
+                  </div>
+                ))}
+              </div>
+              <div className="flex items-center justify-between bg-cream px-4 py-3.5 border-t border-wood-200">
+                <span className="font-medium text-wood-900">Subtotal</span>
+                <span className="font-display text-3xl text-sakura-600">
+                  {formatINR(subtotal)}
+                </span>
+              </div>
+            </div>
+
+            <label className="mb-6 flex items-start gap-3 rounded-2xl border border-wood-200 bg-white p-4 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={swdConsent}
+                onChange={(e) => setSwdConsent(e.target.checked)}
+                className="mt-0.5 h-4 w-4 rounded border-wood-200 text-sakura-600 focus:ring-sakura-600"
+              />
+              <span className="text-sm text-wood-900">
+                The amount will be deducted from SWD account. I give my consent
+                to deduct <strong>{formatINR(subtotal)}</strong> from my SWD
+                account.
+              </span>
+            </label>
+
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <Button variant="secondary" onClick={() => setStep(3)}>
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                Edit Recipient
+              </Button>
+              <Button
+                size="lg"
+                loading={submitting}
+                onClick={handleConfirmOrder}
+                disabled={!salesOpen || !swdConsent}
+              >
+                {submitting ? "Reserving Stock..." : "Confirm and Place Order"}
+                {!submitting && <ArrowRight className="h-4 w-4" aria-hidden="true" />}
+              </Button>
+            </div>
+          </GlassPanel>
+        )}
+
+        {/* STEP 5: OTP Verification */}
+        {step === 5 && placedOrder && (
+          <GlassPanel
+            tone="form"
+            className="mx-auto max-w-md p-6 sm:p-8 text-center"
+          >
+            <div className="mx-auto mb-3 flex justify-center">
+              <KeyArt className="h-14 w-14" />
+            </div>
+            <h1 className="font-display text-3xl text-wood-900">
+              Enter Stall OTP
+            </h1>
+            <p className="mt-2 text-sm text-wood-700">
+              Ask the admin at <strong>{placedOrder.mess}</strong> for the
+              6-digit OTP for order{" "}
+              <span className="font-mono font-semibold text-sakura-600">
+                {placedOrder.order_code}
+              </span>
+              .
+            </p>
+
+            <div className="mt-4 flex justify-center">
+              <Badge variant={secondsLeft <= 120 ? "warning" : "lavender"}>
+                <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                Expires in {formatCountdown(secondsLeft)}
+              </Badge>
+            </div>
+
+            <form onSubmit={handleVerifyOtp} className="mt-6 space-y-4">
+              <Input
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
+                value={otpInput}
+                onChange={(e) => setOtpInput(e.target.value.replace(/\D/g, ""))}
+                placeholder="• • • • • •"
+                className="text-center font-mono text-2xl tracking-[0.4em] py-3"
+                aria-label="6-digit stall OTP"
+                required
+              />
+              <Button
+                type="submit"
+                size="lg"
+                loading={submitting}
+                disabled={otpInput.length !== 6 || secondsLeft === 0}
+                className="w-full"
+              >
+                {submitting ? "Verifying..." : "Verify OTP & Confirm Order"}
+              </Button>
+            </form>
+
+            {mode === "demo" && (
+              <p className="mt-4 text-[11px] text-wood-700">
+                Demo tip: Open{" "}
+                <Link
+                  href="/admin/otp"
+                  target="_blank"
+                  className="underline font-medium text-sakura-600"
+                >
+                  /admin/otp
+                </Link>{" "}
+                in a new tab to read this order&apos;s live OTP.
+              </p>
+            )}
+          </GlassPanel>
+        )}
+
+        {/* STEP 6: Thank-you & Printable Receipt */}
+        {step === 6 && placedOrder && (
+          <div className="space-y-6">
+            <FloatingBalloons className="no-print" />
+            <div className="no-print text-center">
+              <div className="mx-auto mb-3 flex justify-center">
+                <WrappedGiftArt className="h-16 w-16" />
+              </div>
+              <h1 className="font-display text-4xl text-wood-900">
+                Thank You!
+              </h1>
+              <p className="mt-2 text-sm text-wood-700 max-w-md mx-auto">
+                {placedOrder.is_self_gift
+                  ? `Your order is confirmed! Please collect your craft right now at ${placedOrder.mess}.`
+                  : "Your order is received and will be delivered shortly."}
+              </p>
+              {!placedOrder.is_self_gift && emailStatus && (
+                <p className="mt-1.5 text-xs text-wood-700">
+                  {emailStatus === "queued"
+                    ? "The recipient will be notified anonymously in our end-of-day collection email."
+                    : emailStatus === "sent"
+                    ? "An anonymous collection email has been sent to the recipient."
+                    : "The recipient email will be handled by the stall admin."}
                 </p>
               )}
             </div>
-          </Card>
-        )}
-
-        {/* STEP 6: Thank-You & Receipt (Rose) */}
-        {step === 6 && placedOrder && (
-          <div className="space-y-8">
-            <Card className="no-print p-6 sm:p-12 text-center">
-              <div className="space-y-4">
-                <div className="flex justify-center">
-                  <BalloonsArt className="h-20 w-32" />
-                </div>
-                <h1 className="font-display text-display font-semibold text-ink">
-                  Thank <span className="italic text-accent-text">you</span>!
-                </h1>
-                <p className="mx-auto max-w-[50ch] text-body md:text-body-lg text-ink-2">
-                  {placedOrder.is_self_gift
-                    ? `Your order is confirmed. Collect your craft now at ${placedOrder.mess}.`
-                    : "Your order is confirmed and will be delivered shortly."}
-                </p>
-                {!placedOrder.is_self_gift && emailStatus && (
-                  <p className="text-small text-ink-2">
-                    {emailStatus === "queued"
-                      ? "The recipient will be notified anonymously in our collection email."
-                      : emailStatus === "sent"
-                      ? "An anonymous collection email has been sent to the recipient."
-                      : "The recipient email will be handled by the stall admin."}
-                  </p>
-                )}
-              </div>
-            </Card>
 
             <ReceiptView order={placedOrder} showPrintButton />
 
-            <div className="no-print flex flex-wrap items-center justify-center gap-6 pt-2">
+            <div className="no-print flex flex-wrap justify-center gap-3 pt-2">
               <Button
                 variant="secondary"
                 onClick={() => {
@@ -962,13 +931,13 @@ export default function OrderPage() {
                   setStep(1);
                 }}
               >
-                Place another order
+                Place Another Order
               </Button>
               <Link
                 href="/"
-                className="inline-flex min-h-[48px] items-center justify-center rounded-full bg-accent px-6 py-3 text-base font-bold text-white shadow-accent transition hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-text focus-visible:ring-offset-2 focus-visible:ring-offset-desk"
+                className="inline-flex items-center justify-center rounded-full bg-sakura-600 px-5 py-2.5 text-sm font-medium text-white shadow-soft hover:bg-sakura-700 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sakura-600 focus-visible:ring-offset-2 focus-visible:ring-offset-cream"
               >
-                Back to home
+                Back to Home
               </Link>
             </div>
           </div>

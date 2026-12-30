@@ -123,7 +123,7 @@ async function upsertSheetRow(params: {
 /**
  * Syncs an order to TWO tabs in Google Sheets:
  * 1. `Orders` (All Details: Buyer + Recipient + Items + Amount + Delivery Status)
- * 2. `Buyer Summary` (Buyer Only: Buyer Name, ID, Email ID, Phone, Products, Amount, Status, no recipient details)
+ * 2. `Buyer Summary` (Buyer Only: Buyer Name, ID, Email ID, Phone, Products, Amount, Status — no recipient details)
  */
 export async function syncOrderToGoogleSheet(
   order: Order

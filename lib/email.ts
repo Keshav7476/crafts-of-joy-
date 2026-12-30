@@ -103,10 +103,10 @@ export function renderOrderConfirmationEmail(order: Order): {
     order.mess || getMessFromHostel(order.recipient_hostel);
 
   const deliveryDetails = order.is_self_gift
-    ? `Self-Gift: Collect on the spot at ${assignedMess}`
-    : `Pickup Stall: ${assignedMess} (Assigned from Hostel ${order.recipient_hostel})\nAnonymous Gift: Please collect tomorrow from the ${assignedMess} stall.`;
+    ? `Self-Gift — Collect on the spot at ${assignedMess}`
+    : `Pickup Stall: ${assignedMess} (Assigned from Hostel ${order.recipient_hostel})\nAnonymous Gift — Please collect tomorrow from the ${assignedMess} stall.`;
 
-  const subject = `Order Confirmed: ${order.order_code}, Crafts of Joy`;
+  const subject = `Order Confirmed: ${order.order_code} — Crafts of Joy`;
   const body = [
     `Hi ${order.buyer_name},`,
     "",
@@ -115,7 +115,7 @@ export function renderOrderConfirmationEmail(order: Order): {
     "Order Summary:",
     `Order ID: ${order.order_code}`,
     itemLines,
-    `Total Amount: ${formatINR(order.subtotal)} (to be deducted from your SWD account, no online payment)`,
+    `Total Amount: ${formatINR(order.subtotal)} (to be deducted from your SWD account — no online payment)`,
     "",
     "Delivery Details:",
     deliveryDetails,

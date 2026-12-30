@@ -1,7 +1,7 @@
 "use client";
 
-import { Printer } from "lucide-react";
-import { Button, Panel } from "@/components/ui";
+import { Gift, Printer } from "lucide-react";
+import { Button } from "@/components/ui";
 import { Order } from "@/lib/types";
 import { formatDateTime, formatINR } from "@/lib/constants";
 
@@ -13,76 +13,93 @@ export function ReceiptView({
   showPrintButton?: boolean;
 }) {
   return (
-    <Panel className="print-receipt mx-auto w-full max-w-[680px] p-6 sm:p-8">
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-ink/[0.16] pb-6">
-        <div>
-          <h2 className="font-display text-subheading font-semibold text-ink">
-            Crafts of Joy
-          </h2>
-          <p className="mt-1 text-small text-ink-2">Official order receipt</p>
+    <div className="print-receipt mx-auto w-full max-w-xl rounded-3xl border border-wood-200 bg-white p-6 shadow-soft sm:p-8">
+      <div className="flex items-start justify-between border-b border-dashed border-wood-200 pb-5">
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-sakura-200/60 text-sakura-600 print:bg-white print:border print:border-wood-200">
+            <Gift className="h-5 w-5" aria-hidden="true" />
+          </div>
+          <div>
+            <h2 className="font-display text-2xl text-wood-900">
+              Crafts of Joy
+            </h2>
+            <p className="text-xs text-wood-700">
+              Official Order Receipt · No Online Payment
+            </p>
+          </div>
         </div>
-        <div className="sm:text-right">
-          <p className="text-small text-ink-2">Order code</p>
-          <p className="text-body font-bold text-accent-text print:text-black">
+        <div className="text-right">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-wood-700">
+            Order Code
+          </p>
+          <p className="font-mono text-base font-semibold text-sakura-600">
             {order.order_code}
           </p>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 border-b border-ink/[0.16] py-6 text-body sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 py-5 text-sm border-b border-wood-200/70 sm:grid-cols-2">
         <div>
-          <p className="text-small font-semibold text-ink-2">Date and time</p>
-          <p className="mt-1 font-medium text-ink">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-wood-700">
+            Date &amp; Time
+          </p>
+          <p className="mt-1 font-medium text-wood-900">
             {formatDateTime(order.otp_verified_at || order.created_at)}
           </p>
         </div>
         <div>
-          <p className="text-small font-semibold text-ink-2">Stall or mess</p>
-          <p className="mt-1 font-medium text-ink">{order.mess}</p>
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-wood-700">
+            Stall / Mess
+          </p>
+          <p className="mt-1 font-medium text-wood-900">{order.mess}</p>
         </div>
         <div>
-          <p className="text-small font-semibold text-ink-2">Buyer</p>
-          <p className="mt-1 font-medium text-ink">{order.buyer_name}</p>
-          <p className="text-small text-ink-2">{order.buyer_id}</p>
-          <p className="text-small text-ink-2">{order.buyer_phone}</p>
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-wood-700">
+            Buyer (Account Deduction)
+          </p>
+          <p className="mt-1 font-medium text-wood-900">{order.buyer_name}</p>
+          <p className="text-xs text-wood-700">{order.buyer_id}</p>
+          <p className="text-xs text-wood-700">{order.buyer_phone}</p>
         </div>
         <div>
-          <p className="text-small font-semibold text-ink-2">Recipient</p>
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-wood-700">
+            Recipient
+          </p>
           {order.is_self_gift ? (
-            <p className="mt-1 font-semibold text-success-text print:text-black">
-              Gift to myself: collect at {order.mess}
+            <p className="mt-1 font-medium text-success">
+              Self-Gift (Collect now at {order.mess})
             </p>
           ) : (
             <>
-              <p className="mt-1 font-medium text-ink">
+              <p className="mt-1 font-medium text-wood-900">
                 {order.recipient_name}
               </p>
-              <p className="text-small text-ink-2">
+              <p className="text-xs text-wood-700">
                 Hostel: {order.recipient_hostel}
               </p>
-              <p className="text-small text-ink-2">{order.recipient_id}</p>
+              <p className="text-xs text-wood-700">{order.recipient_id}</p>
             </>
           )}
         </div>
       </div>
 
-      <div className="border-b border-ink/[0.16] py-6">
-        <p className="mb-3 text-small font-semibold text-ink-2">
-          Items ordered
+      <div className="py-5 border-b border-wood-200/70">
+        <p className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-wood-700">
+          Items Ordered
         </p>
-        <div className="space-y-3">
+        <div className="space-y-2.5">
           {order.items.map((item) => (
             <div
               key={item.product_id}
-              className="flex items-center justify-between gap-4 text-body"
+              className="flex items-center justify-between text-sm"
             >
               <div>
-                <p className="font-semibold text-ink">{item.name}</p>
-                <p className="text-small text-ink-2">
-                  {formatINR(item.price)} x {item.quantity}
+                <p className="font-medium text-wood-900">{item.name}</p>
+                <p className="text-xs text-wood-700">
+                  {formatINR(item.price)} × {item.quantity}
                 </p>
               </div>
-              <p className="font-semibold tabular-nums text-ink">
+              <p className="font-semibold text-wood-900">
                 {formatINR(item.price * item.quantity)}
               </p>
             </div>
@@ -90,31 +107,34 @@ export function ReceiptView({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-4 pt-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-5">
         <div>
-          <p className="text-small text-ink-2">
-            Status: <span className="font-bold text-ink">{order.status}</span>
+          <p className="text-xs text-wood-700">
+            Status:{" "}
+            <span className="font-semibold text-wood-900">{order.status}</span>
           </p>
-          <p className="mt-1 text-small text-ink-2">
-            Amount deducted from your SWD account.
+          <p className="text-[11px] text-wood-700 mt-0.5">
+            The amount will be deducted from SWD account.
           </p>
         </div>
-        <div className="sm:text-right">
-          <p className="text-small text-ink-2">Total</p>
-          <p className="font-display text-heading font-semibold tabular-nums text-accent-text print:text-black">
+        <div className="text-right">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-wood-700">
+            Total
+          </p>
+          <p className="font-display text-3xl text-sakura-600">
             {formatINR(order.subtotal)}
           </p>
         </div>
       </div>
 
       {showPrintButton && (
-        <div className="no-print mt-8 flex justify-center">
+        <div className="no-print mt-6 flex justify-center">
           <Button variant="secondary" onClick={() => window.print()}>
-            <Printer className="h-5 w-5 stroke-[1.75]" aria-hidden="true" />
-            Print receipt
+            <Printer className="h-4 w-4" aria-hidden="true" />
+            Print Receipt
           </Button>
         </div>
       )}
-    </Panel>
+    </div>
   );
 }

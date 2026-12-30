@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  CheckCircle2,
   Copy,
   FileSpreadsheet,
   Link2,
@@ -22,7 +21,7 @@ import {
   IconButton,
   Input,
   Modal,
-  Panel,
+  SolidPanel,
   Table,
   TableBody,
   TableCell,
@@ -36,10 +35,10 @@ import { MessName, Order } from "@/lib/types";
 type OrdersTab = "ALL" | MessName;
 
 const ORDER_TABS: { key: OrdersTab; label: string }[] = [
-  { key: "ALL", label: "All orders" },
-  { key: "A Mess", label: "A Mess" },
-  { key: "C Mess", label: "C Mess" },
-  { key: "D Mess", label: "D Mess" },
+  { key: "ALL", label: "All Orders" },
+  { key: "A Mess", label: "A Mess Orders" },
+  { key: "C Mess", label: "C Mess Orders" },
+  { key: "D Mess", label: "D Mess Orders" },
 ];
 
 function getAssignedMess(order: Order): MessName {
@@ -56,7 +55,6 @@ function OrdersContent() {
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [receiptOrder, setReceiptOrder] = useState<Order | null>(null);
-  const [confirmRemoveOrder, setConfirmRemoveOrder] = useState<Order | null>(null);
   const [error, setError] = useState("");
 
   const activeOrders = useMemo(
@@ -109,7 +107,7 @@ function OrdersContent() {
       setOrders(data.orders || []);
       setExcelFeedToken(data.excelFeedToken || "");
     } catch {
-      setError("Could not load orders. Refresh to try again.");
+      setError("Could not load orders.");
     } finally {
       setLoading(false);
     }
@@ -165,7 +163,14 @@ function OrdersContent() {
     }
   }
 
-  async function executeRemoveOrder(order: Order) {
+  async function removeOrder(order: Order) {
+    if (
+      !confirm(
+        `Permanently remove cancelled order ${order.order_code} from the list?`
+      )
+    ) {
+      return;
+    }
     setBusyId(order.id);
     setError("");
     try {
@@ -178,7 +183,6 @@ function OrdersContent() {
         setError(data.error || "Could not remove order.");
         return;
       }
-      setConfirmRemoveOrder(null);
       await loadOrders();
     } finally {
       setBusyId(null);
@@ -186,35 +190,42 @@ function OrdersContent() {
   }
 
   return (
-    <div className="space-y-8">
-      <div className="no-print flex flex-wrap items-center justify-between gap-4">
+    <div className="space-y-6">
+      <div className="no-print flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-heading font-semibold text-ink">
-            Orders
-          </h1>
-          <p className="mt-1 text-body text-ink-2">
-            Mark delivered once handed over to finalize inventory deduction.
+          <h1 className="font-display text-3xl text-wood-900">Orders</h1>
+          <p className="text-sm text-wood-700">
+            Toggle delivered (green = delivered, red = not delivered) to finalize
+            inventory deduction.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           <a
             href="https://docs.google.com/spreadsheets/d/1-DnQQMRAau2hFa-jAlB6Q0oLBSk3irLHXpt5YZZ3hxo/edit?usp=sharing"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-accent px-6 py-3 text-base font-bold text-white shadow-accent transition hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-text focus-visible:ring-offset-2 focus-visible:ring-offset-desk"
+            className="inline-flex items-center justify-center gap-2 rounded-full bg-sakura-600 px-3.5 py-2 text-xs font-medium text-white shadow-soft hover:bg-sakura-700 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sakura-600"
             title="Open live Google Spreadsheet"
           >
-            <FileSpreadsheet className="h-5 w-5 stroke-[1.75]" aria-hidden="true" />
-            Open sheet
+            <FileSpreadsheet className="h-3.5 w-3.5" aria-hidden="true" />
+            Open Excel Sheet
           </a>
-          <Button variant="quiet" onClick={() => setShowExcelModal(true)}>
-            <Link2 className="h-5 w-5 stroke-[1.75]" aria-hidden="true" />
-            Feed URLs
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => setShowExcelModal(true)}
+            title="Get live Excel / Google Sheets feed URLs"
+          >
+            <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
+            Link to Excel
           </Button>
-          <Button variant="secondary" onClick={loadOrders} loading={loading}>
-            {!loading && (
-              <RefreshCw className="h-5 w-5 stroke-[1.75]" aria-hidden="true" />
-            )}
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={loadOrders}
+            loading={loading}
+          >
+            {!loading && <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />}
             Refresh
           </Button>
         </div>
@@ -227,17 +238,25 @@ function OrdersContent() {
       )}
 
       {/* Search Bar & Mess-Based Tabs */}
-      <Panel className="no-print flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
-        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+      <SolidPanel className="no-print flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap items-center gap-1.5">
           {ORDER_TABS.map((tab) => {
             const active = activeTab === tab.key;
             return (
               <Button
                 key={tab.key}
-                variant={active ? "primary" : "quiet"}
+                size="sm"
+                variant={active ? "primary" : "secondary"}
                 onClick={() => setActiveTab(tab.key)}
               >
-                {tab.label} ({tabCounts[tab.key]})
+                {tab.label}
+                <span
+                  className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
+                    active ? "bg-white/20 text-white" : "bg-wood-100 text-wood-900"
+                  }`}
+                >
+                  {tabCounts[tab.key]}
+                </span>
               </Button>
             );
           })}
@@ -245,159 +264,39 @@ function OrdersContent() {
 
         <div className="relative w-full sm:w-72">
           <Search
-            className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 stroke-[1.75] text-ink-2"
+            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-wood-700"
             aria-hidden="true"
           />
           <Input
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search recipient name"
-            className="pl-12 pr-10"
+            placeholder="Search by recipient name..."
+            className="pl-9 pr-8 py-2 text-xs"
             aria-label="Search orders by recipient name"
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => setSearchQuery("")}
-              className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-ink-2 hover:bg-soft"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-wood-700 hover:bg-wood-100"
               aria-label="Clear search"
             >
-              <X className="h-5 w-5 stroke-[1.75]" aria-hidden="true" />
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           )}
         </div>
-      </Panel>
+      </SolidPanel>
 
-      {/* Mobile Stacked Order Cards */}
-      <div className="no-print space-y-4 md:hidden">
-        {filteredOrders.length === 0 ? (
-          <Panel className="p-6 text-center text-body text-ink-2">
-            {orders.length === 0
-              ? "No orders yet. Orders will appear here once buyers check out."
-              : `No matching orders found${
-                  activeTab !== "ALL" ? ` in ${activeTab}` : ""
-                }${searchQuery ? ` for "${searchQuery}"` : ""}.`}
-          </Panel>
-        ) : (
-          filteredOrders.map((order) => {
-            const isDelivered = order.status === "Delivered";
-            const isCancelled = order.status === "Cancelled";
-            const isPendingOtp = order.status === "Pending OTP";
-            const assignedMess = getAssignedMess(order);
-
-            return (
-              <Panel key={order.id} className="space-y-4 p-6">
-                <div className="flex items-start justify-between gap-3 border-b border-ink/[0.16] pb-3">
-                  <div>
-                    <p className="text-body font-bold text-accent-text">
-                      {order.order_code}
-                    </p>
-                    <p className="text-small text-ink-2">
-                      {formatINR(order.subtotal)}
-                    </p>
-                  </div>
-                  <Badge variant="soft">{assignedMess}</Badge>
-                </div>
-
-                <div className="grid grid-cols-2 gap-4 text-small">
-                  <div>
-                    <p className="font-semibold text-ink-2">Sender</p>
-                    <p className="font-semibold text-ink">{order.buyer_name}</p>
-                    <p className="text-ink-2">{order.buyer_id}</p>
-                  </div>
-                  <div>
-                    <p className="font-semibold text-ink-2">Recipient</p>
-                    {order.is_self_gift ? (
-                      <p className="font-semibold text-ink">Self at stall</p>
-                    ) : (
-                      <>
-                        <p className="font-semibold text-ink">
-                          {order.recipient_name}
-                        </p>
-                        <p className="text-ink-2">
-                          Hostel {order.recipient_hostel}
-                        </p>
-                        <p className="text-ink-2">{order.recipient_id}</p>
-                      </>
-                    )}
-                  </div>
-                </div>
-
-                <div className="space-y-1 border-t border-ink/[0.16] pt-3 text-small text-ink">
-                  {order.items.map((i) => (
-                    <p key={i.product_id}>
-                      {i.name} x {i.quantity}
-                    </p>
-                  ))}
-                  <p className="text-ink-2">{formatDateTime(order.created_at)}</p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-3 pt-1">
-                  {isPendingOtp ? (
-                    <Badge variant="warning">Pending OTP</Badge>
-                  ) : isCancelled ? (
-                    <Badge variant="neutral">Cancelled</Badge>
-                  ) : (
-                    <button
-                      type="button"
-                      disabled={busyId === order.id}
-                      onClick={() => toggleDelivered(order)}
-                      className={`inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-full px-4 py-2 text-small font-bold text-white transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-paper disabled:opacity-50 ${
-                        isDelivered
-                          ? "bg-success hover:opacity-95 focus-visible:ring-success"
-                          : "bg-danger hover:opacity-95 focus-visible:ring-danger"
-                      }`}
-                    >
-                      {isDelivered ? (
-                        <CheckCircle2
-                          className="h-5 w-5 stroke-[1.75]"
-                          aria-hidden="true"
-                        />
-                      ) : (
-                        <XCircle
-                          className="h-5 w-5 stroke-[1.75]"
-                          aria-hidden="true"
-                        />
-                      )}
-                      {isDelivered ? "Delivered" : "Not delivered"}
-                    </button>
-                  )}
-
-                  <IconButton
-                    aria-label={`View receipt for ${order.order_code}`}
-                    onClick={() => setReceiptOrder(order)}
-                  >
-                    <Receipt className="h-5 w-5 stroke-[1.75]" aria-hidden="true" />
-                  </IconButton>
-
-                  {!isDelivered && !isCancelled && (
-                    <Button
-                      variant="dangerOutline"
-                      disabled={busyId === order.id}
-                      onClick={() => cancelOrder(order)}
-                    >
-                      <XCircle className="h-5 w-5 stroke-[1.75]" aria-hidden="true" />
-                      Cancel
-                    </Button>
-                  )}
-                </div>
-              </Panel>
-            );
-          })
-        )}
-      </div>
-
-      {/* Desktop Orders Table */}
-      <Table className="no-print hidden md:block">
+      <Table className="no-print">
         <TableHead>
           <tr>
             <TableHeaderCell>Order</TableHeaderCell>
-            <TableHeaderCell>Sender</TableHeaderCell>
-            <TableHeaderCell>Recipient</TableHeaderCell>
+            <TableHeaderCell>Sender Name</TableHeaderCell>
+            <TableHeaderCell>Recipient Name</TableHeaderCell>
             <TableHeaderCell>Hostel</TableHeaderCell>
             <TableHeaderCell>Items</TableHeaderCell>
-            <TableHeaderCell>Date and time</TableHeaderCell>
-            <TableHeaderCell>Mess</TableHeaderCell>
+            <TableHeaderCell>Date &amp; Time</TableHeaderCell>
+            <TableHeaderCell>Assigned Mess</TableHeaderCell>
             <TableHeaderCell className="text-center">Delivered</TableHeaderCell>
             <TableHeaderCell className="text-right">Actions</TableHeaderCell>
           </tr>
@@ -405,11 +304,11 @@ function OrdersContent() {
         <TableBody>
           {filteredOrders.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={9} className="py-12 text-center text-ink-2">
+              <TableCell colSpan={9} className="py-10 text-center text-wood-700">
                 {orders.length === 0
-                  ? "No orders yet. Orders will appear here once buyers check out."
+                  ? "No orders yet. Once buyers place orders, they will appear here."
                   : `No matching orders found${
-                      activeTab !== "ALL" ? ` in ${activeTab}` : ""
+                      activeTab !== "ALL" ? ` in ${activeTab} Orders` : ""
                     }${searchQuery ? ` for "${searchQuery}"` : ""}.`}
               </TableCell>
             </TableRow>
@@ -425,47 +324,59 @@ function OrdersContent() {
                   key={order.id}
                   className={isDelivered ? "bg-success/5" : ""}
                 >
-                  <TableCell className="whitespace-nowrap">
-                    <p className="font-bold text-accent-text">
-                      {order.order_code}
-                    </p>
-                    <p className="text-small text-ink-2">
+                  <TableCell className="font-mono text-xs font-semibold text-sakura-600 whitespace-nowrap">
+                    {order.order_code}
+                    <p className="text-[11px] font-sans font-normal text-wood-700">
                       {formatINR(order.subtotal)}
                     </p>
                   </TableCell>
                   <TableCell>
-                    <p className="font-semibold text-ink">{order.buyer_name}</p>
-                    <p className="text-small text-ink-2">{order.buyer_id}</p>
+                    <p className="font-medium text-wood-900">
+                      {order.buyer_name}
+                    </p>
+                    <p className="text-[11px] text-wood-700 font-mono">
+                      {order.buyer_id}
+                    </p>
                   </TableCell>
                   <TableCell>
                     {order.is_self_gift ? (
-                      <Badge variant="soft">Self at stall</Badge>
+                      <Badge variant="sakura">Self (At Stall)</Badge>
                     ) : (
                       <>
-                        <p className="font-semibold text-ink">
+                        <p className="font-medium text-wood-900">
                           {order.recipient_name}
                         </p>
-                        <p className="text-small text-ink-2">
+                        <p className="text-[11px] text-wood-700 font-mono">
                           {order.recipient_id}
                         </p>
                       </>
                     )}
                   </TableCell>
-                  <TableCell className="font-semibold text-ink">
-                    {order.is_self_gift ? "Stall" : order.recipient_hostel}
+                  <TableCell className="text-xs font-semibold text-wood-900">
+                    {order.is_self_gift ? "—" : order.recipient_hostel}
                   </TableCell>
-                  <TableCell className="text-small text-ink min-w-[160px]">
+                  <TableCell className="text-xs text-wood-700 min-w-[160px]">
                     {order.items.map((i) => (
                       <div key={i.product_id}>
-                        {i.name} x <strong>{i.quantity}</strong>
+                        {i.name} × <strong className="text-wood-900">{i.quantity}</strong>
                       </div>
                     ))}
                   </TableCell>
-                  <TableCell className="text-small text-ink-2 whitespace-nowrap">
+                  <TableCell className="text-xs text-wood-700 whitespace-nowrap">
                     {formatDateTime(order.created_at)}
                   </TableCell>
                   <TableCell className="whitespace-nowrap">
-                    <Badge variant="soft">{assignedMess}</Badge>
+                    <Badge
+                      variant={
+                        assignedMess === "A Mess"
+                          ? "sakura"
+                          : assignedMess === "C Mess"
+                          ? "lavender"
+                          : "neutral"
+                      }
+                    >
+                      {assignedMess}
+                    </Badge>
                   </TableCell>
                   <TableCell className="text-center">
                     {isPendingOtp ? (
@@ -477,46 +388,36 @@ function OrdersContent() {
                         type="button"
                         disabled={busyId === order.id}
                         onClick={() => toggleDelivered(order)}
-                        className={`inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 py-2 text-small font-bold text-white transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-paper disabled:opacity-50 ${
+                        className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium text-white transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-white disabled:opacity-50 ${
                           isDelivered
-                            ? "bg-success hover:opacity-95 focus-visible:ring-success"
-                            : "bg-danger hover:opacity-95 focus-visible:ring-danger"
+                            ? "bg-success hover:bg-success/90 focus-visible:ring-success"
+                            : "bg-danger hover:bg-danger/90 focus-visible:ring-danger"
                         }`}
                       >
-                        {isDelivered ? (
-                          <CheckCircle2
-                            className="h-5 w-5 stroke-[1.75]"
-                            aria-hidden="true"
-                          />
-                        ) : (
-                          <XCircle
-                            className="h-5 w-5 stroke-[1.75]"
-                            aria-hidden="true"
-                          />
-                        )}
-                        {isDelivered ? "Delivered" : "Not delivered"}
+                        <span className="h-2 w-2 rounded-full bg-white/90" aria-hidden="true" />
+                        {isDelivered ? "Delivered" : "Not Delivered"}
                       </button>
                     )}
                   </TableCell>
                   <TableCell className="text-right whitespace-nowrap">
-                    <div className="inline-flex items-center gap-2">
+                    <div className="inline-flex items-center gap-1.5">
                       <IconButton
                         aria-label={`View receipt for ${order.order_code}`}
                         onClick={() => setReceiptOrder(order)}
                         title="View stored receipt"
                       >
-                        <Receipt className="h-5 w-5 stroke-[1.75]" aria-hidden="true" />
+                        <Receipt className="h-3.5 w-3.5" aria-hidden="true" />
                       </IconButton>
                       {!isDelivered && !isCancelled && (
                         <Button
+                          size="sm"
                           variant="dangerOutline"
                           disabled={busyId === order.id}
                           onClick={() => cancelOrder(order)}
+                          className="px-2.5 py-1.5"
+                          title="Cancel order & release stock"
                         >
-                          <XCircle
-                            className="h-5 w-5 stroke-[1.75]"
-                            aria-hidden="true"
-                          />
+                          <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
                           Cancel
                         </Button>
                       )}
@@ -531,163 +432,120 @@ function OrdersContent() {
 
       {/* Separate Cancelled Orders Section */}
       {cancelledOrders.length > 0 && (
-        <Panel className="no-print overflow-hidden">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink/[0.16] px-6 py-4">
-            <h2 className="font-display text-subheading font-semibold text-danger-text">
-              Cancelled orders ({cancelledOrders.length})
+        <SolidPanel className="no-print overflow-hidden border-danger/30">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-danger/20 bg-danger/5 px-5 py-3">
+            <h2 className="font-display text-xl text-danger">
+              Cancelled Orders ({cancelledOrders.length})
             </h2>
-            <span className="text-small text-ink-2">
-              Stock from cancelled orders has been released.
+            <span className="text-xs text-danger">
+              Stock from these orders has already been released.
             </span>
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-left text-small">
-              <thead className="border-b border-ink/[0.16] bg-soft/60 text-small font-bold text-ink">
+          <div className="overflow-x-auto bg-white">
+            <table className="w-full text-left text-sm border-collapse">
+              <thead className="border-b border-wood-200 bg-wood-100/70 text-xs font-semibold uppercase tracking-wider text-wood-700">
                 <tr>
                   <th className="px-4 py-3">Order</th>
-                  <th className="px-4 py-3">Sender</th>
-                  <th className="px-4 py-3">Recipient</th>
+                  <th className="px-4 py-3">Sender Name</th>
+                  <th className="px-4 py-3">Recipient Name</th>
                   <th className="px-4 py-3">Hostel</th>
                   <th className="px-4 py-3">Items</th>
-                  <th className="px-4 py-3">Date and time</th>
-                  <th className="px-4 py-3">Mess</th>
+                  <th className="px-4 py-3">Date &amp; Time</th>
+                  <th className="px-4 py-3">Assigned Mess</th>
                   <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-ink/[0.16]">
+              <tbody className="divide-y divide-wood-200/70">
                 {cancelledOrders.map((order) => {
                   const assignedMess = getAssignedMess(order);
                   return (
-                    <tr key={order.id} className="hover:bg-soft/30">
-                      <TableCell className="whitespace-nowrap">
-                        <p className="font-bold text-ink">{order.order_code}</p>
-                        <p className="text-small text-ink-2">
+                    <tr key={order.id} className="bg-danger/[0.02]">
+                      <td className="px-4 py-3 font-mono text-xs font-semibold text-wood-900 whitespace-nowrap">
+                        {order.order_code}
+                        <p className="text-[11px] font-sans font-normal text-wood-700">
                           {formatINR(order.subtotal)}
                         </p>
-                      </TableCell>
-                      <TableCell>
-                        <p className="font-semibold text-ink">
+                      </td>
+                      <td className="px-4 py-3">
+                        <p className="font-medium text-wood-900">
                           {order.buyer_name}
                         </p>
-                        <p className="text-small text-ink-2">{order.buyer_id}</p>
-                      </TableCell>
-                      <TableCell>
+                        <p className="text-[11px] text-wood-700 font-mono">
+                          {order.buyer_id}
+                        </p>
+                      </td>
+                      <td className="px-4 py-3">
                         {order.is_self_gift ? (
-                          <Badge variant="soft">Self at stall</Badge>
+                          <Badge variant="sakura">Self (At Stall)</Badge>
                         ) : (
                           <>
-                            <p className="font-semibold text-ink">
+                            <p className="font-medium text-wood-900">
                               {order.recipient_name}
                             </p>
-                            <p className="text-small text-ink-2">
+                            <p className="text-[11px] text-wood-700 font-mono">
                               {order.recipient_id}
                             </p>
                           </>
                         )}
-                      </TableCell>
-                      <TableCell className="font-semibold text-ink">
-                        {order.is_self_gift ? "Stall" : order.recipient_hostel}
-                      </TableCell>
-                      <TableCell className="text-ink min-w-[160px]">
+                      </td>
+                      <td className="px-4 py-3 text-xs font-semibold text-wood-900">
+                        {order.is_self_gift ? "—" : order.recipient_hostel}
+                      </td>
+                      <td className="px-4 py-3 text-xs text-wood-700 min-w-[160px]">
                         {order.items.map((i) => (
                           <div key={i.product_id}>
-                            {i.name} x <strong>{i.quantity}</strong>
+                            {i.name} × <strong className="text-wood-900">{i.quantity}</strong>
                           </div>
                         ))}
-                      </TableCell>
-                      <TableCell className="text-ink-2 whitespace-nowrap">
+                      </td>
+                      <td className="px-4 py-3 text-xs text-wood-700 whitespace-nowrap">
                         {formatDateTime(order.created_at)}
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap">
+                      </td>
+                      <td className="px-4 py-3 whitespace-nowrap">
                         <Badge variant="neutral">{assignedMess}</Badge>
-                      </TableCell>
-                      <TableCell className="text-right whitespace-nowrap">
-                        <div className="inline-flex items-center gap-2">
+                      </td>
+                      <td className="px-4 py-3 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1.5">
                           <IconButton
                             aria-label={`View receipt for ${order.order_code}`}
                             onClick={() => setReceiptOrder(order)}
+                            title="View stored receipt"
                           >
-                            <Receipt
-                              className="h-5 w-5 stroke-[1.75]"
-                              aria-hidden="true"
-                            />
+                            <Receipt className="h-3.5 w-3.5" aria-hidden="true" />
                           </IconButton>
                           <Button
-                            variant="dangerOutline"
+                            size="sm"
+                            variant="danger"
                             disabled={busyId === order.id}
-                            onClick={() => setConfirmRemoveOrder(order)}
+                            onClick={() => removeOrder(order)}
+                            className="px-2.5 py-1.5"
+                            title="Remove cancelled order"
                           >
-                            <Trash2
-                              className="h-5 w-5 stroke-[1.75]"
-                              aria-hidden="true"
-                            />
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                             Remove
                           </Button>
                         </div>
-                      </TableCell>
+                      </td>
                     </tr>
                   );
                 })}
               </tbody>
             </table>
           </div>
-        </Panel>
+        </SolidPanel>
       )}
-
-      {/* Confirm Remove Cancelled Order Modal (solid danger confirm) */}
-      <Modal
-        open={Boolean(confirmRemoveOrder)}
-        onClose={() => setConfirmRemoveOrder(null)}
-        title="Remove cancelled order"
-        subtitle={
-          confirmRemoveOrder
-            ? `Permanently delete order ${confirmRemoveOrder.order_code} from the list?`
-            : ""
-        }
-      >
-        {confirmRemoveOrder && (
-          <div className="space-y-4">
-            <p className="text-body text-ink-2">
-              This removes the cancelled order record permanently.
-            </p>
-            <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
-              <Button
-                variant="secondary"
-                onClick={() => setConfirmRemoveOrder(null)}
-              >
-                Keep order
-              </Button>
-              <Button
-                variant="danger"
-                loading={busyId === confirmRemoveOrder.id}
-                onClick={() => executeRemoveOrder(confirmRemoveOrder)}
-              >
-                <Trash2 className="h-5 w-5 stroke-[1.75]" aria-hidden="true" />
-                Remove order
-              </Button>
-            </div>
-          </div>
-        )}
-      </Modal>
 
       {/* Stored Receipt Modal */}
       {receiptOrder && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-ink/45 p-4"
-          onClick={() => setReceiptOrder(null)}
-        >
-          <div
-            className="relative w-full max-w-[680px]"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="no-print mb-2 flex justify-end">
-              <IconButton
-                aria-label="Close receipt"
-                onClick={() => setReceiptOrder(null)}
-              >
-                <X className="h-5 w-5 stroke-[1.75]" aria-hidden="true" />
-              </IconButton>
-            </div>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-wood-900/40 p-4 overflow-y-auto">
+          <div className="relative w-full max-w-xl">
+            <IconButton
+              aria-label="Close receipt"
+              onClick={() => setReceiptOrder(null)}
+              className="no-print absolute -top-3 -right-3 z-10 shadow-soft"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </IconButton>
             <ReceiptView order={receiptOrder} showPrintButton />
           </div>
         </div>
@@ -697,9 +555,10 @@ function OrdersContent() {
       <Modal
         open={showExcelModal}
         onClose={() => setShowExcelModal(false)}
+        surface="solid"
         maxWidth="max-w-xl"
-        title="Live spreadsheet feed URLs"
-        subtitle="Use these URLs in Microsoft Excel or Google Sheets to sync orders live."
+        title="Link Live Orders to Microsoft Excel"
+        subtitle="Use these two URLs in Excel (Data → From Web) to keep both sheets synced live."
       >
         <div className="space-y-4">
           {(["all", "buyer"] as const).map((kind) => {
@@ -709,43 +568,56 @@ function OrdersContent() {
             return (
               <div
                 key={kind}
-                className="space-y-2 rounded-2xl bg-soft/60 p-4"
+                className="rounded-2xl border border-wood-200 bg-white p-3.5 space-y-2"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-small font-bold text-ink">
+                  <span className="text-xs font-semibold text-wood-900">
                     {kind === "all"
-                      ? "Sheet 1: All details (buyer, recipient, status)"
-                      : "Sheet 2: Buyer only (name, ID, email, products, amount, status)"}
+                      ? "Sheet 1: All Details (Buyer + Recipient + Status)"
+                      : "Sheet 2: Buyer Only (Name, ID, Email, Products, ₹, Status)"}
                   </span>
                   <Button
+                    size="sm"
                     variant="secondary"
                     onClick={async () => {
                       await navigator.clipboard.writeText(url);
                       setCopiedFeed(kind);
                       setTimeout(() => setCopiedFeed(null), 2000);
                     }}
+                    className="px-2.5 py-1"
                   >
-                    <Copy className="h-5 w-5 stroke-[1.75]" aria-hidden="true" />
-                    {copiedFeed === kind ? "Copied" : "Copy URL"}
+                    <Copy className="h-3 w-3" aria-hidden="true" />
+                    {copiedFeed === kind ? "Copied!" : "Copy URL"}
                   </Button>
                 </div>
-                <p className="break-all text-small text-ink-2">{url}</p>
+                <p className="break-all font-mono text-[11px] text-wood-700 bg-cream rounded-xl border border-wood-200 px-2.5 py-1.5">
+                  {url}
+                </p>
               </div>
             );
           })}
 
-          <Alert variant="success" title="Row highlighting formulas">
-            Sheet 1 delivered formula: =$O2=&quot;Delivered&quot;. Sheet 2
-            delivered formula: =$I2=&quot;Delivered&quot;.
+          <Alert variant="success" title="Green = Delivered · Red = Undelivered">
+            Select all rows → <strong>Conditional Formatting → Custom formula</strong>:
+            <br />
+            <code className="font-mono text-[11px]">
+              =$O2=&quot;Delivered&quot;
+            </code>{" "}
+            (Sheet 1) /{" "}
+            <code className="font-mono text-[11px]">
+              =$I2=&quot;Delivered&quot;
+            </code>{" "}
+            (Sheet 2)
           </Alert>
 
-          <Alert variant="warning" title="Google Sheets 1 minute sync">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <span>
-                Use Apps Script for a 1 minute refresh instead of IMPORTDATA.
+          <Alert variant="warning" title="Google Sheets 1-Minute Sync">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[11px]">
+                <code>=IMPORTDATA</code> caches for ~1 hour. Use Apps Script for 1-minute refresh.
               </span>
               <Button
-                variant="quiet"
+                size="sm"
+                variant="secondary"
                 onClick={async () => {
                   const origin =
                     typeof window !== "undefined" ? window.location.origin : "";
@@ -755,8 +627,8 @@ function OrdersContent() {
                   setTimeout(() => setCopiedFeed(null), 2000);
                 }}
               >
-                <Copy className="h-5 w-5 stroke-[1.75]" aria-hidden="true" />
-                {copiedFeed === "script" ? "Copied script" : "Copy script"}
+                <Copy className="h-3 w-3" aria-hidden="true" />
+                {copiedFeed === "script" ? "Copied Script!" : "Copy Apps Script"}
               </Button>
             </div>
           </Alert>
