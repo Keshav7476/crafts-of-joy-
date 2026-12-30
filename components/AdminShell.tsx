@@ -6,7 +6,6 @@ import { usePathname } from "next/navigation";
 import {
   Boxes,
   ClipboardList,
-  Gift,
   KeyRound,
   LogOut,
   Mail,
@@ -211,8 +210,12 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center px-4 py-12 bg-cream">
         <Link href="/" className="mb-6 flex items-center gap-2.5">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-terracotta-600 text-white shadow-sm">
-            <Gift className="h-5 w-5" />
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-earth-200 bg-white p-0.5 shadow-sm">
+            <img
+              src="/logos/jogw-logo.png"
+              alt="JOGW — Joy of Giving Week"
+              className="h-full w-full object-contain"
+            />
           </div>
           <span className="font-display text-2xl font-bold text-earth-900">
             Crafts of Joy
@@ -283,8 +286,12 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           <div className="flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-3 md:gap-5">
               <Link href="/" className="flex shrink-0 items-center gap-2">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-terracotta-600 text-white">
-                  <Gift className="h-4 w-4" />
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-earth-200 bg-white p-0.5 shadow-sm">
+                  <img
+                    src="/logos/jogw-logo.png"
+                    alt="JOGW — Joy of Giving Week"
+                    className="h-full w-full object-contain"
+                  />
                 </div>
                 <span className="font-display text-base sm:text-lg font-bold text-earth-900 whitespace-nowrap">
                   COJ Admin

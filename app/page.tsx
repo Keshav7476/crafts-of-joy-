@@ -274,11 +274,23 @@ export default function LandingPage() {
               </p>
             </div>
 
-            <div className="flex items-center justify-center">
+            <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6">
+              <img
+                src="/logos/nirmaan-logo.png"
+                alt="Nirmaan.org"
+                className="h-7 sm:h-8 w-auto object-contain"
+              />
+              <span className="hidden sm:block h-5 w-px bg-earth-200" aria-hidden="true" />
+              <img
+                src="/logos/jogw-logo.png"
+                alt="JOGW — Joy of Giving Week"
+                className="h-8 sm:h-9 w-auto object-contain"
+              />
+              <span className="hidden sm:block h-5 w-px bg-earth-200" aria-hidden="true" />
               <img
                 src="/logos/samruddhi-logo-inline.png"
                 alt="Samruddhi SHG"
-                className="h-5 sm:h-6 w-auto object-contain"
+                className="h-4 sm:h-5 w-auto object-contain"
               />
             </div>
           </div>
