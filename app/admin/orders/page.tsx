@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
+  CheckCircle2,
   Copy,
   FileSpreadsheet,
   Link2,
@@ -11,7 +12,26 @@ import {
   RefreshCw,
   Search,
   X,
+  XCircle,
 } from "lucide-react";
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  IconButton,
+  Input,
+  Modal,
+  Panel,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+  buttonClasses,
+} from "@/components/ui";
 import { AdminShell } from "@/components/AdminShell";
 import { ReceiptView } from "@/components/ReceiptView";
 import { formatDateTime, formatINR, getMessFromHostel } from "@/lib/constants";
@@ -20,20 +40,14 @@ import { MessName, Order } from "@/lib/types";
 type OrdersTab = "ALL" | MessName;
 
 const ORDER_TABS: { key: OrdersTab; label: string }[] = [
-  { key: "ALL", label: "All Orders" },
-  { key: "A Mess", label: "A Mess Orders" },
-  { key: "C Mess", label: "C Mess Orders" },
-  { key: "D Mess", label: "D Mess Orders" },
+  { key: "ALL", label: "All orders" },
+  { key: "A Mess", label: "A Mess" },
+  { key: "C Mess", label: "C Mess" },
+  { key: "D Mess", label: "D Mess" },
 ];
 
 function getAssignedMess(order: Order): MessName {
   return order.mess || getMessFromHostel(order.recipient_hostel);
-}
-
-function getMessBadgeClass(mess: MessName): string {
-  if (mess === "A Mess") return "bg-amber-100 text-amber-900 border-amber-200";
-  if (mess === "C Mess") return "bg-sky-100 text-sky-900 border-sky-200";
-  return "bg-emerald-100 text-emerald-900 border-emerald-200";
 }
 
 function OrdersContent() {
@@ -109,7 +123,7 @@ function OrdersContent() {
       setOrders(data.orders || []);
       setExcelFeedToken(data.excelFeedToken || "");
     } catch {
-      setError("Could not load orders.");
+      setError("Could not load orders. Refresh and try again.");
     } finally {
       setLoading(false);
     }
@@ -133,7 +147,7 @@ function OrdersContent() {
       });
       const data = await res.json();
       if (!res.ok) {
-        const message = data.error || "Could not update delivery status.";
+        const message = data.error || "Could not update delivery status. Check mess stock and try again.";
         setError(message);
         if (order.status !== "Delivered") {
           setStockWarningModal({
@@ -151,15 +165,15 @@ function OrdersContent() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="no-print flex flex-wrap items-center justify-between gap-3">
+    <Card padding="lg" className="space-y-6">
+      <div className="no-print flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-bold text-earth-900">
+          <h1 className="font-display text-heading font-semibold text-ink">
             Orders
           </h1>
-          <p className="text-sm text-earth-600">
-            Toggle delivered (green = delivered, red = not delivered) to finalize
-            inventory deduction.
+          <p className="mt-1 text-body text-ink-2">
+            Toggle delivered (green is delivered, red is not delivered) to
+            deduct mess inventory.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -167,61 +181,54 @@ function OrdersContent() {
             href="https://docs.google.com/spreadsheets/d/1-DnQQMRAau2hFa-jAlB6Q0oLBSk3irLHXpt5YZZ3hxo/edit?usp=sharing"
             target="_blank"
             rel="noopener noreferrer"
-            className="btn-primary text-xs py-2"
-            title="Open live Google Spreadsheet"
+            className={buttonClasses({ variant: "primary", size: "sm" })}
           >
-            <FileSpreadsheet className="h-3.5 w-3.5" />
-            Open Excel Sheet
+            <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
+            Open sheet
           </a>
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={() => setShowExcelModal(true)}
-            className="btn-secondary text-xs py-2"
-            title="Get live Excel / Google Sheets feed URLs"
+            leftIcon={<Link2 className="h-4 w-4" aria-hidden="true" />}
           >
-            <Link2 className="h-3.5 w-3.5" />
             Link to Excel
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={loadOrders}
-            className="btn-secondary text-xs py-2"
+            disabled={loading}
+            leftIcon={<RefreshCw className="h-4 w-4" aria-hidden="true" />}
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
             Refresh
-          </button>
+          </Button>
         </div>
       </div>
 
       {error && (
-        <div className="no-print rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700">
+        <Alert variant="danger" className="no-print">
           {error}
-        </div>
+        </Alert>
       )}
 
-      {/* Delivered & Not Delivered Summary */}
-      <div className="no-print grid grid-cols-2 gap-3 sm:max-w-md">
-        <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 px-4 py-3">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-800">
-            Delivered ({activeTab === "ALL" ? "All" : activeTab})
-          </p>
-          <p className="mt-0.5 text-2xl font-bold text-emerald-900">
-            {deliverySummary.deliveredProducts}
-          </p>
-        </div>
-        <div className="rounded-2xl border border-red-200 bg-red-50/70 px-4 py-3">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-red-800">
-            Not Delivered ({activeTab === "ALL" ? "All" : activeTab})
-          </p>
-          <p className="mt-0.5 text-2xl font-bold text-red-900">
-            {deliverySummary.notDeliveredProducts}
-          </p>
-        </div>
+      {/* Delivered & Not Delivered plain summary */}
+      <div className="no-print flex flex-wrap items-center gap-6 border-y hairline-divider py-4 text-body">
+        <span className="inline-flex items-center gap-2 text-ink">
+          <CheckCircle2 className="h-5 w-5 text-success" aria-hidden="true" />
+          Delivered ({activeTab === "ALL" ? "all" : activeTab}):{" "}
+          <strong className="tabular-nums">{deliverySummary.deliveredProducts}</strong>
+        </span>
+        <span className="inline-flex items-center gap-2 text-ink">
+          <XCircle className="h-5 w-5 text-danger" aria-hidden="true" />
+          Not delivered ({activeTab === "ALL" ? "all" : activeTab}):{" "}
+          <strong className="tabular-nums">{deliverySummary.notDeliveredProducts}</strong>
+        </span>
       </div>
 
-      {/* Search Bar & Mess-Based Tabs */}
-      <div className="no-print flex flex-col gap-3 rounded-2xl border border-earth-200 bg-white p-3.5 sm:p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
-        <div className="grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap sm:items-center">
+      {/* Tabs & Search */}
+      <div className="no-print flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
           {ORDER_TABS.map((tab) => {
             const active = activeTab === tab.key;
             return (
@@ -229,530 +236,367 @@ function OrdersContent() {
                 key={tab.key}
                 type="button"
                 onClick={() => setActiveTab(tab.key)}
-                className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-2.5 sm:px-3.5 py-2 text-xs font-semibold border transition ${
+                className={`inline-flex min-h-[42px] items-center justify-center gap-2 rounded-full px-4 text-small font-bold transition ${
                   active
-                    ? "bg-terracotta-600 border-terracotta-600 text-white shadow-sm"
-                    : "bg-cream border-earth-200 text-earth-700 hover:bg-earth-100"
+                    ? "bg-accent text-white shadow-accent"
+                    : "bg-soft text-ink hover:bg-blob/60"
                 }`}
               >
                 <span className="truncate">{tab.label}</span>
-                <span
-                  className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
-                    active ? "bg-white/20 text-white" : "bg-white text-earth-700"
-                  }`}
-                >
-                  {tabCounts[tab.key]}
-                </span>
+                <span className="tabular-nums">{tabCounts[tab.key]}</span>
               </button>
             );
           })}
         </div>
 
-        <div className="relative w-full sm:w-72">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-earth-600" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search by recipient name or ID..."
-            className="input-field pl-10 pr-8 py-2 text-xs"
-            aria-label="Search orders by recipient name or ID"
-          />
-          {searchQuery && (
-            <button
-              type="button"
-              onClick={() => setSearchQuery("")}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-earth-600 hover:bg-earth-100"
-              aria-label="Clear search"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          )}
-        </div>
+        <Input
+          wrapperClassName="w-full sm:w-72"
+          type="text"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="Search recipient name or ID"
+          aria-label="Search orders by recipient name or ID"
+          leftIcon={<Search className="h-4 w-4" />}
+          rightSlot={
+            searchQuery ? (
+              <IconButton
+                label="Clear search"
+                variant="ghost"
+                size="sm"
+                onClick={() => setSearchQuery("")}
+                className="h-7 w-7"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </IconButton>
+            ) : null
+          }
+        />
       </div>
 
-      {/* Mobile Stacked Order Cards (no sideways scrolling) */}
-      <div className="no-print space-y-3 md:hidden">
+      {/* Mobile Cards */}
+      <div className="no-print space-y-4 md:hidden">
         {filteredOrders.length === 0 ? (
-          <div className="rounded-2xl border border-earth-200 bg-white px-4 py-10 text-center text-sm text-earth-600 shadow-sm">
+          <p className="py-10 text-center text-body text-ink-2">
             {orders.length === 0
-              ? "No orders yet. Once buyers place orders, they will appear here."
-              : `No matching orders found${
-                  activeTab !== "ALL" ? ` in ${activeTab} Orders` : ""
-                }${searchQuery ? ` for "${searchQuery}"` : ""}.`}
-          </div>
+              ? "No orders yet."
+              : `No matching orders found${activeTab !== "ALL" ? ` in ${activeTab}` : ""}.`}
+          </p>
         ) : (
           filteredOrders.map((order) => {
             const isDelivered = order.status === "Delivered";
-            const isCancelled = order.status === "Cancelled";
             const isPendingOtp = order.status === "Pending OTP";
             const assignedMess = getAssignedMess(order);
 
             return (
-              <div
-                key={order.id}
-                className={`overflow-hidden rounded-2xl border p-4 shadow-sm space-y-3 ${
-                  isDelivered
-                    ? "border-emerald-200 bg-emerald-50/40"
-                    : isCancelled
-                    ? "border-earth-200 bg-earth-100/50 opacity-75"
-                    : "border-earth-200 bg-white"
-                }`}
-              >
+              <Panel key={order.id} padding="sm" className="space-y-3 border border-ink/10 shadow-none bg-soft/30">
                 <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="font-mono text-xs font-bold text-terracotta-700">
-                      {order.order_code}
-                    </p>
-                    <p className="text-xs font-semibold text-earth-900">
-                      {formatINR(order.subtotal)}
-                    </p>
+                  <div>
+                    <p className="text-small font-bold text-accent-text">{order.order_code}</p>
+                    <p className="text-small font-semibold tabular-nums text-ink">{formatINR(order.subtotal)}</p>
                   </div>
-                  <span
-                    className={`shrink-0 inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${getMessBadgeClass(
-                      assignedMess
-                    )}`}
-                  >
-                    {assignedMess}
-                  </span>
+                  <Badge variant="neutral">{assignedMess}</Badge>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2.5 text-xs">
-                  <div className="min-w-0">
-                    <p className="text-[10px] font-semibold uppercase tracking-wider text-earth-600">
-                      Sender
-                    </p>
-                    <p className="font-semibold text-earth-900 break-words">
-                      {order.buyer_name}
-                    </p>
-                    <p className="font-mono text-[10px] text-earth-600 break-all">
-                      {order.buyer_id}
-                    </p>
+                <div className="grid grid-cols-2 gap-3 text-small">
+                  <div>
+                    <p className="font-bold text-ink-2">Sender</p>
+                    <p className="font-semibold text-ink break-words">{order.buyer_name}</p>
+                    <p className="text-ink-2 break-all">{order.buyer_id}</p>
                   </div>
-                  <div className="min-w-0">
-                    <p className="text-[10px] font-semibold uppercase tracking-wider text-earth-600">
-                      Recipient
-                    </p>
+                  <div>
+                    <p className="font-bold text-ink-2">Recipient</p>
                     {order.is_self_gift ? (
-                      <span className="mt-0.5 inline-flex rounded-full bg-saffron-100 px-2 py-0.5 text-[10px] font-semibold text-terracotta-800">
-                        Self (At Stall)
-                      </span>
+                      <Badge variant="soft">Self (at stall)</Badge>
                     ) : (
                       <>
-                        <p className="font-semibold text-earth-900 break-words">
-                          {order.recipient_name}
-                        </p>
-                        <p className="text-[10px] text-earth-700">
-                          Hostel: <strong>{order.recipient_hostel}</strong>
-                        </p>
-                        <p className="font-mono text-[10px] text-earth-600 break-all">
-                          {order.recipient_id}
-                        </p>
+                        <p className="font-semibold text-ink break-words">{order.recipient_name}</p>
+                        <p className="text-ink-2">Hostel: {order.recipient_hostel}</p>
+                        <p className="text-ink-2 break-all">{order.recipient_id}</p>
                       </>
                     )}
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-earth-100 bg-cream/60 px-3 py-2 text-xs text-earth-800 space-y-1">
-                  <p className="break-words leading-relaxed">
-                    {order.items
-                      .map((i) => `${i.quantity}× ${i.name}`)
-                      .join(", ")}
-                    {order.soj_enabled && (
-                      <>
-                        {", "}
-                        <span className="inline-flex items-center rounded-md bg-terracotta-100 border border-terracotta-200 px-1.5 py-0.5 text-[10px] font-bold text-terracotta-800 align-baseline">
-                          SoJ
-                          {order.soj_status && order.soj_status !== "none"
-                            ? ` · ${order.soj_status}`
-                            : ""}
-                        </span>
-                      </>
-                    )}
+                <div className="border-t hairline-divider pt-2 text-small text-ink">
+                  <p className="break-words">
+                    {order.items.map((i) => `${i.quantity}x ${i.name}`).join(", ")}
+                    {order.soj_enabled ? `, SoJ (${order.soj_status || "pending"})` : ""}
                   </p>
-                  <p className="text-[10px] text-earth-600">
-                    {formatDateTime(order.created_at)}
-                  </p>
+                  <p className="text-ink-2 mt-0.5">{formatDateTime(order.created_at)}</p>
                 </div>
 
-                <div className="flex items-center gap-2 pt-0.5">
+                <div className="flex items-center gap-2 pt-1">
                   {isPendingOtp ? (
-                    <span className="flex-1 inline-flex items-center justify-center rounded-full bg-amber-100 px-3 py-2 text-xs font-semibold text-amber-800">
+                    <Badge variant="warning" className="flex-1 justify-center py-2">
                       Pending OTP
-                    </span>
-                  ) : isCancelled ? (
-                    <span className="flex-1 inline-flex items-center justify-center rounded-full bg-earth-200 px-3 py-2 text-xs font-semibold text-earth-700">
-                      Cancelled
-                    </span>
+                    </Badge>
                   ) : (
-                    <button
-                      type="button"
+                    <Button
+                      variant={isDelivered ? "success" : "danger"}
+                      size="sm"
                       disabled={busyId === order.id}
                       onClick={() => toggleDelivered(order)}
-                      className={`flex-1 inline-flex items-center justify-center gap-1.5 rounded-full px-3 py-2 text-xs font-bold text-white shadow-sm transition ${
-                        isDelivered
-                          ? "bg-emerald-600 hover:bg-emerald-700"
-                          : "bg-red-600 hover:bg-red-700"
-                      }`}
+                      className="flex-1"
+                      leftIcon={
+                        isDelivered ? (
+                          <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                        ) : (
+                          <XCircle className="h-4 w-4" aria-hidden="true" />
+                        )
+                      }
                     >
-                      <span className="h-2 w-2 rounded-full bg-white/90" />
-                      {isDelivered ? "Delivered" : "Not Delivered"}
-                    </button>
+                      {isDelivered ? "Delivered" : "Not delivered"}
+                    </Button>
                   )}
-                  <button
-                    type="button"
+                  <Button
+                    variant="secondary"
+                    size="sm"
                     onClick={() => setReceiptOrder(order)}
-                    className="inline-flex shrink-0 items-center justify-center gap-1 rounded-xl border border-earth-200 bg-white px-3 py-2 text-xs font-semibold text-earth-700 hover:bg-earth-100"
-                    title="View stored receipt"
+                    leftIcon={<Receipt className="h-4 w-4" aria-hidden="true" />}
                   >
-                    <Receipt className="h-3.5 w-3.5" />
                     Receipt
-                  </button>
+                  </Button>
                 </div>
-              </div>
+              </Panel>
             );
           })
         )}
       </div>
 
-      {/* Desktop Orders Table */}
-      <div className="no-print hidden md:block overflow-x-auto rounded-2xl border border-earth-200 bg-white shadow-sm">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b border-earth-200 bg-earth-100/70 text-xs font-semibold uppercase tracking-wider text-earth-700">
+      {/* Desktop Table */}
+      <TableContainer className="no-print hidden md:block shadow-none border border-ink/10">
+        <Table>
+          <TableHead>
             <tr>
-              <th className="px-4 py-3.5">Order</th>
-              <th className="px-4 py-3.5">Sender Name</th>
-              <th className="px-4 py-3.5">Recipient Name</th>
-              <th className="px-4 py-3.5">Hostel</th>
-              <th className="px-4 py-3.5">Items</th>
-              <th className="px-4 py-3.5">Date & Time</th>
-              <th className="px-4 py-3.5">Assigned Mess</th>
-              <th className="px-4 py-3.5 text-center">Delivered</th>
-              <th className="px-4 py-3.5 text-right">Actions</th>
+              <TableHeaderCell>Order</TableHeaderCell>
+              <TableHeaderCell>Sender</TableHeaderCell>
+              <TableHeaderCell>Recipient</TableHeaderCell>
+              <TableHeaderCell>Hostel</TableHeaderCell>
+              <TableHeaderCell>Items</TableHeaderCell>
+              <TableHeaderCell>Date</TableHeaderCell>
+              <TableHeaderCell>Mess</TableHeaderCell>
+              <TableHeaderCell className="text-center">Delivered</TableHeaderCell>
+              <TableHeaderCell className="text-right">Receipt</TableHeaderCell>
             </tr>
-          </thead>
-          <tbody className="divide-y divide-earth-100">
+          </TableHead>
+          <TableBody>
             {filteredOrders.length === 0 ? (
               <tr>
-                <td colSpan={9} className="px-4 py-10 text-center text-earth-600">
+                <td colSpan={9} className="px-4 py-10 text-center text-ink-2">
                   {orders.length === 0
-                    ? "No orders yet. Once buyers place orders, they will appear here."
-                    : `No matching orders found${
-                        activeTab !== "ALL" ? ` in ${activeTab} Orders` : ""
-                      }${searchQuery ? ` for "${searchQuery}"` : ""}.`}
+                    ? "No orders yet."
+                    : `No matching orders found${activeTab !== "ALL" ? ` in ${activeTab}` : ""}.`}
                 </td>
               </tr>
             ) : (
               filteredOrders.map((order) => {
                 const isDelivered = order.status === "Delivered";
-                const isCancelled = order.status === "Cancelled";
                 const isPendingOtp = order.status === "Pending OTP";
                 const assignedMess = getAssignedMess(order);
 
                 return (
-                  <tr
-                    key={order.id}
-                    className={
-                      isDelivered
-                        ? "bg-emerald-50/40"
-                        : isCancelled
-                        ? "bg-earth-100/50 opacity-70"
-                        : ""
-                    }
-                  >
-                    <td className="px-4 py-3 font-mono text-xs font-bold text-terracotta-700 whitespace-nowrap">
-                      {order.order_code}
-                      <p className="text-[11px] font-sans font-normal text-earth-600">
-                        {formatINR(order.subtotal)}
-                      </p>
-                    </td>
-                    <td className="px-4 py-3">
-                      <p className="font-medium text-earth-900">
-                        {order.buyer_name}
-                      </p>
-                      <p className="text-[11px] text-earth-600 font-mono">
-                        {order.buyer_id}
-                      </p>
-                    </td>
-                    <td className="px-4 py-3">
+                  <TableRow key={order.id} className={isDelivered ? "bg-success/5" : ""}>
+                    <TableCell className="whitespace-nowrap">
+                      <p className="font-bold text-accent-text">{order.order_code}</p>
+                      <p className="tabular-nums text-ink-2">{formatINR(order.subtotal)}</p>
+                    </TableCell>
+                    <TableCell>
+                      <p className="font-semibold text-ink">{order.buyer_name}</p>
+                      <p className="text-ink-2">{order.buyer_id}</p>
+                    </TableCell>
+                    <TableCell>
                       {order.is_self_gift ? (
-                        <span className="rounded-full bg-saffron-100 px-2 py-0.5 text-[11px] font-semibold text-terracotta-800">
-                          Self (At Stall)
-                        </span>
+                        <Badge variant="soft">Self (at stall)</Badge>
                       ) : (
                         <>
-                          <p className="font-medium text-earth-900">
-                            {order.recipient_name}
-                          </p>
-                          <p className="text-[11px] text-earth-600 font-mono">
-                            {order.recipient_id}
-                          </p>
+                          <p className="font-semibold text-ink">{order.recipient_name}</p>
+                          <p className="text-ink-2">{order.recipient_id}</p>
                         </>
                       )}
-                    </td>
-                    <td className="px-4 py-3 text-xs font-semibold text-earth-800">
-                      {order.is_self_gift ? "—" : order.recipient_hostel}
-                    </td>
-                    <td className="px-4 py-3 text-xs text-earth-700 min-w-[190px]">
-                      <div className="leading-relaxed">
-                        {order.items
-                          .map((i) => `${i.quantity}× ${i.name}`)
-                          .join(", ")}
-                        {order.soj_enabled && (
-                          <>
-                            {", "}
-                            <span className="inline-flex items-center rounded-md bg-terracotta-100 border border-terracotta-200 px-1.5 py-0.5 text-[10px] font-bold text-terracotta-800">
-                              SoJ
-                              {order.soj_status && order.soj_status !== "none"
-                                ? ` · ${order.soj_status}`
-                                : ""}
-                            </span>
-                          </>
-                        )}
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 text-xs text-earth-600 whitespace-nowrap">
+                    </TableCell>
+                    <TableCell className="font-semibold text-ink">
+                      {order.is_self_gift ? "None" : order.recipient_hostel}
+                    </TableCell>
+                    <TableCell className="text-ink min-w-[190px]">
+                      {order.items.map((i) => `${i.quantity}x ${i.name}`).join(", ")}
+                      {order.soj_enabled ? `, SoJ (${order.soj_status || "pending"})` : ""}
+                    </TableCell>
+                    <TableCell className="text-ink-2 whitespace-nowrap">
                       {formatDateTime(order.created_at)}
-                    </td>
-                    <td className="px-4 py-3 whitespace-nowrap">
-                      <span
-                        className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-semibold ${getMessBadgeClass(
-                          assignedMess
-                        )}`}
-                      >
-                        {assignedMess}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-center">
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap">
+                      <Badge variant="neutral">{assignedMess}</Badge>
+                    </TableCell>
+                    <TableCell className="text-center">
                       {isPendingOtp ? (
-                        <span className="inline-flex rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-semibold text-amber-800">
-                          Pending OTP
-                        </span>
-                      ) : isCancelled ? (
-                        <span className="inline-flex rounded-full bg-earth-200 px-2.5 py-1 text-[11px] font-semibold text-earth-700">
-                          Cancelled
-                        </span>
+                        <Badge variant="warning">Pending OTP</Badge>
                       ) : (
-                        <button
-                          type="button"
+                        <Button
+                          variant={isDelivered ? "success" : "danger"}
+                          size="sm"
                           disabled={busyId === order.id}
                           onClick={() => toggleDelivered(order)}
-                          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold text-white shadow-sm transition ${
-                            isDelivered
-                              ? "bg-emerald-600 hover:bg-emerald-700"
-                              : "bg-red-600 hover:bg-red-700"
-                          }`}
+                          leftIcon={
+                            isDelivered ? (
+                              <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                            ) : (
+                              <XCircle className="h-4 w-4" aria-hidden="true" />
+                            )
+                          }
                         >
-                          <span className="h-2 w-2 rounded-full bg-white/90" />
-                          {isDelivered ? "Delivered" : "Not Delivered"}
-                        </button>
+                          {isDelivered ? "Delivered" : "Not delivered"}
+                        </Button>
                       )}
-                    </td>
-                    <td className="px-4 py-3 text-right whitespace-nowrap">
-                      <div className="inline-flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => setReceiptOrder(order)}
-                          className="rounded-lg border border-earth-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-earth-700 hover:bg-earth-100"
-                          title="View stored receipt"
-                        >
-                          <Receipt className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <IconButton
+                        label="View stored receipt"
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => setReceiptOrder(order)}
+                      >
+                        <Receipt className="h-4 w-4" aria-hidden="true" />
+                      </IconButton>
+                    </TableCell>
+                  </TableRow>
                 );
               })
             )}
-          </tbody>
-        </table>
-      </div>
+          </TableBody>
+        </Table>
+      </TableContainer>
 
       {/* Stored Receipt Modal */}
       {receiptOrder && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center bg-earth-900/50 p-3 sm:p-6 backdrop-blur-sm overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-start justify-center bg-ink/45 p-3 sm:p-6 overflow-y-auto">
           <div className="relative my-auto w-full max-w-2xl">
             <div className="no-print mb-2 flex justify-end">
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="sm"
                 onClick={() => setReceiptOrder(null)}
-                className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-earth-800 shadow-md border border-earth-200 hover:bg-earth-100"
+                leftIcon={<X className="h-4 w-4" aria-hidden="true" />}
               >
-                <X className="h-3.5 w-3.5" />
                 Close
-              </button>
+              </Button>
             </div>
-            <ReceiptView order={receiptOrder} showPrintButton />
+            <div className="overflow-hidden rounded-3xl bg-white shadow-card print:rounded-none print:shadow-none">
+              <ReceiptView order={receiptOrder} showPrintButton />
+            </div>
           </div>
         </div>
       )}
 
-      {/* Link to Microsoft Excel Modal */}
-      {showExcelModal && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center bg-earth-900/50 p-3 sm:p-6 backdrop-blur-sm overflow-y-auto">
-          <div className="my-auto w-full max-w-xl max-h-[92vh] overflow-y-auto rounded-2xl border border-earth-200 bg-white p-4 sm:p-6 shadow-xl space-y-4">
-            <div className="flex items-start justify-between">
-              <div>
-                <h3 className="font-display text-xl font-bold text-earth-900">
-                  Link Live Orders to Microsoft Excel
-                </h3>
-                <p className="mt-1 text-xs text-earth-600">
-                  Use these two URLs in Excel (<strong>Data → From Web</strong>)
-                  to keep both sheets synced live.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowExcelModal(false)}
-                className="rounded-lg p-1 text-earth-600 hover:bg-earth-100"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            {(["all", "buyer"] as const).map((kind) => {
-              const origin =
-                typeof window !== "undefined" ? window.location.origin : "";
-              const url = `${origin}/api/admin/orders/feed?sheet=${kind}&token=${excelFeedToken}`;
-              return (
-                <div
-                  key={kind}
-                  className="rounded-xl border border-earth-200 bg-cream p-3.5 space-y-2"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-earth-900">
-                      {kind === "all"
-                        ? "Sheet 1: All Details (Buyer + Recipient + Status)"
-                        : "Sheet 2: Buyer Only (Name, ID, Email, Products, ₹, Status)"}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        await navigator.clipboard.writeText(url);
-                        setCopiedFeed(kind);
-                        setTimeout(() => setCopiedFeed(null), 2000);
-                      }}
-                      className="inline-flex items-center gap-1 rounded-lg border border-earth-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-earth-800 hover:bg-earth-100"
-                    >
-                      <Copy className="h-3 w-3" />
-                      {copiedFeed === kind ? "Copied!" : "Copy URL"}
-                    </button>
-                  </div>
-                  <p className="break-all font-mono text-[11px] text-earth-700 bg-white rounded-lg border border-earth-200 px-2.5 py-1.5">
-                    {url}
-                  </p>
+      {/* Link to Excel Modal */}
+      <Modal
+        open={showExcelModal}
+        onClose={() => setShowExcelModal(false)}
+        maxWidth="xl"
+        align="top"
+        title="Link live orders to Excel"
+        subtitle="Use these two URLs in Excel (Data then From Web) to keep both sheets synced live."
+      >
+        <div className="space-y-4">
+          {(["all", "buyer"] as const).map((kind) => {
+            const origin = typeof window !== "undefined" ? window.location.origin : "";
+            const url = `${origin}/api/admin/orders/feed?sheet=${kind}&token=${excelFeedToken}`;
+            return (
+              <div key={kind} className="rounded-2xl bg-soft/45 p-4 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-small font-bold text-ink">
+                    {kind === "all"
+                      ? "Sheet 1: All details (buyer, recipient, status)"
+                      : "Sheet 2: Buyer only (name, ID, email, products, amount, status)"}
+                  </span>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={async () => {
+                      await navigator.clipboard.writeText(url);
+                      setCopiedFeed(kind);
+                      setTimeout(() => setCopiedFeed(null), 2000);
+                    }}
+                    leftIcon={<Copy className="h-4 w-4" aria-hidden="true" />}
+                  >
+                    {copiedFeed === kind ? "Copied" : "Copy URL"}
+                  </Button>
                 </div>
-              );
-            })}
-
-            <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-3.5 text-xs text-emerald-900 space-y-1">
-              <p className="font-semibold">
-                Green = Delivered · Red = Undelivered (in Excel / Google Sheets):
-              </p>
-              <p>
-                Select all rows → <strong>Conditional Formatting → Custom formula</strong>:
-              </p>
-              <p className="font-mono text-[11px]">
-                • Delivered (Green): <code>=$O2=&quot;Delivered&quot;</code> (Sheet 1) / <code>=$I2=&quot;Delivered&quot;</code> (Sheet 2)
-              </p>
-              <p className="font-mono text-[11px]">
-                • Undelivered (Red): <code>=$O2=&quot;Undelivered&quot;</code> (Sheet 1) / <code>=$I2=&quot;Undelivered&quot;</code> (Sheet 2)
-              </p>
-            </div>
-
-            <div className="rounded-xl bg-amber-50 border border-amber-200 p-3.5 text-xs text-amber-900 space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs font-semibold">
-                  Google Sheets Note: <code>=IMPORTDATA</code> caches for ~1 hour!
-                </p>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    const origin =
-                      typeof window !== "undefined" ? window.location.origin : "";
-                    const script = `function syncCraftsOfJoy() {\n  var ss = SpreadsheetApp.getActiveSpreadsheet();\n  var feeds = [\n    { name: "All Details", url: "${origin}/api/admin/orders/feed?sheet=all&token=${excelFeedToken}" },\n    { name: "Buyer Only", url: "${origin}/api/admin/orders/feed?sheet=buyer&token=${excelFeedToken}" }\n  ];\n  feeds.forEach(function(f) {\n    var sheet = ss.getSheetByName(f.name) || ss.insertSheet(f.name);\n    var csv = UrlFetchApp.fetch(f.url, { muteHttpExceptions: true }).getContentText();\n    var rows = Utilities.parseCsv(csv);\n    sheet.clearContents();\n    if (rows.length > 0) {\n      sheet.getRange(1, 1, rows.length, rows[0].length).setValues(rows);\n    }\n  });\n}`;
-                    await navigator.clipboard.writeText(script);
-                    setCopiedFeed("script");
-                    setTimeout(() => setCopiedFeed(null), 2000);
-                  }}
-                  className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-amber-900 hover:bg-amber-100"
-                >
-                  <Copy className="h-3 w-3" />
-                  {copiedFeed === "script" ? "Copied Script!" : "Copy Apps Script (1-Min Sync)"}
-                </button>
-              </div>
-              <p className="text-[11px]">
-                For 1-minute auto-refresh in Google Sheets without Service Account keys: open{" "}
-                <strong>Extensions → Apps Script</strong>, paste the copied script, save, and add a{" "}
-                <strong>1-minute time trigger</strong> for <code>syncCraftsOfJoy</code>.
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Out-of-Stock / Delivery Blocked Popup */}
-      {stockWarningModal && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="delivery-warning-title"
-          onClick={() => setStockWarningModal(null)}
-        >
-          <div
-            className="w-full max-w-md rounded-2xl border border-red-200 bg-white p-6 shadow-xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-start gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-100 text-red-700">
-                <AlertTriangle className="h-5 w-5" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <h2
-                  id="delivery-warning-title"
-                  className="font-display text-lg font-bold text-earth-900"
-                >
-                  Delivery Blocked
-                </h2>
-                <p className="mt-0.5 text-xs font-medium text-earth-600">
-                  Order <span className="font-mono font-semibold">{stockWarningModal.orderCode}</span> · {stockWarningModal.mess}
+                <p className="break-all text-small text-ink-2 bg-paper rounded-xl px-3 py-2">
+                  {url}
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setStockWarningModal(null)}
-                className="rounded-lg p-1 text-earth-600 hover:bg-earth-100"
-                aria-label="Close warning popup"
+            );
+          })}
+
+          <Alert variant="success" title="Green is Delivered, red is Undelivered in Sheets">
+            Select all rows, then Conditional Formatting and Custom formula:
+            Delivered is =$O2=&quot;Delivered&quot; (Sheet 1) or =$I2=&quot;Delivered&quot; (Sheet 2).
+            Undelivered is =$O2=&quot;Undelivered&quot; (Sheet 1) or =$I2=&quot;Undelivered&quot; (Sheet 2).
+          </Alert>
+
+          <Alert variant="warning">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+              <p className="font-bold text-ink">IMPORTDATA caches for about 1 hour.</p>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={async () => {
+                  const origin = typeof window !== "undefined" ? window.location.origin : "";
+                  const script = `function syncCraftsOfJoy() {\n  var ss = SpreadsheetApp.getActiveSpreadsheet();\n  var feeds = [\n    { name: "All Details", url: "${origin}/api/admin/orders/feed?sheet=all&token=${excelFeedToken}" },\n    { name: "Buyer Only", url: "${origin}/api/admin/orders/feed?sheet=buyer&token=${excelFeedToken}" }\n  ];\n  feeds.forEach(function(f) {\n    var sheet = ss.getSheetByName(f.name) || ss.insertSheet(f.name);\n    var csv = UrlFetchApp.fetch(f.url, { muteHttpExceptions: true }).getContentText();\n    var rows = Utilities.parseCsv(csv);\n    sheet.clearContents();\n    if (rows.length > 0) {\n      sheet.getRange(1, 1, rows.length, rows[0].length).setValues(rows);\n    }\n  });\n}`;
+                  await navigator.clipboard.writeText(script);
+                  setCopiedFeed("script");
+                  setTimeout(() => setCopiedFeed(null), 2000);
+                }}
+                leftIcon={<Copy className="h-4 w-4" aria-hidden="true" />}
               >
-                <X className="h-4 w-4" />
-              </button>
+                {copiedFeed === "script" ? "Copied script" : "Copy Apps Script"}
+              </Button>
             </div>
+            <p className="text-ink">
+              For 1-minute refresh in Google Sheets, open Extensions then Apps
+              Script, paste this script, save, and add a 1-minute time trigger
+              for syncCraftsOfJoy.
+            </p>
+          </Alert>
+        </div>
+      </Modal>
 
-            <div className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-              {stockWarningModal.message}
-            </div>
-
-            <div className="mt-5 flex flex-wrap items-center justify-end gap-2">
+      {/* Delivery Blocked Popup */}
+      <Modal
+        open={stockWarningModal !== null}
+        onClose={() => setStockWarningModal(null)}
+        maxWidth="md"
+        title="Delivery blocked"
+        subtitle={
+          stockWarningModal
+            ? `Order ${stockWarningModal.orderCode}, ${stockWarningModal.mess}`
+            : undefined
+        }
+        leading={
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-danger/15 text-danger">
+            <AlertTriangle className="h-5 w-5" aria-hidden="true" />
+          </div>
+        }
+      >
+        {stockWarningModal && (
+          <>
+            <Alert variant="danger">{stockWarningModal.message}</Alert>
+            <div className="mt-6 flex flex-wrap items-center justify-end gap-4">
               <Link
                 href="/admin/inventory"
-                className="btn-secondary text-xs py-2"
+                className={buttonClasses({ variant: "link" })}
                 onClick={() => setStockWarningModal(null)}
               >
-                Go to Inventory
+                Go to inventory
               </Link>
-              <button
-                type="button"
-                onClick={() => setStockWarningModal(null)}
-                className="btn-primary text-xs py-2"
-              >
-                OK, Got It
-              </button>
+              <Button variant="primary" size="sm" onClick={() => setStockWarningModal(null)}>
+                OK
+              </Button>
             </div>
-          </div>
-        </div>
-      )}
-    </div>
+          </>
+        )}
+      </Modal>
+    </Card>
   );
 }
 

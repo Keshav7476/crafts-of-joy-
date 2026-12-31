@@ -16,6 +16,14 @@ import {
   Sparkles,
   XCircle,
 } from "lucide-react";
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  Panel,
+  buttonClasses,
+} from "@/components/ui";
 import { AdminShell } from "@/components/AdminShell";
 import { formatDateTime } from "@/lib/constants";
 import { Order, SojStatus } from "@/lib/types";
@@ -46,25 +54,19 @@ function getSojUrl(): string {
 function getStatusBadge(status?: SojStatus) {
   if (status === "approved") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold uppercase text-emerald-800">
-        <CheckCircle2 className="h-3 w-3" />
+      <Badge variant="success" icon={<CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />}>
         Approved
-      </span>
+      </Badge>
     );
   }
   if (status === "disapproved") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full border border-red-200 bg-red-50 px-2.5 py-0.5 text-[11px] font-bold uppercase text-red-700">
-        <XCircle className="h-3 w-3" />
+      <Badge variant="danger" icon={<XCircle className="h-3.5 w-3.5" aria-hidden="true" />}>
         Disapproved
-      </span>
+      </Badge>
     );
   }
-  return (
-    <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold uppercase text-amber-800">
-      Pending Review
-    </span>
-  );
+  return <Badge variant="warning">Pending review</Badge>;
 }
 
 function AdminSojContent() {
@@ -89,7 +91,7 @@ function AdminSojContent() {
       const data = await res.json();
       setSojOrders(data.sojOrders || []);
     } catch {
-      setError("Could not load Scan of Joy submissions.");
+      setError("Could not load Scan of Joy submissions. Refresh and try again.");
     } finally {
       setLoading(false);
     }
@@ -105,7 +107,7 @@ function AdminSojContent() {
     QRCode.toDataURL(url, {
       width: 320,
       margin: 2,
-      color: { dark: "#2c1e16", light: "#ffffff" },
+      color: { dark: "#153A3A", light: "#FFFFFF" },
     })
       .then((dataUrl) => setQrDataUrl(dataUrl))
       .catch(() => setQrDataUrl(""));
@@ -123,10 +125,7 @@ function AdminSojContent() {
 
   const filtered = useMemo(() => {
     if (filter === "all") return sojOrders;
-    return sojOrders.filter((o) => {
-      const st = o.soj_status || "pending";
-      return st === filter;
-    });
+    return sojOrders.filter((o) => (o.soj_status || "pending") === filter);
   }, [sojOrders, filter]);
 
   async function handleReview(
@@ -143,12 +142,12 @@ function AdminSojContent() {
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || "Could not update Scan of Joy status.");
+        setError(data.error || "Could not update Scan of Joy status. Try again.");
         return;
       }
       await loadSoj();
     } catch {
-      setError("Network error while moderating Scan of Joy.");
+      setError("Network error while moderating Scan of Joy. Try again.");
     } finally {
       setBusyId(null);
     }
@@ -165,98 +164,90 @@ function AdminSojContent() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="no-print flex flex-wrap items-center justify-between gap-3">
+    <Card padding="lg" className="space-y-6">
+      <div className="no-print flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-bold text-earth-900">
-            Scan of Joy (SoJ) Moderation
+          <h1 className="font-display text-heading font-semibold text-ink">
+            Scan of Joy moderation
           </h1>
-          <p className="text-sm text-earth-600">
-            Approve or disapprove Spotify songs, photos, voice notes &amp;
-            anonymous notes. Only <strong>Approved</strong> SoJs appear on{" "}
-            <code className="rounded bg-earth-100 px-1.5 py-0.5 font-mono text-xs">
-              /soj
-            </code>
-            .
+          <p className="mt-1 text-body text-ink-2">
+            Approve or disapprove Spotify songs, photos, voice notes, and
+            anonymous notes. Only approved items appear on /soj.
           </p>
         </div>
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="sm"
           onClick={loadSoj}
-          className="btn-secondary text-xs py-2"
+          disabled={loading}
+          leftIcon={<RefreshCw className="h-4 w-4" aria-hidden="true" />}
         >
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
           Refresh
-        </button>
+        </Button>
       </div>
 
-      {/* Printable / Downloadable SoJ QR Code Card */}
-      <div className="rounded-2xl border border-earth-200 bg-white p-4 sm:p-5 shadow-sm">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-4 min-w-0">
-            <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-xl border border-earth-200 bg-white p-1.5">
-              {qrDataUrl ? (
-                <img
-                  src={qrDataUrl}
-                  alt="Scan of Joy QR Code"
-                  className="h-full w-full object-contain"
-                />
-              ) : (
-                <QrCode className="h-10 w-10 text-earth-600" />
-              )}
-            </div>
-            <div className="min-w-0">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-terracotta-700">
-                Gift Sticker QR Code
-              </p>
-              <h2 className="font-display text-lg font-bold text-earth-900">
-                Scan to Unlock Your Scan of Joy
-              </h2>
-              <p className="mt-0.5 break-all font-mono text-xs text-earth-600">
-                {sojPublicUrl}
-              </p>
-            </div>
-          </div>
-
-          <div className="no-print flex flex-wrap items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={handleCopyQrUrl}
-              className="btn-secondary text-xs py-2"
-            >
-              <Copy className="h-3.5 w-3.5" />
-              {copiedUrl ? "Copied URL!" : "Copy Link"}
-            </button>
-            {qrDataUrl && (
-              <a
-                href={qrDataUrl}
-                download="crafts-of-joy-soj-qr.png"
-                className="btn-secondary text-xs py-2"
-              >
-                <Download className="h-3.5 w-3.5" />
-                Download QR
-              </a>
+      {/* Printable QR code card */}
+      <Panel padding="md" className="bg-soft/45 shadow-none flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-4 min-w-0">
+          <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl bg-white p-1.5">
+            {qrDataUrl ? (
+              <img
+                src={qrDataUrl}
+                alt="Scan of Joy QR code"
+                className="h-full w-full object-contain"
+              />
+            ) : (
+              <QrCode className="h-10 w-10 text-ink-2" aria-hidden="true" />
             )}
-            <button
-              type="button"
-              onClick={() => window.print()}
-              className="btn-primary text-xs py-2"
-            >
-              <Printer className="h-3.5 w-3.5" />
-              Print QR
-            </button>
+          </div>
+          <div className="min-w-0">
+            <h2 className="font-display text-subheading font-semibold text-ink">
+              Gift sticker QR code
+            </h2>
+            <p className="mt-1 break-all text-small text-ink-2">
+              {sojPublicUrl}
+            </p>
           </div>
         </div>
-      </div>
+
+        <div className="no-print flex flex-wrap items-center gap-2 shrink-0">
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={handleCopyQrUrl}
+            leftIcon={<Copy className="h-4 w-4" aria-hidden="true" />}
+          >
+            {copiedUrl ? "Copied" : "Copy link"}
+          </Button>
+          {qrDataUrl && (
+            <a
+              href={qrDataUrl}
+              download="crafts-of-joy-soj-qr.png"
+              className={buttonClasses({ variant: "secondary", size: "sm" })}
+            >
+              <Download className="h-4 w-4" aria-hidden="true" />
+              Download QR
+            </a>
+          )}
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={() => window.print()}
+            leftIcon={<Printer className="h-4 w-4" aria-hidden="true" />}
+          >
+            Print QR
+          </Button>
+        </div>
+      </Panel>
 
       {error && (
-        <div className="no-print rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700">
+        <Alert variant="danger" className="no-print">
           {error}
-        </div>
+        </Alert>
       )}
 
       {/* Filter Tabs */}
-      <div className="no-print grid grid-cols-2 gap-1.5 rounded-2xl border border-earth-200 bg-white p-2.5 shadow-sm sm:flex sm:w-fit sm:flex-wrap">
+      <div className="no-print grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
         {(
           [
             { key: "pending", label: "Pending" },
@@ -271,155 +262,127 @@ function AdminSojContent() {
               key={tab.key}
               type="button"
               onClick={() => setFilter(tab.key)}
-              className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold border transition ${
+              className={`inline-flex min-h-[42px] items-center justify-center gap-2 rounded-full px-4 text-small font-bold transition ${
                 active
-                  ? "bg-terracotta-600 border-terracotta-600 text-white shadow-sm"
-                  : "bg-cream border-earth-200 text-earth-700 hover:bg-earth-100"
+                  ? "bg-accent text-white shadow-accent"
+                  : "bg-soft text-ink hover:bg-blob/60"
               }`}
             >
               <span>{tab.label}</span>
-              <span
-                className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
-                  active ? "bg-white/20 text-white" : "bg-white text-earth-700"
-                }`}
-              >
-                {counts[tab.key]}
-              </span>
+              <span className="tabular-nums">{counts[tab.key]}</span>
             </button>
           );
         })}
       </div>
 
-      {/* SoJ Submissions List */}
-      <div className="no-print space-y-4">
+      {/* Submissions */}
+      <div className="no-print space-y-5">
         {filtered.length === 0 ? (
-          <div className="rounded-2xl border border-earth-200 bg-white p-10 text-center shadow-sm">
-            <Sparkles className="mx-auto mb-2.5 h-8 w-8 text-earth-600/50" />
-            <p className="font-display text-lg font-bold text-earth-900">
+          <Panel padding="lg" className="text-center bg-soft/35 shadow-none space-y-2">
+            <Sparkles className="mx-auto h-8 w-8 text-accent-text" aria-hidden="true" />
+            <p className="font-display text-2xl font-semibold text-ink">
               {sojOrders.length === 0
                 ? "No Scan of Joy submissions yet"
                 : `No ${filter === "all" ? "" : filter} Scan of Joy items`}
             </p>
-            <p className="mt-1 text-xs text-earth-600">
-              Confirmed orders where the buyer added a song, photo, voice note,
-              or message will appear here.
+            <p className="text-small text-ink-2">
+              Confirmed orders with a song, photo, voice note, or message appear here.
             </p>
-          </div>
+          </Panel>
         ) : (
           filtered.map((order) => {
             const itemsSummary = [
-              ...order.items.map((i) => `${i.quantity}× ${i.name}`),
+              ...order.items.map((i) => `${i.quantity}x ${i.name}`),
               "SoJ",
             ].join(", ");
             const isExpanded = expandedPlayerId === order.id;
 
             return (
-              <div
-                key={order.id}
-                className="overflow-hidden rounded-2xl border border-earth-200 bg-white p-4 sm:p-5 shadow-sm space-y-4"
-              >
+              <Panel key={order.id} padding="md" className="space-y-4">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-xs font-bold text-terracotta-700">
+                      <span className="font-mono text-small font-bold text-accent-text">
                         {order.order_code}
                       </span>
-                      <span className="rounded-full border border-earth-200 bg-cream px-2 py-0.5 text-[11px] font-semibold text-earth-800">
-                        {order.mess}
-                      </span>
+                      <Badge variant="neutral">{order.mess}</Badge>
                       {getStatusBadge(order.soj_status)}
                     </div>
-                    <p className="mt-1 text-xs text-earth-600">
+                    <p className="mt-1 text-small text-ink-2">
                       {formatDateTime(order.created_at)}
                     </p>
                   </div>
-
                   {order.soj_reviewed_by && (
-                    <span className="text-[11px] text-earth-600">
-                      Reviewed by <strong>{order.soj_reviewed_by}</strong>
+                    <span className="text-small text-ink-2">
+                      Reviewed by <strong className="text-ink">{order.soj_reviewed_by}</strong>
                     </span>
                   )}
                 </div>
 
-                {/* Order Items Summary + People */}
-                <div className="grid gap-3 text-xs sm:grid-cols-3 rounded-xl border border-earth-100 bg-cream/60 p-3">
+                <div className="grid gap-3 text-small sm:grid-cols-3 rounded-2xl bg-soft/45 p-4">
                   <div>
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-earth-600">
-                      Order Summary
-                    </p>
-                    <p className="mt-0.5 font-semibold text-earth-900 break-words">
+                    <p className="font-bold text-ink-2">Order summary</p>
+                    <p className="mt-0.5 font-semibold text-ink break-words">
                       {itemsSummary}
                     </p>
                   </div>
                   <div>
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-earth-600">
-                      Recipient (Unlock Email)
-                    </p>
-                    <p className="mt-0.5 font-semibold text-earth-900 break-words">
+                    <p className="font-bold text-ink-2">Recipient</p>
+                    <p className="mt-0.5 font-semibold text-ink break-words">
                       {order.recipient_name} ({order.recipient_hostel})
                     </p>
-                    <p className="font-mono text-[11px] text-earth-600 break-all">
-                      {order.recipient_email}
-                    </p>
+                    <p className="text-ink-2 break-all">{order.recipient_email}</p>
                   </div>
                   <div>
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-earth-600">
-                      Sender (Hidden from Recipient)
-                    </p>
-                    <p className="mt-0.5 font-semibold text-earth-900 break-words">
+                    <p className="font-bold text-ink-2">Sender (hidden)</p>
+                    <p className="mt-0.5 font-semibold text-ink break-words">
                       {order.buyer_name}
                     </p>
-                    <p className="font-mono text-[11px] text-earth-600 break-all">
-                      {order.buyer_id}
-                    </p>
+                    <p className="text-ink-2 break-all">{order.buyer_id}</p>
                   </div>
                 </div>
 
-                {/* Dedicated Song */}
                 {order.soj_spotify_track_id && (
-                  <div className="rounded-xl border border-earth-200 bg-white p-3 space-y-2.5">
+                  <div className="rounded-2xl bg-soft/35 p-4 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-3 min-w-0">
                         {order.soj_spotify_album_art ? (
                           <img
                             src={order.soj_spotify_album_art}
                             alt={order.soj_spotify_title || "Spotify track"}
-                            className="h-10 w-10 shrink-0 rounded-lg object-cover border border-earth-200"
+                            className="h-11 w-11 shrink-0 rounded-xl object-cover"
                           />
                         ) : (
-                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
-                            <Music className="h-4 w-4" />
+                          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-soft text-accent-text">
+                            <Music className="h-5 w-5" aria-hidden="true" />
                           </div>
                         )}
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-bold text-earth-900">
+                          <p className="truncate text-base font-bold text-ink">
                             {order.soj_spotify_title}
                           </p>
-                          <p className="truncate text-xs text-earth-600">
+                          <p className="truncate text-small text-ink-2">
                             {order.soj_spotify_artist}
                           </p>
                         </div>
                       </div>
-
                       <div className="flex items-center gap-2 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setExpandedPlayerId(isExpanded ? null : order.id)
-                          }
-                          className="rounded-lg border border-earth-200 bg-cream px-2.5 py-1 text-xs font-semibold text-earth-800 hover:bg-earth-100"
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => setExpandedPlayerId(isExpanded ? null : order.id)}
                         >
-                          {isExpanded ? "Hide Player" : "Preview Song"}
-                        </button>
+                          {isExpanded ? "Hide player" : "Preview song"}
+                        </Button>
                         {order.soj_spotify_url && (
                           <a
                             href={order.soj_spotify_url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800 hover:bg-emerald-100"
+                            className={buttonClasses({ variant: "link" })}
                           >
                             Spotify
-                            <ExternalLink className="h-3 w-3" />
+                            <ExternalLink className="h-4 w-4" aria-hidden="true" />
                           </a>
                         )}
                       </div>
@@ -433,120 +396,96 @@ function AdminSojContent() {
                         height="80"
                         allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
                         loading="lazy"
-                        className="rounded-lg border-0"
+                        className="rounded-xl border-0"
                       />
                     )}
                   </div>
                 )}
 
-                {/* Attached Photo */}
                 {(order.soj_photo_url || order.soj_photo_path) && (
-                  <div className="rounded-xl border border-earth-200 bg-white p-3 space-y-2">
+                  <div className="rounded-2xl bg-soft/35 p-4 space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <p className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-earth-600">
-                        <ImageIcon className="h-3.5 w-3.5 text-terracotta-600" />
-                        Attached Photo
+                      <p className="inline-flex items-center gap-1.5 text-small font-bold text-ink">
+                        <ImageIcon className="h-4 w-4 text-accent-text" aria-hidden="true" />
+                        Attached photo
                       </p>
                       {order.soj_photo_url && (
                         <a
                           href={order.soj_photo_url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-terracotta-700 hover:underline"
+                          className={buttonClasses({ variant: "link" })}
                         >
                           Open full size
-                          <ExternalLink className="h-3 w-3" />
+                          <ExternalLink className="h-4 w-4" aria-hidden="true" />
                         </a>
                       )}
                     </div>
                     {order.soj_photo_url ? (
-                      <a
-                        href={order.soj_photo_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="block"
-                      >
+                      <a href={order.soj_photo_url} target="_blank" rel="noopener noreferrer" className="block">
                         <img
                           src={order.soj_photo_url}
                           alt={`Scan of Joy photo for ${order.order_code}`}
-                          className="max-h-64 w-full rounded-lg border border-earth-200 bg-cream/40 object-contain"
+                          className="max-h-64 w-full rounded-xl bg-white object-contain"
                         />
                       </a>
                     ) : (
-                      <p className="text-xs text-amber-800">
-                        Photo file is saved, but a preview link could not be
-                        generated. Ensure the private <code>soj-media</code>{" "}
-                        bucket exists in Supabase Storage.
-                      </p>
+                      <Alert variant="warning">
+                        Photo file is saved, but a preview link could not be generated. Confirm the private soj-media bucket exists in Supabase Storage.
+                      </Alert>
                     )}
                   </div>
                 )}
 
-                {/* Attached Voice Message */}
                 {(order.soj_audio_url || order.soj_audio_path) && (
-                  <div className="rounded-xl border border-earth-200 bg-white p-3 space-y-2">
-                    <p className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-earth-600">
-                      <Mic className="h-3.5 w-3.5 text-terracotta-600" />
-                      Voice Message
+                  <div className="rounded-2xl bg-soft/35 p-4 space-y-2">
+                    <p className="inline-flex items-center gap-1.5 text-small font-bold text-ink">
+                      <Mic className="h-4 w-4 text-accent-text" aria-hidden="true" />
+                      Voice message
                     </p>
                     {order.soj_audio_url ? (
-                      <audio
-                        controls
-                        preload="metadata"
-                        src={order.soj_audio_url}
-                        className="w-full h-10"
-                      />
+                      <audio controls preload="metadata" src={order.soj_audio_url} className="w-full h-10" />
                     ) : (
-                      <p className="text-xs text-amber-800">
-                        Voice file is saved, but a playback link could not be
-                        generated. Ensure the private <code>soj-media</code>{" "}
-                        bucket exists in Supabase Storage.
-                      </p>
+                      <Alert variant="warning">
+                        Voice file is saved, but a playback link could not be generated. Confirm the private soj-media bucket exists in Supabase Storage.
+                      </Alert>
                     )}
                   </div>
                 )}
 
-                {/* Anonymous Note */}
-                <div className="rounded-xl border border-saffron-200 bg-saffron-50/50 p-3 text-sm text-earth-900">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-earth-600 mb-1">
-                    Short Note
-                  </p>
+                <div className="border-t hairline-divider pt-3 text-body text-ink">
+                  <p className="text-small font-bold text-ink-2 mb-1">Short note</p>
                   <p className="whitespace-pre-wrap break-words">
                     {order.soj_note ? `"${order.soj_note}"` : "No written note."}
                   </p>
                 </div>
 
-                {/* Approve / Disapprove Actions */}
                 <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
-                  <button
-                    type="button"
-                    disabled={
-                      busyId === order.id || order.soj_status === "disapproved"
-                    }
+                  <Button
+                    variant="dangerOutline"
+                    size="sm"
+                    disabled={busyId === order.id || order.soj_status === "disapproved"}
                     onClick={() => handleReview(order.id, "disapproved")}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-4 py-2 text-xs font-bold text-red-700 hover:bg-red-100 transition disabled:opacity-40"
+                    leftIcon={<XCircle className="h-4 w-4" aria-hidden="true" />}
                   >
-                    <XCircle className="h-4 w-4" />
                     Disapprove
-                  </button>
-                  <button
-                    type="button"
-                    disabled={
-                      busyId === order.id || order.soj_status === "approved"
-                    }
+                  </Button>
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    disabled={busyId === order.id || order.soj_status === "approved"}
                     onClick={() => handleReview(order.id, "approved")}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-5 py-2 text-xs font-bold text-white shadow-sm hover:bg-emerald-700 transition disabled:opacity-40"
+                    leftIcon={<CheckCircle2 className="h-4 w-4" aria-hidden="true" />}
                   >
-                    <CheckCircle2 className="h-4 w-4" />
                     Approve
-                  </button>
+                  </Button>
                 </div>
-              </div>
+              </Panel>
             );
           })
         )}
       </div>
-    </div>
+    </Card>
   );
 }
 

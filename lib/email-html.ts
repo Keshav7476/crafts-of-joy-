@@ -271,7 +271,7 @@ export function buildFormattedEmailHtml(
           <img src="${safeNirmaan}" alt="Nirmaan.org" height="34" style="display:block;height:34px;width:auto;border:0;" />
         </td>
         <td style="vertical-align:middle;padding:0 16px;border-left:1px solid #e5e7eb;">
-          <img src="${safeJogw}" alt="JOGW — Joy of Giving Week" height="36" style="display:block;height:36px;width:auto;border:0;" />
+          <img src="${safeJogw}" alt="JOGW, Joy of Giving Week" height="36" style="display:block;height:36px;width:auto;border:0;" />
         </td>
         <td style="vertical-align:middle;padding-left:16px;border-left:1px solid #e5e7eb;">
           <img src="${safeSamruddhi}" alt="Samruddhi SHG" height="20" style="display:block;height:20px;width:auto;border:0;" />

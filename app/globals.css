@@ -2,29 +2,252 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ============================================================================
+ * Greeting Card Theme Tokens (RGB channels for Tailwind alpha modifiers)
+ * ============================================================================ */
+:root,
+[data-page="rose"] {
+  --paper-rgb: 255 250 245;
+  --input-bg-rgb: 255 255 255;
+  --accent-rgb: 190 69 96;
+  --accent-text-rgb: 190 69 96;
+  --desk-rgb: 249 207 201;
+  --soft-rgb: 253 227 224;
+  --blob-rgb: 248 195 195;
+  --ink-rgb: 67 32 45;
+  --ink-2-rgb: 107 67 80;
+  --success-rgb: 47 107 69;
+  --danger-rgb: 179 38 30;
+  --warning-rgb: 244 201 93;
+  --grain-blend: multiply;
+  --grain-opacity: 0.18;
+}
+
+[data-page="teal"] {
+  --accent-rgb: 31 122 120;
+  --accent-text-rgb: 31 122 120;
+  --desk-rgb: 191 229 224;
+  --soft-rgb: 220 241 238;
+  --blob-rgb: 169 220 214;
+  --ink-rgb: 21 58 58;
+  --ink-2-rgb: 63 98 98;
+}
+
+[data-page="lavender"] {
+  --accent-rgb: 106 63 160;
+  --accent-text-rgb: 106 63 160;
+  --desk-rgb: 217 204 242;
+  --soft-rgb: 235 228 248;
+  --blob-rgb: 203 186 236;
+  --ink-rgb: 43 31 61;
+  --ink-2-rgb: 74 58 99;
+}
+
+[data-page="moss"] {
+  --accent-rgb: 79 107 47;
+  --accent-text-rgb: 79 107 47;
+  --desk-rgb: 211 224 188;
+  --soft-rgb: 230 238 216;
+  --blob-rgb: 195 214 162;
+  --ink-rgb: 38 51 27;
+  --ink-2-rgb: 75 93 58;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root,
+  [data-page="rose"],
+  [data-page="teal"],
+  [data-page="lavender"],
+  [data-page="moss"] {
+    --paper-rgb: 43 33 40;
+    --input-bg-rgb: 56 44 52;
+    --ink-rgb: 251 241 243;
+    --ink-2-rgb: 220 201 207;
+    --grain-blend: screen;
+    --grain-opacity: 0.12;
+  }
+
+  :root,
+  [data-page="rose"] {
+    --desk-rgb: 71 31 43;
+    --soft-rgb: 67 39 49;
+    --blob-rgb: 84 43 56;
+    --accent-text-rgb: 216 143 160;
+  }
+
+  [data-page="teal"] {
+    --desk-rgb: 23 47 50;
+    --soft-rgb: 41 47 53;
+    --blob-rgb: 40 58 62;
+    --accent-text-rgb: 121 175 174;
+  }
+
+  [data-page="lavender"] {
+    --desk-rgb: 46 29 62;
+    --soft-rgb: 53 38 59;
+    --blob-rgb: 61 41 74;
+    --accent-text-rgb: 166 140 198;
+  }
+
+  [data-page="moss"] {
+    --desk-rgb: 38 43 28;
+    --soft-rgb: 49 45 41;
+    --blob-rgb: 53 54 42;
+    --accent-text-rgb: 149 166 130;
+  }
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;
   }
 
   body {
-    background-color: #fbf7f0;
-    color: #2c1e16;
-    -webkit-font-smoothing: antialiased;
+    @apply bg-desk text-ink antialiased text-base md:text-body-lg;
+    position: relative;
+  }
+
+  /* Global fixed paper grain layer above content, hidden in print */
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+    background-size: 240px 240px;
+    background-repeat: repeat;
+    mix-blend-mode: var(--grain-blend);
+    opacity: var(--grain-opacity);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-display text-ink;
   }
 }
 
 @layer components {
+  /* Greeting card fibre texture (stretched feTurbulence, ~10% multiply) */
+  .card-surface {
+    @apply relative bg-paper rounded-3xl shadow-card overflow-hidden;
+  }
+
+  .card-surface::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-radius: inherit;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='280' height='280'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.04 0.45' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='280' height='280' filter='url(%23f)' opacity='1'/%3E%3C/svg%3E");
+    background-size: 280px 280px;
+    mix-blend-mode: multiply;
+    opacity: 0.1;
+  }
+
+  /* Thin inset keyline 14px inside the card */
+  .card-keyline {
+    position: absolute;
+    inset: 14px;
+    pointer-events: none;
+    border-radius: 1rem;
+    border: 1px solid rgb(var(--accent-rgb) / 0.28);
+  }
+
+  /* Vertical card fold crease on homepage hero (hidden below 860px) */
+  .card-fold {
+    position: absolute;
+    top: 14px;
+    bottom: 14px;
+    left: 50%;
+    width: 1px;
+    transform: translateX(-50%);
+    pointer-events: none;
+    background: linear-gradient(
+      to bottom,
+      transparent 0%,
+      rgb(var(--ink-rgb) / 0.12) 10%,
+      rgb(var(--ink-rgb) / 0.16) 50%,
+      rgb(var(--ink-rgb) / 0.12) 90%,
+      transparent 100%
+    );
+    box-shadow: 0 0 18px 2px rgb(var(--ink-rgb) / 0.08);
+  }
+
+  .card-fold-hidden-mobile {
+    display: none;
+  }
+
+  @media (min-width: 860px) {
+    .card-fold-hidden-mobile {
+      display: block;
+    }
+  }
+
+  .panel-surface {
+    @apply bg-paper rounded-3xl shadow-panel;
+  }
+
+  .hairline-divider {
+    border-color: rgb(var(--ink-rgb) / 0.16);
+  }
+
   .input-field {
-    @apply w-full rounded-xl border border-earth-200 bg-white px-4 py-2.5 text-sm text-earth-900 placeholder:text-earth-600/50 focus:border-terracotta-500 focus:outline-none focus:ring-2 focus:ring-terracotta-500/20 transition;
+    @apply w-full rounded-xl border bg-input-bg px-4 py-3 text-base text-ink placeholder:text-ink-2/70 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25 disabled:cursor-not-allowed disabled:opacity-65 transition;
+    border-color: rgb(var(--ink-rgb) / 0.22);
   }
 
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-terracotta-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-terracotta-700 active:scale-[0.99] transition disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-accent px-6 py-2.5 text-base font-bold text-white shadow-accent hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/45 focus-visible:ring-offset-2 focus-visible:ring-offset-paper active:scale-[0.99] transition disabled:cursor-not-allowed disabled:opacity-50;
   }
 
-  .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-earth-200 bg-white px-5 py-2.5 text-sm font-semibold text-earth-800 hover:bg-earth-100 transition disabled:cursor-not-allowed disabled:opacity-50;
+  .btn-link {
+    @apply inline-flex items-center gap-1.5 text-base font-semibold text-accent-text underline underline-offset-4 decoration-accent/60 hover:decoration-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 rounded-lg transition disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .art-blob-blur {
+    filter: blur(10px);
+  }
+
+  .art-petal-blur {
+    filter: blur(5px);
+  }
+}
+
+@keyframes greeting-petal-drift {
+  0% {
+    transform: translate3d(0, -10px, 0) rotate(0deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.8;
+  }
+  65% {
+    transform: translate3d(-18px, 85px, 0) rotate(110deg);
+    opacity: 0.65;
+  }
+  100% {
+    transform: translate3d(12px, 165px, 0) rotate(220deg);
+    opacity: 0;
+  }
+}
+
+.animate-greeting-petal {
+  animation-name: greeting-petal-drift;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .animate-greeting-petal {
+    animation: none !important;
+    opacity: 0 !important;
   }
 }
 
@@ -41,9 +264,14 @@
 
   html,
   body {
-    background: #ffffff !important;
+    background: #FFFFFF !important;
+    color: #000000 !important;
     margin: 0 !important;
     padding: 0 !important;
+  }
+
+  body::after {
+    display: none !important;
   }
 
   .no-print {
@@ -51,8 +279,11 @@
   }
 
   .print-receipt {
+    background: #FFFFFF !important;
+    color: #000000 !important;
     box-shadow: none !important;
     border: none !important;
+    border-radius: 0 !important;
     margin: 0 auto !important;
     padding: 0 !important;
     max-width: 100% !important;

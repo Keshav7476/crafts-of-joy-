@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ImagePlus, Mic, RotateCcw, Square, Trash2, Upload } from "lucide-react";
+import { Badge, Button, Panel } from "@/components/ui";
 
 const MAX_IMAGE_DIMENSION = 1200;
 const MAX_RECORD_SECONDS = 60;
@@ -62,7 +63,7 @@ async function compressPhotoInBrowser(file: File): Promise<Blob> {
     }
 
     // White background so transparent PNGs never turn black in JPEG
-    ctx.fillStyle = "#ffffff";
+    ctx.fillStyle = "#FFFFFF";
     ctx.fillRect(0, 0, width, height);
     ctx.drawImage(img, 0, 0, width, height);
 
@@ -179,7 +180,7 @@ export function SojMediaInputs({
       });
       const data = await res.json();
       if (!res.ok || !data.path) {
-        setPhotoError(data.error || "Could not upload photo.");
+        setPhotoError(data.error || "Could not upload photo. Try a JPG, PNG, or WebP file.");
         return;
       }
 
@@ -190,13 +191,13 @@ export function SojMediaInputs({
       onPhotoChange({
         path: data.path,
         previewUrl: nextPreview,
-        sizeInfo: `${formatBytes(file.size)} → ${formatBytes(compressed.size)}`,
+        sizeInfo: `${formatBytes(file.size)} to ${formatBytes(compressed.size)}`,
       });
     } catch (err) {
       setPhotoError(
         err instanceof Error
           ? err.message
-          : "Could not compress or upload that image."
+          : "Could not compress or upload that image. Try a smaller photo."
       );
     } finally {
       setPhotoBusy(false);
@@ -242,7 +243,7 @@ export function SojMediaInputs({
       });
       const data = await res.json();
       if (!res.ok || !data.path) {
-        setAudioError(data.error || "Could not upload voice note.");
+        setAudioError(data.error || "Could not upload voice note. Try again.");
         return;
       }
 
@@ -256,7 +257,7 @@ export function SojMediaInputs({
         sizeInfo: formatBytes(blob.size),
       });
     } catch {
-      setAudioError("Network error while uploading voice note.");
+      setAudioError("Network error while uploading voice note. Check your connection and try again.");
     } finally {
       setAudioBusy(false);
     }
@@ -272,7 +273,7 @@ export function SojMediaInputs({
     setAudioError("");
     if (file.size > MAX_AUDIO_BYTES) {
       setAudioError(
-        "Audio file exceeds 2 MB. Please upload a shorter clip (MP3/M4A/WAV/OGG) or record a voice note."
+        "Audio file exceeds 2 MB. Upload a shorter clip (MP3, M4A, WAV, or OGG) or record a voice note."
       );
       return;
     }
@@ -288,7 +289,7 @@ export function SojMediaInputs({
       typeof MediaRecorder === "undefined"
     ) {
       setAudioError(
-        "Voice recording is not supported in this browser. Try Chrome or Safari."
+        "Voice recording is not supported in this browser. Try Chrome or Safari, or upload an audio file."
       );
       return;
     }
@@ -299,7 +300,7 @@ export function SojMediaInputs({
 
       const mimeType = pickSupportedAudioMime();
       const options: MediaRecorderOptions = {
-        audioBitsPerSecond: 32000, // ~4 KB/sec -> ~240 KB for 60s
+        audioBitsPerSecond: 32000,
       };
       if (mimeType) options.mimeType = mimeType;
 
@@ -322,8 +323,7 @@ export function SojMediaInputs({
         streamRef.current = null;
         setRecording(false);
 
-        const resolvedMime =
-          recorder.mimeType || mimeType || "audio/webm";
+        const resolvedMime = recorder.mimeType || mimeType || "audio/webm";
         const blob = new Blob(chunksRef.current, { type: resolvedMime });
         chunksRef.current = [];
         if (blob.size > 500) {
@@ -346,7 +346,7 @@ export function SojMediaInputs({
       }, 1000);
     } catch {
       setAudioError(
-        "Microphone access denied. Please allow microphone permission in your browser settings."
+        "Microphone access denied. Allow microphone permission in your browser settings and try again."
       );
     }
   }
@@ -377,20 +377,20 @@ export function SojMediaInputs({
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       {/* Photo Upload (Auto-Compressed) */}
-      <div className="rounded-xl border border-earth-200 bg-cream/40 p-4 space-y-3">
+      <Panel padding="sm" className="space-y-3 border border-ink/10 shadow-none bg-soft/45">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-earth-700">
-              Add a Photo (optional)
+            <p className="text-small font-bold text-ink">
+              Photo (optional)
             </p>
-            <p className="text-[11px] text-earth-600 mt-0.5">
-              Auto-compressed (~150–250 KB) before upload
+            <p className="text-small text-ink-2 mt-0.5">
+              Auto-compressed before upload.
             </p>
           </div>
           {photoSizeInfo && (
-            <span className="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-800">
+            <Badge variant="successSoft" className="shrink-0">
               {photoSizeInfo}
-            </span>
+            </Badge>
           )}
         </div>
 
@@ -403,30 +403,31 @@ export function SojMediaInputs({
         />
 
         {photoPath && photoPreviewUrl ? (
-          <div className="space-y-2.5">
+          <div className="space-y-3">
             <img
               src={photoPreviewUrl}
               alt="Scan of Joy photo preview"
-              className="max-h-48 w-full rounded-xl border border-earth-200 bg-white object-contain"
+              className="max-h-48 w-full rounded-xl bg-paper object-contain"
             />
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                variant="secondary"
+                size="sm"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={photoBusy}
-                className="btn-secondary flex-1 text-xs py-1.5"
+                className="flex-1"
               >
                 Replace
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
+                variant="dangerOutline"
+                size="sm"
                 onClick={handleRemovePhoto}
                 disabled={photoBusy}
-                className="inline-flex items-center justify-center gap-1 rounded-xl border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100"
+                leftIcon={<Trash2 className="h-4 w-4" aria-hidden="true" />}
               >
-                <Trash2 className="h-3.5 w-3.5" />
                 Remove
-              </button>
+              </Button>
             </div>
           </div>
         ) : (
@@ -434,35 +435,33 @@ export function SojMediaInputs({
             type="button"
             onClick={() => fileInputRef.current?.click()}
             disabled={photoBusy}
-            className="flex w-full flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-earth-200 bg-white px-4 py-6 text-xs font-semibold text-earth-700 hover:border-terracotta-400 hover:bg-terracotta-50/40 transition disabled:opacity-60"
+            className="flex w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-ink/25 bg-paper px-4 py-6 text-small font-bold text-ink hover:bg-soft/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/45 transition disabled:opacity-60"
           >
-            <ImagePlus className="h-5 w-5 text-terracotta-600" />
-            <span>
-              {photoBusy ? "Compressing & Uploading..." : "Choose or Take Photo"}
-            </span>
+            <ImagePlus className="h-5 w-5 text-accent-text" aria-hidden="true" />
+            <span>{photoBusy ? "Uploading photo..." : "Choose photo"}</span>
           </button>
         )}
 
         {photoError && (
-          <p className="text-xs font-medium text-red-600">{photoError}</p>
+          <p className="text-small font-medium text-danger">{photoError}</p>
         )}
-      </div>
+      </Panel>
 
-      {/* Voice Recording (Max 60s) */}
-      <div className="rounded-xl border border-earth-200 bg-cream/40 p-4 space-y-3">
+      {/* Voice Recording / Audio Upload */}
+      <Panel padding="sm" className="space-y-3 border border-ink/10 shadow-none bg-soft/45">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-earth-700">
-              Voice Note (optional)
+            <p className="text-small font-bold text-ink">
+              Voice note (optional)
             </p>
-            <p className="text-[11px] text-earth-600 mt-0.5">
-              Record (max {MAX_RECORD_SECONDS}s) or upload audio (max 2 MB)
+            <p className="text-small text-ink-2 mt-0.5">
+              Record up to {MAX_RECORD_SECONDS} seconds or upload up to 2 MB.
             </p>
           </div>
           {audioSizeInfo && (
-            <span className="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-800">
+            <Badge variant="successSoft" className="shrink-0">
               {audioSizeInfo}
-            </span>
+            </Badge>
           )}
         </div>
 
@@ -475,53 +474,55 @@ export function SojMediaInputs({
         />
 
         {recording ? (
-          <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-red-200 bg-red-50/70 px-4 py-4">
-            <div className="flex items-center gap-2 text-xs font-bold text-red-700">
-              <span className="h-2.5 w-2.5 rounded-full bg-red-600 animate-pulse" />
+          <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-danger/35 bg-danger/10 px-4 py-5">
+            <div className="flex items-center gap-2 text-small font-bold text-danger tabular-nums">
+              <span className="h-2.5 w-2.5 rounded-full bg-danger" aria-hidden="true" />
               Recording {formatTimer(recordSeconds)} / {formatTimer(MAX_RECORD_SECONDS)}
             </div>
-            <button
-              type="button"
+            <Button
+              variant="danger"
+              size="sm"
               onClick={stopRecording}
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-red-600 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-red-700"
+              leftIcon={<Square className="h-3.5 w-3.5 fill-white" aria-hidden="true" />}
             >
-              <Square className="h-3.5 w-3.5 fill-white" />
-              Stop &amp; Save
-            </button>
+              Stop and save
+            </Button>
           </div>
         ) : audioBusy ? (
-          <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-earth-200 bg-white px-4 py-6 text-xs font-semibold text-earth-700">
-            <Mic className="h-5 w-5 text-terracotta-600 animate-pulse" />
+          <div className="flex flex-col items-center justify-center gap-2 rounded-xl bg-paper px-4 py-6 text-small font-semibold text-ink">
+            <Mic className="h-5 w-5 text-accent-text" aria-hidden="true" />
             Uploading voice note...
           </div>
         ) : audioPath && audioPreviewUrl ? (
-          <div className="space-y-2.5">
+          <div className="space-y-3">
             <audio controls src={audioPreviewUrl} className="w-full h-10" />
             <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="sm"
                 onClick={startRecording}
-                className="btn-secondary flex-1 text-xs py-1.5 px-2.5"
+                className="flex-1"
+                leftIcon={<RotateCcw className="h-4 w-4" aria-hidden="true" />}
               >
-                <RotateCcw className="h-3.5 w-3.5" />
-                Re-record
-              </button>
-              <button
-                type="button"
+                Record again
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
                 onClick={() => audioFileInputRef.current?.click()}
-                className="btn-secondary flex-1 text-xs py-1.5 px-2.5"
+                className="flex-1"
+                leftIcon={<Upload className="h-4 w-4" aria-hidden="true" />}
               >
-                <Upload className="h-3.5 w-3.5" />
-                Upload
-              </button>
-              <button
-                type="button"
+                Upload file
+              </Button>
+              <Button
+                variant="dangerOutline"
+                size="sm"
                 onClick={handleRemoveAudio}
-                className="inline-flex items-center justify-center gap-1 rounded-xl border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100"
+                leftIcon={<Trash2 className="h-4 w-4" aria-hidden="true" />}
               >
-                <Trash2 className="h-3.5 w-3.5" />
                 Remove
-              </button>
+              </Button>
             </div>
           </div>
         ) : (
@@ -529,26 +530,26 @@ export function SojMediaInputs({
             <button
               type="button"
               onClick={startRecording}
-              className="flex w-full flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-earth-200 bg-white px-3 py-5 text-xs font-semibold text-earth-700 hover:border-terracotta-400 hover:bg-terracotta-50/40 transition"
+              className="flex w-full flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-ink/25 bg-paper px-3 py-5 text-small font-bold text-ink hover:bg-soft/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/45 transition"
             >
-              <Mic className="h-5 w-5 text-terracotta-600" />
+              <Mic className="h-5 w-5 text-accent-text" aria-hidden="true" />
               <span>Record</span>
             </button>
             <button
               type="button"
               onClick={() => audioFileInputRef.current?.click()}
-              className="flex w-full flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-earth-200 bg-white px-3 py-5 text-xs font-semibold text-earth-700 hover:border-terracotta-400 hover:bg-terracotta-50/40 transition"
+              className="flex w-full flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-ink/25 bg-paper px-3 py-5 text-small font-bold text-ink hover:bg-soft/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/45 transition"
             >
-              <Upload className="h-5 w-5 text-terracotta-600" />
-              <span>Upload Audio</span>
+              <Upload className="h-5 w-5 text-accent-text" aria-hidden="true" />
+              <span>Upload audio</span>
             </button>
           </div>
         )}
 
         {audioError && (
-          <p className="text-xs font-medium text-red-600">{audioError}</p>
+          <p className="text-small font-medium text-danger">{audioError}</p>
         )}
-      </div>
+      </Panel>
     </div>
   );
 }

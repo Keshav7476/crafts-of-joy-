@@ -11,10 +11,19 @@ import {
   Mic,
   Music,
   RefreshCw,
-  ShieldCheck,
-  Sparkles,
 } from "lucide-react";
-import { Navbar } from "@/components/Navbar";
+import {
+  Alert,
+  ArtBlob,
+  Badge,
+  Button,
+  Card,
+  Input,
+  Navbar,
+  PageBackground,
+  Panel,
+  buttonClasses,
+} from "@/components/ui";
 import { ALLOWED_DOMAIN, formatDateTime } from "@/lib/constants";
 import { SafeRecipientSoj } from "@/lib/types";
 import {
@@ -50,13 +59,13 @@ export default function RecipientSojPage() {
         });
         const data = await res.json();
         if (!res.ok) {
-          setError(data.error || "Unable to load your Scan of Joy.");
+          setError(data.error || "Unable to load your Scan of Joy. Please refresh and try again.");
           setSojItems([]);
           return;
         }
         setSojItems((data.sojItems || []) as SafeRecipientSoj[]);
       } catch {
-        setError("Network error while loading your Scan of Joy.");
+        setError("Network error while loading your Scan of Joy. Check your connection and try again.");
       } finally {
         setLoading(false);
       }
@@ -73,7 +82,10 @@ export default function RecipientSojPage() {
         const sb = getSupabaseBrowserClient();
         if (sb) {
           const handleSession = async (
-            session: { access_token?: string; user?: { email?: string | null } } | null
+            session: {
+              access_token?: string;
+              user?: { email?: string | null };
+            } | null
           ) => {
             if (!active) return;
             if (session?.access_token && session.user?.email) {
@@ -83,7 +95,7 @@ export default function RecipientSojPage() {
                 setAccessToken("");
                 setSojItems([]);
                 setError(
-                  `Only ${ALLOWED_DOMAIN} accounts can access Scan of Joy. Please sign in with your BITS Goa email.`
+                  `Only ${ALLOWED_DOMAIN} accounts can access Scan of Joy. Sign in with your BITS Goa email.`
                 );
                 await sb.auth.signOut();
                 return;
@@ -133,7 +145,7 @@ export default function RecipientSojPage() {
     try {
       const sb = getSupabaseBrowserClient();
       if (!sb) {
-        setError("Google Sign-In is not configured.");
+        setError("Google sign-in is not configured yet. Contact the stall admin.");
         setLoggingIn(false);
         return;
       }
@@ -153,7 +165,7 @@ export default function RecipientSojPage() {
         setLoggingIn(false);
       }
     } catch {
-      setError("Could not start Google Sign-In.");
+      setError("Could not start Google sign-in. Try again in a moment.");
       setLoggingIn(false);
     }
   }
@@ -163,7 +175,7 @@ export default function RecipientSojPage() {
     setError("");
     const clean = demoEmailInput.trim().toLowerCase();
     if (!isValidBitsEmail(clean)) {
-      setError(`Please enter a valid ${ALLOWED_DOMAIN} email.`);
+      setError(`Enter a valid ${ALLOWED_DOMAIN} email address.`);
       return;
     }
     sessionStorage.setItem("coj_soj_demo_email", clean);
@@ -184,189 +196,170 @@ export default function RecipientSojPage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-cream">
+    <PageBackground theme="moss">
       <Navbar showAdminLink={false} />
 
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
+      <main className="flex-1 px-4 py-8 sm:px-6 sm:py-12">
         {!checked ? (
-          <div className="rounded-2xl border border-earth-200 bg-white p-10 text-center text-sm text-earth-600 shadow-sm">
+          <Card padding="lg" className="max-w-xl text-center text-body text-ink-2">
             Loading Scan of Joy...
-          </div>
+          </Card>
         ) : !userEmail ? (
-          <div className="mx-auto max-w-md rounded-3xl border border-earth-200 bg-white p-6 sm:p-8 text-center shadow-sm">
-            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-terracotta-50 text-terracotta-600">
-              <Sparkles className="h-7 w-7" />
-            </div>
-            <h1 className="font-display text-2xl sm:text-3xl font-bold text-earth-900">
-              Scan of Joy (SoJ)
+          <Card padding="lg" className="max-w-lg text-center space-y-5">
+            <ArtBlob variant="gift" />
+            <h1 className="font-display text-heading font-semibold text-ink">
+              Scan of <em className="italic text-accent-text">Joy</em>
             </h1>
-            <p className="mt-2 text-sm text-earth-600 leading-relaxed">
-              Someone gifted you a handmade Craft of Joy with a{" "}
-              <strong>personalized Scan of Joy</strong> — a song, photo, voice
-              note, or anonymous message! Sign in with your{" "}
-              <strong>BITS Google email</strong> to unlock gifts sent to you.
+            <p className="mx-auto max-w-[46ch] text-body text-ink-2">
+              Someone gifted you a handmade Craft of Joy with a personalized
+              song, photo, voice note, or anonymous message. Sign in with your
+              BITS Google email to unlock gifts sent to you.
             </p>
 
             {error && (
-              <p className="mt-4 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
+              <Alert variant="danger" className="text-left">
                 {error}
-              </p>
+              </Alert>
             )}
 
-            <div className="mt-6">
+            <div className="pt-2">
               {isSupabaseClientConfigured ? (
-                <button
-                  type="button"
+                <Button
+                  variant="primary"
+                  size="lg"
+                  loading={loggingIn}
                   onClick={handleGoogleLogin}
-                  disabled={loggingIn}
-                  className="btn-primary w-full py-3"
+                  className="w-full"
+                  rightIcon={<ArrowRight className="h-4 w-4" aria-hidden="true" />}
                 >
-                  {loggingIn
-                    ? "Redirecting to Google..."
-                    : "Login with BITS Google"}
-                  <ArrowRight className="h-4 w-4" />
-                </button>
+                  {loggingIn ? "Redirecting..." : "Login with BITS Google"}
+                </Button>
               ) : (
-                <form onSubmit={handleDemoLogin} className="space-y-3 text-left">
-                  <label className="block text-xs font-semibold text-earth-700">
-                    Recipient Email (Demo Mode)
-                  </label>
-                  <input
+                <form onSubmit={handleDemoLogin} className="space-y-4 text-left">
+                  <Input
+                    label="Recipient email (Demo Mode)"
                     type="email"
                     value={demoEmailInput}
                     onChange={(e) => setDemoEmailInput(e.target.value)}
                     placeholder={`f20251103${ALLOWED_DOMAIN}`}
-                    className="input-field"
                     required
                   />
-                  <button type="submit" className="btn-primary w-full py-3">
-                    Unlock My Scan of Joy
-                    <ArrowRight className="h-4 w-4" />
-                  </button>
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    size="lg"
+                    className="w-full"
+                    rightIcon={<ArrowRight className="h-4 w-4" aria-hidden="true" />}
+                  >
+                    Unlock gifts
+                  </Button>
                 </form>
               )}
             </div>
 
-            <p className="mt-4 flex items-center justify-center gap-1.5 text-[11px] text-earth-600">
-              <ShieldCheck className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
-              Restricted to{" "}
-              <code className="rounded bg-earth-100 px-1.5 py-0.5 font-mono text-earth-800">
-                {ALLOWED_DOMAIN}
-              </code>{" "}
-              accounts.
+            <p className="text-small text-ink-2">
+              Restricted to {ALLOWED_DOMAIN} accounts.
             </p>
-          </div>
+          </Card>
         ) : (
-          <div className="space-y-6">
-            {/* Signed-in Header */}
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-earth-200 bg-white px-5 py-4 shadow-sm">
-              <div className="min-w-0">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-terracotta-700">
-                  Scan of Joy
-                </p>
-                <h1 className="font-display text-xl sm:text-2xl font-bold text-earth-900">
-                  Your Gift Dedications
-                </h1>
-                <p className="truncate text-xs text-earth-600">
-                  Signed in as <strong className="text-earth-900">{userEmail}</strong>
-                </p>
+          <div className="mx-auto max-w-3xl space-y-6">
+            <Card padding="md">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div className="min-w-0">
+                  <h1 className="font-display text-heading font-semibold text-ink">
+                    Your gift <em className="italic text-accent-text">dedications</em>
+                  </h1>
+                  <p className="mt-1 truncate text-small text-ink-2">
+                    Signed in as {userEmail}.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() =>
+                      fetchSoj(
+                        accessToken
+                          ? { token: accessToken }
+                          : { demoEmail: userEmail }
+                      )
+                    }
+                    leftIcon={<RefreshCw className="h-4 w-4" aria-hidden="true" />}
+                  >
+                    Refresh
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={handleLogout}
+                    leftIcon={<LogOut className="h-4 w-4" aria-hidden="true" />}
+                  >
+                    Switch
+                  </Button>
+                </div>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={() =>
-                    fetchSoj(
-                      accessToken
-                        ? { token: accessToken }
-                        : { demoEmail: userEmail }
-                    )
-                  }
-                  className="btn-secondary text-xs py-2 px-3"
-                >
-                  <RefreshCw
-                    className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`}
-                  />
-                  Refresh
-                </button>
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  className="inline-flex items-center gap-1 rounded-xl border border-earth-200 bg-white px-3 py-2 text-xs font-semibold text-earth-700 hover:bg-earth-100"
-                >
-                  <LogOut className="h-3.5 w-3.5" />
-                  Switch
-                </button>
-              </div>
-            </div>
+            </Card>
 
-            {error && (
-              <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-                {error}
-              </div>
-            )}
+            {error && <Alert variant="danger">{error}</Alert>}
 
             {loading ? (
-              <div className="rounded-2xl border border-earth-200 bg-white p-10 text-center text-sm text-earth-600 shadow-sm">
-                Unlocking your Scan of Joy messages...
-              </div>
+              <Panel padding="lg" className="text-center text-body text-ink-2">
+                Loading your Scan of Joy messages...
+              </Panel>
             ) : sojItems.length === 0 ? (
-              <div className="rounded-2xl border border-earth-200 bg-white p-8 sm:p-10 text-center shadow-sm">
-                <Music className="mx-auto mb-3 h-10 w-10 text-earth-600/50" />
-                <p className="font-display text-lg font-bold text-earth-900">
+              <Panel padding="lg" className="text-center space-y-4">
+                <ArtBlob variant="ribbon" />
+                <p className="font-display text-2xl font-semibold text-ink">
                   No approved Scan of Joy messages yet
                 </p>
-                <p className="mt-1.5 text-sm text-earth-600 max-w-md mx-auto">
+                <p className="mx-auto max-w-[46ch] text-body text-ink-2">
                   If someone sent you a gift with a Scan of Joy, it will appear
-                  right here once reviewed and approved by our Crafts of Joy
-                  team.
+                  here once approved by the Crafts of Joy team.
                 </p>
-                <Link href="/" className="btn-secondary mt-5 inline-flex text-xs">
-                  Visit Crafts of Joy Home
+                <Link
+                  href="/"
+                  className={buttonClasses({ variant: "link" })}
+                >
+                  Return to home
                 </Link>
-              </div>
+              </Panel>
             ) : (
-              <div className="space-y-5">
-                <p className="text-xs font-semibold uppercase tracking-wider text-earth-600 px-1">
-                  {sojItems.length} Dedicated Gift
-                  {sojItems.length === 1 ? "" : "s"} Found
+              <div className="space-y-6">
+                <p className="text-small font-semibold text-ink-2 px-1">
+                  {sojItems.length} dedicated gift{sojItems.length === 1 ? "" : "s"} found.
                 </p>
 
                 {sojItems.map((item, idx) => (
-                  <article
-                    key={item.id}
-                    className="overflow-hidden rounded-3xl border border-earth-200 bg-white shadow-sm"
-                  >
-                    {/* Gift Product Attribution Banner (identifies which gift this SoJ came with) */}
-                    <div className="border-b border-earth-200 bg-saffron-50/70 px-5 py-3.5 flex flex-wrap items-center justify-between gap-2">
+                  <Card key={item.id} padding="none">
+                    <div className="border-b hairline-divider bg-soft/60 px-6 py-4 flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2 min-w-0">
-                        <Gift className="h-4 w-4 shrink-0 text-terracotta-600" />
-                        <p className="text-xs font-semibold text-earth-900">
-                          {sojItems.length > 1 ? `Gift #${idx + 1} · ` : ""}
-                          Came with:{" "}
-                          <span className="text-terracotta-800">
+                        <Gift className="h-4 w-4 shrink-0 text-accent-text" aria-hidden="true" />
+                        <p className="text-small font-bold text-ink">
+                          {sojItems.length > 1 ? `Gift ${idx + 1}: ` : ""}
+                          Came with{" "}
+                          <span className="text-accent-text">
                             {item.items
-                              .map((p) => `${p.quantity}× ${p.name}`)
+                              .map((p) => `${p.quantity}x ${p.name}`)
                               .join(", ")}
                           </span>
                         </p>
                       </div>
-                      <span className="shrink-0 rounded-full border border-earth-200 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-earth-700">
-                        {item.mess} · {formatDateTime(item.created_at)}
-                      </span>
+                      <Badge variant="neutral">
+                        {item.mess}, {formatDateTime(item.created_at)}
+                      </Badge>
                     </div>
 
-                    <div className="p-5 sm:p-6 space-y-5">
-                      {/* Spotify Player */}
+                    <div className="p-6 space-y-6">
                       {item.soj_spotify_track_id && (
                         <div className="space-y-3">
-                          <div className="flex items-center justify-between gap-3">
-                            <div className="flex items-center gap-2 min-w-0">
-                              <Music className="h-4 w-4 shrink-0 text-emerald-600" />
+                          <div className="flex flex-wrap items-center justify-between gap-3">
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <Music className="h-4 w-4 shrink-0 text-success" aria-hidden="true" />
                               <div className="min-w-0">
-                                <p className="truncate text-sm font-bold text-earth-900">
+                                <p className="truncate text-base font-bold text-ink">
                                   {item.soj_spotify_title}
                                 </p>
-                                <p className="truncate text-xs text-earth-600">
+                                <p className="truncate text-small text-ink-2">
                                   {item.soj_spotify_artist}
                                 </p>
                               </div>
@@ -376,10 +369,10 @@ export default function RecipientSojPage() {
                                 href={item.soj_spotify_url}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="shrink-0 inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 transition"
+                                className={buttonClasses({ variant: "link" })}
                               >
                                 Open in Spotify
-                                <ExternalLink className="h-3 w-3" />
+                                <ExternalLink className="h-4 w-4" aria-hidden="true" />
                               </a>
                             )}
                           </div>
@@ -396,22 +389,21 @@ export default function RecipientSojPage() {
                         </div>
                       )}
 
-                      {/* Photo Dedication */}
                       {item.soj_photo_url && (
                         <div className="space-y-2">
                           <div className="flex items-center justify-between gap-2">
-                            <p className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-terracotta-700">
-                              <ImageIcon className="h-3.5 w-3.5" />
-                              A Photo For You
+                            <p className="inline-flex items-center gap-1.5 text-small font-bold text-ink">
+                              <ImageIcon className="h-4 w-4 text-accent-text" aria-hidden="true" />
+                              Photo for you
                             </p>
                             <a
                               href={item.soj_photo_url}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-terracotta-700 hover:underline"
+                              className={buttonClasses({ variant: "link" })}
                             >
                               View full size
-                              <ExternalLink className="h-3 w-3" />
+                              <ExternalLink className="h-4 w-4" aria-hidden="true" />
                             </a>
                           </div>
                           <a
@@ -423,18 +415,17 @@ export default function RecipientSojPage() {
                             <img
                               src={item.soj_photo_url}
                               alt="Dedicated Scan of Joy photo"
-                              className="max-h-[460px] w-full rounded-2xl border border-earth-200 bg-cream/40 object-contain"
+                              className="max-h-[460px] w-full rounded-2xl bg-soft/30 object-contain"
                             />
                           </a>
                         </div>
                       )}
 
-                      {/* Voice Message */}
                       {item.soj_audio_url && (
-                        <div className="rounded-2xl border border-earth-200 bg-cream/50 p-4 space-y-2">
-                          <p className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-terracotta-700">
-                            <Mic className="h-3.5 w-3.5" />
-                            Voice Message
+                        <div className="rounded-2xl bg-soft/50 p-4 space-y-2">
+                          <p className="inline-flex items-center gap-1.5 text-small font-bold text-ink">
+                            <Mic className="h-4 w-4 text-accent-text" aria-hidden="true" />
+                            Voice message
                           </p>
                           <audio
                             controls
@@ -445,29 +436,28 @@ export default function RecipientSojPage() {
                         </div>
                       )}
 
-                      {/* Anonymous Note */}
                       {item.soj_note && (
-                        <div className="rounded-2xl border border-terracotta-200/70 bg-cream/70 p-4 sm:p-5">
-                          <p className="text-[10px] font-bold uppercase tracking-widest text-terracotta-700 mb-1.5">
-                            Anonymous Note For You
+                        <div className="border-t hairline-divider pt-5">
+                          <p className="text-small font-bold text-ink-2 mb-1">
+                            Anonymous note
                           </p>
-                          <p className="text-sm sm:text-base text-earth-900 leading-relaxed whitespace-pre-wrap">
+                          <p className="text-body text-ink leading-relaxed whitespace-pre-wrap max-w-[60ch]">
                             &ldquo;{item.soj_note}&rdquo;
                           </p>
                         </div>
                       )}
 
-                      <p className="text-[11px] text-earth-600 text-right">
-                        Sent anonymously with love via Crafts of Joy (JOGW)
+                      <p className="text-small text-ink-2 text-right">
+                        Sent anonymously with love via Crafts of Joy (JOGW).
                       </p>
                     </div>
-                  </article>
+                  </Card>
                 ))}
               </div>
             )}
           </div>
         )}
       </main>
-    </div>
+    </PageBackground>
   );
 }

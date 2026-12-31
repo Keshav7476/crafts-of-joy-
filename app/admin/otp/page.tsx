@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Clock, KeyRound, RefreshCw } from "lucide-react";
+import { Badge, Button, Card, Panel } from "@/components/ui";
 import { AdminShell } from "@/components/AdminShell";
 import { formatINR, MESSES } from "@/lib/constants";
 import { MessName, Order } from "@/lib/types";
@@ -15,10 +16,10 @@ const OTP_TABS: { key: OtpTab; label: string }[] = [
   { key: "D Mess", label: "D Mess" },
 ];
 
-function getMessBadgeClass(mess: MessName): string {
-  if (mess === "A Mess") return "bg-amber-100 text-amber-900 border border-amber-200";
-  if (mess === "C Mess") return "bg-sky-100 text-sky-900 border border-sky-200";
-  return "bg-emerald-100 text-emerald-900 border border-emerald-200";
+function getMessBadgeVariant(mess: MessName): "accent" | "soft" | "neutral" {
+  if (mess === "A Mess") return "soft";
+  if (mess === "C Mess") return "neutral";
+  return "soft";
 }
 
 function OtpContent() {
@@ -78,37 +79,41 @@ function OtpContent() {
     [pendingOrders, activeTab]
   );
 
-  function getRemaining(iso: string): string {
-    const sec = Math.max(0, Math.floor((new Date(iso).getTime() - now) / 1000));
+  function getRemainingSec(iso: string): number {
+    return Math.max(0, Math.floor((new Date(iso).getTime() - now) / 1000));
+  }
+
+  function formatRemaining(iso: string): string {
+    const sec = getRemainingSec(iso);
     const m = Math.floor(sec / 60);
     const s = sec % 60;
     return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <Card padding="lg" className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-bold text-earth-900">
-            Live Stall OTPs
+          <h1 className="font-display text-heading font-semibold text-ink">
+            Live stall OTPs
           </h1>
-          <p className="text-sm text-earth-600">
-            Auto-refreshes every 5 seconds. Give the matching 6-digit OTP to the
+          <p className="mt-1 text-body text-ink-2">
+            Refreshes every 5 seconds. Give the matching 6-digit OTP to the
             buyer standing at the stall.
           </p>
         </div>
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="sm"
           onClick={loadOtps}
-          className="btn-secondary text-xs py-2"
+          disabled={loading}
+          leftIcon={<RefreshCw className="h-4 w-4" aria-hidden="true" />}
         >
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
           Refresh
-        </button>
+        </Button>
       </div>
 
-      {/* Mess Filter Tabs */}
-      <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-earth-200 bg-white p-2.5 shadow-sm sm:flex sm:flex-wrap sm:items-center sm:p-3">
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
         {OTP_TABS.map((tab) => {
           const active = activeTab === tab.key;
           return (
@@ -116,111 +121,87 @@ function OtpContent() {
               key={tab.key}
               type="button"
               onClick={() => setActiveTab(tab.key)}
-              className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold border transition ${
+              className={`inline-flex min-h-[42px] items-center justify-center gap-2 rounded-full px-4 text-small font-bold transition ${
                 active
-                  ? "bg-terracotta-600 border-terracotta-600 text-white shadow-sm"
-                  : "bg-cream border-earth-200 text-earth-700 hover:bg-earth-100"
+                  ? "bg-accent text-white shadow-accent"
+                  : "bg-soft text-ink hover:bg-blob/60"
               }`}
             >
               {tab.label}
-              <span
-                className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
-                  active ? "bg-white/20 text-white" : "bg-white text-earth-700"
-                }`}
-              >
-                {tabCounts[tab.key]}
-              </span>
+              <span className="tabular-nums">{tabCounts[tab.key]}</span>
             </button>
           );
         })}
       </div>
 
       {visibleOrdersCount === 0 ? (
-        <div className="rounded-2xl border border-earth-200 bg-white p-12 text-center shadow-sm">
-          <KeyRound className="mx-auto mb-3 h-10 w-10 text-earth-600/50" />
-          <p className="font-display text-lg font-bold text-earth-900">
+        <Panel padding="lg" className="text-center border border-ink/10 shadow-none bg-soft/35 space-y-2">
+          <KeyRound className="mx-auto h-9 w-9 text-accent-text" aria-hidden="true" />
+          <p className="font-display text-2xl font-semibold text-ink">
             {activeTab === "ALL"
               ? "No orders waiting for OTP"
               : `No orders waiting for OTP at ${activeTab}`}
           </p>
-          <p className="mt-1 text-sm text-earth-600">
-            When a buyer clicks &ldquo;Confirm and place order&rdquo;, their OTP
-            will appear right here.
+          <p className="text-small text-ink-2">
+            When a buyer places an order, their OTP appears here.
           </p>
-        </div>
+        </Panel>
       ) : (
-        <div className="space-y-6">
+        <div className="space-y-8">
           {groupedByMess
             .filter((group) => activeTab !== "ALL" || group.orders.length > 0)
             .map((group) => (
-              <section key={group.mess} className="space-y-3">
-                <div className="flex items-center gap-2">
-                  <span
-                    className={`rounded-full px-3 py-1 text-xs font-bold ${getMessBadgeClass(
-                      group.mess
-                    )}`}
-                  >
+              <section key={group.mess} className="space-y-4">
+                <div className="flex items-center gap-3 border-b hairline-divider pb-2">
+                  <h2 className="font-display text-subheading font-semibold text-ink">
                     {group.mess}
-                  </span>
-                  <span className="text-xs font-medium text-earth-600">
-                    {group.orders.length} pending{" "}
-                    {group.orders.length === 1 ? "OTP" : "OTPs"}
+                  </h2>
+                  <span className="text-small text-ink-2">
+                    {group.orders.length} pending {group.orders.length === 1 ? "OTP" : "OTPs"}
                   </span>
                 </div>
 
                 <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-                  {group.orders.map((order) => (
-                    <div
-                      key={order.id}
-                      className="min-w-0 overflow-hidden rounded-2xl border-2 border-terracotta-200 bg-white p-4 sm:p-6 shadow-sm flex flex-col justify-between"
-                    >
-                      <div>
+                  {group.orders.map((order) => {
+                    const secLeft = getRemainingSec(order.otp_expires_at);
+                    return (
+                      <Panel key={order.id} padding="md" className="space-y-4">
                         <div className="flex items-center justify-between gap-2">
-                          <span
-                            className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${getMessBadgeClass(
-                              order.mess
-                            )}`}
-                          >
+                          <Badge variant={getMessBadgeVariant(order.mess)}>
                             {order.mess}
-                          </span>
-                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
-                            <Clock className="h-3 w-3" />
-                            {getRemaining(order.otp_expires_at)}
-                          </span>
+                          </Badge>
+                          <Badge
+                            variant={secLeft <= 120 ? "warning" : "neutral"}
+                            icon={<Clock className="h-3.5 w-3.5" aria-hidden="true" />}
+                            className="tabular-nums"
+                          >
+                            {formatRemaining(order.otp_expires_at)}
+                          </Badge>
                         </div>
 
-                        <div className="my-4 sm:my-5 rounded-2xl bg-cream border border-earth-200 px-2 py-4 sm:py-5 text-center">
-                          <p className="text-[11px] font-semibold uppercase tracking-widest text-earth-600">
+                        <div className="rounded-2xl bg-soft px-3 py-5 text-center">
+                          <p className="text-small font-semibold text-ink-2">
                             Order OTP
                           </p>
-                          <p className="mt-1 font-mono text-3xl sm:text-4xl font-extrabold tracking-[0.14em] sm:tracking-[0.2em] text-terracotta-700">
+                          <p className="mt-1 font-mono text-3xl sm:text-4xl font-bold tracking-[0.16em] text-accent-text">
                             {order.otp_code}
                           </p>
                         </div>
 
-                        <div className="space-y-1 text-xs text-earth-700">
-                          <p>
-                            <span className="text-earth-600">Order:</span>{" "}
-                            <strong className="font-mono">{order.order_code}</strong>
-                          </p>
-                          <p>
-                            <span className="text-earth-600">Buyer:</span>{" "}
-                            <strong>{order.buyer_name}</strong> ({order.buyer_id})
-                          </p>
-                          <p>
-                            <span className="text-earth-600">Total:</span>{" "}
-                            <strong>{formatINR(order.subtotal)}</strong>
-                          </p>
+                        <div className="space-y-1 text-small text-ink-2">
+                          <p>Order: <strong className="text-ink">{order.order_code}</strong></p>
+                          <p>Buyer: <strong className="text-ink">{order.buyer_name}</strong> ({order.buyer_id})</p>
+                          <p>Total: <strong className="text-ink tabular-nums">{formatINR(order.subtotal)}</strong></p>
                         </div>
-                      </div>
-                    </div>
-                  ))}
+                      </Panel>
+                    );
+                  })}
                 </div>
               </section>
             ))}
         </div>
       )}
-    </div>
+    </Card>
   );
 }
 

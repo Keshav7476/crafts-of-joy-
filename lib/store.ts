@@ -448,7 +448,7 @@ export async function addReserveStock(params: {
       old_value: oldVal,
       new_value: newVal,
       reason: params.reason
-        ? `Added +${params.addQuantity} to Reserve — ${params.reason}`
+        ? `Added +${params.addQuantity} to Reserve: ${params.reason}`
         : `Added +${params.addQuantity} to Reserve`,
       created_at: new Date().toISOString(),
     });
@@ -472,7 +472,7 @@ export async function addReserveStock(params: {
     old_value: oldVal,
     new_value: newVal,
     reason: params.reason
-      ? `Added +${params.addQuantity} to Reserve — ${params.reason}`
+      ? `Added +${params.addQuantity} to Reserve: ${params.reason}`
       : `Added +${params.addQuantity} to Reserve`,
     created_at: new Date().toISOString(),
   });
@@ -553,7 +553,7 @@ export async function transferStockBetweenLocations(params: {
     if (totalToTransfer > sourceAvailable) {
       return {
         ok: false,
-        error: `Cannot transfer ${totalToTransfer} units — only ${sourceAvailable} available in ${params.source}.`,
+        error: `Cannot transfer ${totalToTransfer} units. Only ${sourceAvailable} available in ${params.source}.`,
       };
     }
 
@@ -676,7 +676,7 @@ export async function transferStockBetweenLocations(params: {
   if (totalToTransfer > sourceAvailable) {
     return {
       ok: false,
-      error: `Cannot transfer ${totalToTransfer} units — only ${sourceAvailable} available in ${params.source}.`,
+      error: `Cannot transfer ${totalToTransfer} units. Only ${sourceAvailable} available in ${params.source}.`,
     };
   }
 
@@ -824,7 +824,7 @@ export async function transferReserveToMesses(params: {
 
 /**
  * Seeds the 6 sample SHG products and per-mess inventory rows into Supabase
- * (safe to run multiple times — existing rows are untouched).
+ * (safe to run multiple times, existing rows are untouched).
  */
 export async function seedSampleInventory(): Promise<{
   ok: boolean;
