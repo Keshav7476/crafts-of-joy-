@@ -21,7 +21,7 @@ export function ReceiptView({
   return (
     <div className="print-receipt mx-auto w-full max-w-xl bg-white px-5 py-6 sm:px-8 sm:py-7 text-earth-900">
       {/* Compact Header: Nirmaan (left) · Title (center) · JOGW (right) */}
-      <div className="flex items-center justify-between gap-3 border-b border-earth-300 pb-3.5">
+      <div className="flex items-center justify-between gap-3 border-b border-earth-200 pb-3.5">
         <img
           src="/logos/nirmaan-logo.png"
           alt="Nirmaan.org"

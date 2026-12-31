@@ -434,7 +434,7 @@ export function SojMediaInputs({
             type="button"
             onClick={() => fileInputRef.current?.click()}
             disabled={photoBusy}
-            className="flex w-full flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-earth-300 bg-white px-4 py-6 text-xs font-semibold text-earth-700 hover:border-terracotta-400 hover:bg-terracotta-50/40 transition disabled:opacity-60"
+            className="flex w-full flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-earth-200 bg-white px-4 py-6 text-xs font-semibold text-earth-700 hover:border-terracotta-400 hover:bg-terracotta-50/40 transition disabled:opacity-60"
           >
             <ImagePlus className="h-5 w-5 text-terracotta-600" />
             <span>
@@ -529,7 +529,7 @@ export function SojMediaInputs({
             <button
               type="button"
               onClick={startRecording}
-              className="flex w-full flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-earth-300 bg-white px-3 py-5 text-xs font-semibold text-earth-700 hover:border-terracotta-400 hover:bg-terracotta-50/40 transition"
+              className="flex w-full flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-earth-200 bg-white px-3 py-5 text-xs font-semibold text-earth-700 hover:border-terracotta-400 hover:bg-terracotta-50/40 transition"
             >
               <Mic className="h-5 w-5 text-terracotta-600" />
               <span>Record</span>
@@ -537,7 +537,7 @@ export function SojMediaInputs({
             <button
               type="button"
               onClick={() => audioFileInputRef.current?.click()}
-              className="flex w-full flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-earth-300 bg-white px-3 py-5 text-xs font-semibold text-earth-700 hover:border-terracotta-400 hover:bg-terracotta-50/40 transition"
+              className="flex w-full flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-earth-200 bg-white px-3 py-5 text-xs font-semibold text-earth-700 hover:border-terracotta-400 hover:bg-terracotta-50/40 transition"
             >
               <Upload className="h-5 w-5 text-terracotta-600" />
               <span>Upload Audio</span>
