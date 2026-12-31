@@ -6,7 +6,9 @@ import {
   ArrowRight,
   ExternalLink,
   Gift,
+  Image as ImageIcon,
   LogOut,
+  Mic,
   Music,
   RefreshCw,
   ShieldCheck,
@@ -190,8 +192,9 @@ export default function RecipientSojPage() {
             </h1>
             <p className="mt-2 text-sm text-earth-600 leading-relaxed">
               Someone gifted you a handmade Craft of Joy with a{" "}
-              <strong>Spotify song dedication</strong> &amp; anonymous note!
-              Sign in with your Google account to unlock gifts sent to you.
+              <strong>personalized Scan of Joy</strong> — a song, photo, voice
+              note, or anonymous message! Sign in with your Google account to
+              unlock gifts sent to you.
             </p>
 
             {error && (
@@ -338,40 +341,93 @@ export default function RecipientSojPage() {
 
                     <div className="p-5 sm:p-6 space-y-5">
                       {/* Spotify Player */}
-                      <div className="space-y-3">
-                        <div className="flex items-center justify-between gap-3">
-                          <div className="flex items-center gap-2 min-w-0">
-                            <Music className="h-4 w-4 shrink-0 text-emerald-600" />
-                            <div className="min-w-0">
-                              <p className="truncate text-sm font-bold text-earth-900">
-                                {item.soj_spotify_title}
-                              </p>
-                              <p className="truncate text-xs text-earth-600">
-                                {item.soj_spotify_artist}
-                              </p>
+                      {item.soj_spotify_track_id && (
+                        <div className="space-y-3">
+                          <div className="flex items-center justify-between gap-3">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <Music className="h-4 w-4 shrink-0 text-emerald-600" />
+                              <div className="min-w-0">
+                                <p className="truncate text-sm font-bold text-earth-900">
+                                  {item.soj_spotify_title}
+                                </p>
+                                <p className="truncate text-xs text-earth-600">
+                                  {item.soj_spotify_artist}
+                                </p>
+                              </div>
                             </div>
+                            {item.soj_spotify_url && (
+                              <a
+                                href={item.soj_spotify_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="shrink-0 inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 transition"
+                              >
+                                Open in Spotify
+                                <ExternalLink className="h-3 w-3" />
+                              </a>
+                            )}
+                          </div>
+
+                          <iframe
+                            title={`Spotify song: ${item.soj_spotify_title || "Dedicated song"}`}
+                            src={`https://open.spotify.com/embed/track/${item.soj_spotify_track_id}?utm_source=generator`}
+                            width="100%"
+                            height="152"
+                            allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+                            loading="lazy"
+                            className="rounded-2xl border-0"
+                          />
+                        </div>
+                      )}
+
+                      {/* Photo Dedication */}
+                      {item.soj_photo_url && (
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-terracotta-700">
+                              <ImageIcon className="h-3.5 w-3.5" />
+                              A Photo For You
+                            </p>
+                            <a
+                              href={item.soj_photo_url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-terracotta-700 hover:underline"
+                            >
+                              View full size
+                              <ExternalLink className="h-3 w-3" />
+                            </a>
                           </div>
                           <a
-                            href={item.soj_spotify_url}
+                            href={item.soj_photo_url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="shrink-0 inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 transition"
+                            className="block"
                           >
-                            Open in Spotify
-                            <ExternalLink className="h-3 w-3" />
+                            <img
+                              src={item.soj_photo_url}
+                              alt="Dedicated Scan of Joy photo"
+                              className="max-h-[460px] w-full rounded-2xl border border-earth-200 bg-cream/40 object-contain"
+                            />
                           </a>
                         </div>
+                      )}
 
-                        <iframe
-                          title={`Spotify song: ${item.soj_spotify_title}`}
-                          src={`https://open.spotify.com/embed/track/${item.soj_spotify_track_id}?utm_source=generator`}
-                          width="100%"
-                          height="152"
-                          allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-                          loading="lazy"
-                          className="rounded-2xl border-0"
-                        />
-                      </div>
+                      {/* Voice Message */}
+                      {item.soj_audio_url && (
+                        <div className="rounded-2xl border border-earth-200 bg-cream/50 p-4 space-y-2">
+                          <p className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-terracotta-700">
+                            <Mic className="h-3.5 w-3.5" />
+                            Voice Message
+                          </p>
+                          <audio
+                            controls
+                            preload="metadata"
+                            src={item.soj_audio_url}
+                            className="w-full"
+                          />
+                        </div>
+                      )}
 
                       {/* Anonymous Note */}
                       {item.soj_note && (

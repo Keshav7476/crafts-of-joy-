@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { ReceiptView } from "@/components/ReceiptView";
+import { SojMediaInputs } from "@/components/SojMediaInputs";
 import {
   ALLOWED_DOMAIN,
   HOSTELS,
@@ -98,6 +99,13 @@ export default function OrderPage() {
   const [selectedTrack, setSelectedTrack] =
     useState<SpotifyTrackSummary | null>(null);
   const [sojNote, setSojNote] = useState("");
+  const [sojPhotoPath, setSojPhotoPath] = useState("");
+  const [sojPhotoPreview, setSojPhotoPreview] = useState("");
+  const [sojPhotoSize, setSojPhotoSize] = useState("");
+  const [sojAudioPath, setSojAudioPath] = useState("");
+  const [sojAudioPreview, setSojAudioPreview] = useState("");
+  const [sojAudioSize, setSojAudioSize] = useState("");
+  const [sojMediaBusy, setSojMediaBusy] = useState(false);
 
   // Order / OTP state
   const [placedOrder, setPlacedOrder] = useState<SafeOrder | null>(null);
@@ -352,13 +360,27 @@ export default function OrderPage() {
         setErrorMsg("Please choose whether you want to send a Scan of Joy (SoJ) or skip it.");
         return;
       }
-      if (sojChoice === "yes" && !selectedTrack) {
-        setErrorMsg("Please pick a Spotify song (via search or link) for your Scan of Joy.");
+      if (sojChoice === "yes" && sojMediaBusy) {
+        setErrorMsg(
+          "Please finish recording or wait for your photo/voice upload to finish."
+        );
+        return;
+      }
+      if (
+        sojChoice === "yes" &&
+        !selectedTrack &&
+        !sojPhotoPath &&
+        !sojAudioPath &&
+        !sojNote.trim()
+      ) {
+        setErrorMsg(
+          "Please add at least one item for your Scan of Joy: a Spotify song, photo, voice note, or short message."
+        );
         return;
       }
     }
 
-    const wantSoj = !isSelfGift && sojChoice === "yes" && Boolean(selectedTrack);
+    const wantSoj = !isSelfGift && sojChoice === "yes";
 
     setSubmitting(true);
     try {
@@ -381,12 +403,15 @@ export default function OrderPage() {
             quantity: i.quantity,
           })),
           soj_enabled: wantSoj,
-          soj_spotify_track_id: wantSoj ? selectedTrack!.id : null,
-          soj_spotify_title: wantSoj ? selectedTrack!.title : null,
-          soj_spotify_artist: wantSoj ? selectedTrack!.artist : null,
-          soj_spotify_album_art: wantSoj ? selectedTrack!.albumArt || null : null,
-          soj_spotify_url: wantSoj ? selectedTrack!.url : null,
-          soj_note: wantSoj ? sojNote.trim().slice(0, 250) : null,
+          soj_spotify_track_id: wantSoj && selectedTrack ? selectedTrack.id : null,
+          soj_spotify_title: wantSoj && selectedTrack ? selectedTrack.title : null,
+          soj_spotify_artist: wantSoj && selectedTrack ? selectedTrack.artist : null,
+          soj_spotify_album_art:
+            wantSoj && selectedTrack ? selectedTrack.albumArt || null : null,
+          soj_spotify_url: wantSoj && selectedTrack ? selectedTrack.url : null,
+          soj_note: wantSoj && sojNote.trim() ? sojNote.trim().slice(0, 250) : null,
+          soj_photo_path: wantSoj && sojPhotoPath ? sojPhotoPath : null,
+          soj_audio_path: wantSoj && sojAudioPath ? sojAudioPath : null,
         }),
       });
       const data = await res.json();
@@ -929,8 +954,8 @@ export default function OrderPage() {
                 </h1>
               </div>
               <p className="text-sm text-earth-600">
-                Optional Spotify song dedication &amp; anonymous note attached to
-                your gift.
+                Optional song, photo, voice message &amp; anonymous note attached
+                to your gift.
               </p>
             </div>
 
@@ -940,12 +965,13 @@ export default function OrderPage() {
                 What is Scan of Joy (SoJ)?
               </p>
               <p className="leading-relaxed">
-                Want to make your gift unforgettable? Dedicate a{" "}
-                <strong>Spotify song</strong> and write a{" "}
+                Want to make your gift unforgettable? Attach any combination of a{" "}
+                <strong>Spotify song</strong>, a <strong>photo</strong>, a{" "}
+                <strong>voice note</strong>, and a{" "}
                 <strong>short anonymous note</strong> (one SoJ per order). Your
                 gift will carry a QR code — when your recipient scans it and
                 signs in with their BITS Google email, they&apos;ll unlock your
-                song and note (your identity always stays{" "}
+                surprise (your identity always stays{" "}
                 <strong>100% anonymous</strong>!).
               </p>
             </div>
@@ -983,7 +1009,7 @@ export default function OrderPage() {
                         Yes, add a Scan of Joy
                       </p>
                       <p className="mt-0.5 text-xs text-earth-600">
-                        Dedicate a Spotify song &amp; short note with this gift
+                        Add a Spotify song, photo, voice note, or message
                       </p>
                     </div>
                   </button>
@@ -1023,7 +1049,7 @@ export default function OrderPage() {
                     <div>
                       <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                         <label className="text-xs font-bold uppercase tracking-wider text-earth-700">
-                          1. Choose a Spotify Song
+                          1. Spotify Song (optional)
                         </label>
                         <div className="inline-flex rounded-lg border border-earth-200 bg-cream p-0.5 text-xs">
                           <button
@@ -1248,11 +1274,37 @@ export default function OrderPage() {
                       )}
                     </div>
 
+                    {/* Photo & Voice Note */}
+                    <div className="space-y-2.5">
+                      <label className="block text-xs font-bold uppercase tracking-wider text-earth-700">
+                        2. Photo &amp; Voice Note (optional)
+                      </label>
+                      <SojMediaInputs
+                        photoPath={sojPhotoPath}
+                        photoPreviewUrl={sojPhotoPreview}
+                        photoSizeInfo={sojPhotoSize}
+                        audioPath={sojAudioPath}
+                        audioPreviewUrl={sojAudioPreview}
+                        audioSizeInfo={sojAudioSize}
+                        onPhotoChange={({ path, previewUrl, sizeInfo }) => {
+                          setSojPhotoPath(path);
+                          setSojPhotoPreview(previewUrl);
+                          setSojPhotoSize(sizeInfo);
+                        }}
+                        onAudioChange={({ path, previewUrl, sizeInfo }) => {
+                          setSojAudioPath(path);
+                          setSojAudioPreview(previewUrl);
+                          setSojAudioSize(sizeInfo);
+                        }}
+                        onBusyChange={setSojMediaBusy}
+                      />
+                    </div>
+
                     {/* Short Anonymous Note */}
                     <div>
                       <div className="mb-1 flex items-center justify-between">
                         <label className="text-xs font-bold uppercase tracking-wider text-earth-700">
-                          2. Short Anonymous Note (optional)
+                          3. Short Anonymous Note (optional)
                         </label>
                         <span className="text-[11px] font-mono text-earth-600">
                           {sojNote.length}/250
@@ -1267,9 +1319,19 @@ export default function OrderPage() {
                         className="input-field resize-none"
                       />
                       <p className="mt-1 text-[11px] text-earth-600">
-                        Your message will be reviewed by our team before it
-                        appears on the recipient&apos;s Scan of Joy page.
+                        Add any combination of song, photo, voice note, or note
+                        (at least one). Everything is reviewed by our team before
+                        it appears on the recipient&apos;s Scan of Joy page.
                       </p>
+                      {!selectedTrack &&
+                        !sojPhotoPath &&
+                        !sojAudioPath &&
+                        !sojNote.trim() && (
+                          <p className="mt-2 text-xs font-medium text-amber-800">
+                            Please attach at least one item above (song, photo,
+                            voice note, or message) to place your order.
+                          </p>
+                        )}
                     </div>
                   </div>
                 )}
@@ -1293,7 +1355,13 @@ export default function OrderPage() {
                   !salesOpen ||
                   !swdConsent ||
                   (!isSelfGift &&
-                    (!sojChoice || (sojChoice === "yes" && !selectedTrack)))
+                    (!sojChoice ||
+                      (sojChoice === "yes" &&
+                        (sojMediaBusy ||
+                          (!selectedTrack &&
+                            !sojPhotoPath &&
+                            !sojAudioPath &&
+                            !sojNote.trim())))))
                 }
                 className="btn-primary px-6 py-3"
               >
@@ -1409,6 +1477,19 @@ export default function OrderPage() {
                   setSpotifyResults([]);
                   setSpotifyLinkInput("");
                   setSojNote("");
+                  if (sojPhotoPreview && sojPhotoPreview.startsWith("blob:")) {
+                    URL.revokeObjectURL(sojPhotoPreview);
+                  }
+                  if (sojAudioPreview && sojAudioPreview.startsWith("blob:")) {
+                    URL.revokeObjectURL(sojAudioPreview);
+                  }
+                  setSojPhotoPath("");
+                  setSojPhotoPreview("");
+                  setSojPhotoSize("");
+                  setSojAudioPath("");
+                  setSojAudioPreview("");
+                  setSojAudioSize("");
+                  setSojMediaBusy(false);
                   setStep(1);
                 }}
                 className="btn-secondary"

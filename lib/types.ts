@@ -21,11 +21,13 @@ export interface SafeRecipientSoj {
   mess: MessName;
   items: OrderItem[];
   created_at: string;
-  soj_spotify_track_id: string;
-  soj_spotify_title: string;
-  soj_spotify_artist: string;
+  soj_spotify_track_id?: string | null;
+  soj_spotify_title?: string | null;
+  soj_spotify_artist?: string | null;
   soj_spotify_album_art?: string | null;
-  soj_spotify_url: string;
+  soj_spotify_url?: string | null;
+  soj_photo_url?: string | null;
+  soj_audio_url?: string | null;
   soj_note: string;
 }
 
@@ -100,6 +102,8 @@ export interface Order {
   soj_spotify_album_art?: string | null;
   soj_spotify_url?: string | null;
   soj_note?: string | null;
+  soj_photo_path?: string | null;
+  soj_audio_path?: string | null;
   soj_reviewed_by?: string | null;
   soj_reviewed_at?: string | null;
   created_at: string;

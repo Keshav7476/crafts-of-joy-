@@ -31,6 +31,7 @@ interface MemoryStore {
   emailLogs: EmailLog[];
   salesOpen: boolean;
   emailTemplate: EmailTemplate;
+  sojMedia: Record<string, string>;
 }
 
 const INITIAL_PRODUCTS: Product[] = [
@@ -159,6 +160,7 @@ function getMemoryStore(): MemoryStore {
       emailLogs: [],
       salesOpen: true,
       emailTemplate: structuredClone(DEFAULT_EMAIL_TEMPLATE),
+      sojMedia: {},
     };
   }
   return globalForStore.__cojStore;
@@ -1027,6 +1029,8 @@ export async function createOrder(input: {
   soj_spotify_album_art?: string | null;
   soj_spotify_url?: string | null;
   soj_note?: string | null;
+  soj_photo_path?: string | null;
+  soj_audio_path?: string | null;
 }): Promise<{ ok: boolean; error?: string; order?: Order }> {
   await expirePendingOtps();
 
@@ -1090,9 +1094,25 @@ export async function createOrder(input: {
   const sojAlbumArt = sojEnabled ? (input.soj_spotify_album_art || "").trim() || null : null;
   const sojUrl = sojEnabled ? (input.soj_spotify_url || "").trim() || null : null;
   const sojNote = sojEnabled ? (input.soj_note || "").trim().slice(0, 250) || null : null;
+  const rawPhotoPath = sojEnabled ? (input.soj_photo_path || "").trim() || null : null;
+  const rawAudioPath = sojEnabled ? (input.soj_audio_path || "").trim() || null : null;
+  const sojPhotoPath =
+    rawPhotoPath && isValidSojMediaPath(rawPhotoPath) ? rawPhotoPath : null;
+  const sojAudioPath =
+    rawAudioPath && isValidSojMediaPath(rawAudioPath) ? rawAudioPath : null;
 
-  if (sojEnabled && !sojTrackId) {
-    return { ok: false, error: "Please select a Spotify song for your Scan of Joy." };
+  if (
+    sojEnabled &&
+    !sojTrackId &&
+    !sojPhotoPath &&
+    !sojAudioPath &&
+    !sojNote
+  ) {
+    return {
+      ok: false,
+      error:
+        "Please add at least one item for your Scan of Joy (a Spotify song, photo, voice note, or short message).",
+    };
   }
 
   if (isSupabaseConfigured) {
@@ -1127,6 +1147,8 @@ export async function createOrder(input: {
         soj_spotify_album_art: sojAlbumArt,
         soj_spotify_url: sojUrl,
         soj_note: sojNote,
+        soj_photo_path: sojPhotoPath,
+        soj_audio_path: sojAudioPath,
       })
       .select()
       .single();
@@ -1167,6 +1189,8 @@ export async function createOrder(input: {
     soj_spotify_album_art: sojAlbumArt,
     soj_spotify_url: sojUrl,
     soj_note: sojNote,
+    soj_photo_path: sojPhotoPath,
+    soj_audio_path: sojAudioPath,
     created_at: now,
   };
   store.orders.unshift(order);
@@ -1530,6 +1554,44 @@ export async function deleteOrder(
 // Scan of Joy (SoJ) Moderation & Recipient Lookup
 // ============================================================================
 
+export const SOJ_MEDIA_BUCKET = "soj-media";
+
+export function isValidSojMediaPath(mediaPath: string): boolean {
+  const clean = (mediaPath || "").trim();
+  if (!clean || clean.includes("..")) return false;
+  return /^(photos|audio)\/[a-zA-Z0-9._-]+$/.test(clean) || /^demo-(photo|audio)-[a-zA-Z0-9-]+$/.test(clean);
+}
+
+export function storeDemoSojMedia(mediaPath: string, dataUrl: string): void {
+  getMemoryStore().sojMedia[mediaPath] = dataUrl;
+}
+
+export async function createSojSignedUrl(
+  mediaPath: string | null | undefined,
+  expiresInSeconds = 3600
+): Promise<string | null> {
+  if (!mediaPath || !isValidSojMediaPath(mediaPath)) return null;
+
+  if (mediaPath.startsWith("demo-")) {
+    return getMemoryStore().sojMedia[mediaPath] || null;
+  }
+
+  if (!isSupabaseConfigured) return null;
+
+  const sb = getSupabaseAdminClient();
+  if (!sb) return null;
+
+  const { data, error } = await sb.storage
+    .from(SOJ_MEDIA_BUCKET)
+    .createSignedUrl(mediaPath, expiresInSeconds);
+
+  if (error || !data?.signedUrl) {
+    console.error("[SoJ Signed URL Error]", error?.message || "Missing URL");
+    return null;
+  }
+  return data.signedUrl;
+}
+
 export async function getAllSojOrders(): Promise<Order[]> {
   const all = await getAllOrders();
   return all.filter(
@@ -1601,7 +1663,7 @@ export async function getApprovedSojForRecipient(
     const { data, error } = await sb
       .from("orders")
       .select(
-        "id, order_code, mess, items, created_at, status, soj_enabled, soj_status, soj_spotify_track_id, soj_spotify_title, soj_spotify_artist, soj_spotify_album_art, soj_spotify_url, soj_note"
+        "id, order_code, mess, items, created_at, status, soj_enabled, soj_status, soj_spotify_track_id, soj_spotify_title, soj_spotify_artist, soj_spotify_album_art, soj_spotify_url, soj_note, soj_photo_path, soj_audio_path"
       )
       .eq("recipient_email", cleanEmail)
       .eq("soj_enabled", true)
@@ -1622,23 +1684,43 @@ export async function getApprovedSojForRecipient(
   }
 
   // Strictly return ONLY recipient-safe fields (never expose buyer identity)
-  return matched
-    .filter((o) => Boolean(o.soj_spotify_track_id))
-    .map((o) => ({
-      id: o.id,
-      order_code: o.order_code,
-      mess: o.mess,
-      items: o.items || [],
-      created_at: o.created_at,
-      soj_spotify_track_id: o.soj_spotify_track_id!,
-      soj_spotify_title: o.soj_spotify_title || "Dedicated Song",
-      soj_spotify_artist: o.soj_spotify_artist || "Spotify",
-      soj_spotify_album_art: o.soj_spotify_album_art || null,
-      soj_spotify_url:
-        o.soj_spotify_url ||
-        `https://open.spotify.com/track/${o.soj_spotify_track_id}`,
-      soj_note: o.soj_note || "",
-    }));
+  const items = await Promise.all(
+    matched
+      .filter((o) =>
+        Boolean(
+          o.soj_spotify_track_id ||
+            o.soj_photo_path ||
+            o.soj_audio_path ||
+            o.soj_note
+        )
+      )
+      .map(async (o) => {
+        const [photoUrl, audioUrl] = await Promise.all([
+          createSojSignedUrl(o.soj_photo_path),
+          createSojSignedUrl(o.soj_audio_path),
+        ]);
+        return {
+          id: o.id,
+          order_code: o.order_code,
+          mess: o.mess,
+          items: o.items || [],
+          created_at: o.created_at,
+          soj_spotify_track_id: o.soj_spotify_track_id || null,
+          soj_spotify_title: o.soj_spotify_title || null,
+          soj_spotify_artist: o.soj_spotify_artist || null,
+          soj_spotify_album_art: o.soj_spotify_album_art || null,
+          soj_spotify_url: o.soj_spotify_track_id
+            ? o.soj_spotify_url ||
+              `https://open.spotify.com/track/${o.soj_spotify_track_id}`
+            : null,
+          soj_photo_url: photoUrl,
+          soj_audio_url: audioUrl,
+          soj_note: o.soj_note || "",
+        } satisfies SafeRecipientSoj;
+      })
+  );
+
+  return items;
 }
 
 // ============================================================================

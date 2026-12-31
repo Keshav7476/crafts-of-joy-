@@ -77,6 +77,8 @@ create table if not exists public.orders (
   soj_spotify_album_art text,
   soj_spotify_url text,
   soj_note text,
+  soj_photo_path text,
+  soj_audio_path text,
   soj_reviewed_by text,
   soj_reviewed_at timestamptz,
   created_at timestamptz not null default now()
@@ -92,8 +94,15 @@ alter table public.orders
   add column if not exists soj_spotify_album_art text,
   add column if not exists soj_spotify_url text,
   add column if not exists soj_note text,
+  add column if not exists soj_photo_path text,
+  add column if not exists soj_audio_path text,
   add column if not exists soj_reviewed_by text,
   add column if not exists soj_reviewed_at timestamptz;
+
+-- Private Supabase Storage bucket for Scan of Joy photos & voice recordings
+insert into storage.buckets (id, name, public)
+values ('soj-media', 'soj-media', false)
+on conflict (id) do nothing;
 
 -- 5. Email Logs (supports end-of-day BCC batch packets)
 create table if not exists public.email_logs (

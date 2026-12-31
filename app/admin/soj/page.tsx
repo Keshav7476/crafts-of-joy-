@@ -7,6 +7,8 @@ import {
   Copy,
   Download,
   ExternalLink,
+  Image as ImageIcon,
+  Mic,
   Music,
   Printer,
   QrCode,
@@ -19,6 +21,10 @@ import { formatDateTime } from "@/lib/constants";
 import { Order, SojStatus } from "@/lib/types";
 
 type FilterTab = "all" | "pending" | "approved" | "disapproved";
+type AdminSojOrder = Order & {
+  soj_photo_url?: string | null;
+  soj_audio_url?: string | null;
+};
 
 function getSojUrl(): string {
   const envUrl = (process.env.NEXT_PUBLIC_APP_URL || "")
@@ -62,7 +68,7 @@ function getStatusBadge(status?: SojStatus) {
 }
 
 function AdminSojContent() {
-  const [sojOrders, setSojOrders] = useState<Order[]>([]);
+  const [sojOrders, setSojOrders] = useState<AdminSojOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<FilterTab>("pending");
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -166,8 +172,8 @@ function AdminSojContent() {
             Scan of Joy (SoJ) Moderation
           </h1>
           <p className="text-sm text-earth-600">
-            Approve or disapprove Spotify song dedications &amp; anonymous notes.
-            Only <strong>Approved</strong> SoJs appear on{" "}
+            Approve or disapprove Spotify songs, photos, voice notes &amp;
+            anonymous notes. Only <strong>Approved</strong> SoJs appear on{" "}
             <code className="rounded bg-earth-100 px-1.5 py-0.5 font-mono text-xs">
               /soj
             </code>
@@ -295,8 +301,8 @@ function AdminSojContent() {
                 : `No ${filter === "all" ? "" : filter} Scan of Joy items`}
             </p>
             <p className="mt-1 text-xs text-earth-600">
-              Confirmed orders where the buyer added a Spotify song &amp; note
-              will appear here.
+              Confirmed orders where the buyer added a song, photo, voice note,
+              or message will appear here.
             </p>
           </div>
         ) : (
@@ -433,13 +439,80 @@ function AdminSojContent() {
                   </div>
                 )}
 
+                {/* Attached Photo */}
+                {(order.soj_photo_url || order.soj_photo_path) && (
+                  <div className="rounded-xl border border-earth-200 bg-white p-3 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-earth-600">
+                        <ImageIcon className="h-3.5 w-3.5 text-terracotta-600" />
+                        Attached Photo
+                      </p>
+                      {order.soj_photo_url && (
+                        <a
+                          href={order.soj_photo_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-terracotta-700 hover:underline"
+                        >
+                          Open full size
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                      )}
+                    </div>
+                    {order.soj_photo_url ? (
+                      <a
+                        href={order.soj_photo_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="block"
+                      >
+                        <img
+                          src={order.soj_photo_url}
+                          alt={`Scan of Joy photo for ${order.order_code}`}
+                          className="max-h-64 w-full rounded-lg border border-earth-200 bg-cream/40 object-contain"
+                        />
+                      </a>
+                    ) : (
+                      <p className="text-xs text-amber-800">
+                        Photo file is saved, but a preview link could not be
+                        generated. Ensure the private <code>soj-media</code>{" "}
+                        bucket exists in Supabase Storage.
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                {/* Attached Voice Message */}
+                {(order.soj_audio_url || order.soj_audio_path) && (
+                  <div className="rounded-xl border border-earth-200 bg-white p-3 space-y-2">
+                    <p className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-earth-600">
+                      <Mic className="h-3.5 w-3.5 text-terracotta-600" />
+                      Voice Message
+                    </p>
+                    {order.soj_audio_url ? (
+                      <audio
+                        controls
+                        preload="metadata"
+                        src={order.soj_audio_url}
+                        className="w-full h-10"
+                      />
+                    ) : (
+                      <p className="text-xs text-amber-800">
+                        Voice file is saved, but a playback link could not be
+                        generated. Ensure the private <code>soj-media</code>{" "}
+                        bucket exists in Supabase Storage.
+                      </p>
+                    )}
+                  </div>
+                )}
+
                 {/* Anonymous Note */}
                 <div className="rounded-xl border border-saffron-200 bg-saffron-50/50 p-3 text-sm text-earth-900">
                   <p className="text-[10px] font-bold uppercase tracking-wider text-earth-600 mb-1">
                     Short Note
                   </p>
                   <p className="whitespace-pre-wrap break-words">
-                    {order.soj_note ? `"${order.soj_note}"` : "No written note (song only)."}
+                    {order.soj_note ? `"${order.soj_note}"` : "No written note."}
                   </p>
                 </div>
 

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createOrder } from "@/lib/store";
+import { createOrder, isValidSojMediaPath } from "@/lib/store";
 import {
   deriveEmailFromId,
   isValidBitsEmail,
@@ -34,6 +34,8 @@ export async function POST(req: NextRequest) {
       soj_spotify_album_art,
       soj_spotify_url,
       soj_note,
+      soj_photo_path,
+      soj_audio_path,
     } = body;
 
     if (!buyer_name || !buyer_email || !buyer_id || !buyer_phone || !mess) {
@@ -117,11 +119,36 @@ export async function POST(req: NextRequest) {
     }
 
     const wantSoj = Boolean(soj_enabled && !is_self_gift);
+    const cleanTrackId = String(soj_spotify_track_id || "").trim();
+    const cleanNote = String(soj_note || "").trim().slice(0, 250);
+    const cleanPhotoPath = String(soj_photo_path || "").trim();
+    const cleanAudioPath = String(soj_audio_path || "").trim();
+
     if (wantSoj) {
-      const cleanTrackId = String(soj_spotify_track_id || "").trim();
-      if (!/^[A-Za-z0-9]{22}$/.test(cleanTrackId)) {
+      if (cleanTrackId && !/^[A-Za-z0-9]{22}$/.test(cleanTrackId)) {
         return NextResponse.json(
-          { error: "Please select a valid Spotify track for your Scan of Joy." },
+          { error: "Invalid Spotify track ID." },
+          { status: 400 }
+        );
+      }
+      if (cleanPhotoPath && !isValidSojMediaPath(cleanPhotoPath)) {
+        return NextResponse.json(
+          { error: "Invalid photo attachment reference." },
+          { status: 400 }
+        );
+      }
+      if (cleanAudioPath && !isValidSojMediaPath(cleanAudioPath)) {
+        return NextResponse.json(
+          { error: "Invalid voice note attachment reference." },
+          { status: 400 }
+        );
+      }
+      if (!cleanTrackId && !cleanPhotoPath && !cleanAudioPath && !cleanNote) {
+        return NextResponse.json(
+          {
+            error:
+              "Please add at least a Spotify song, photo, voice note, or short message for your Scan of Joy.",
+          },
           { status: 400 }
         );
       }
@@ -141,12 +168,20 @@ export async function POST(req: NextRequest) {
       recipient_phone: finalRecipientPhone,
       items: Array.isArray(items) ? items : [],
       soj_enabled: wantSoj,
-      soj_spotify_track_id: wantSoj ? String(soj_spotify_track_id || "").trim() : null,
-      soj_spotify_title: wantSoj ? String(soj_spotify_title || "").trim() : null,
-      soj_spotify_artist: wantSoj ? String(soj_spotify_artist || "").trim() : null,
-      soj_spotify_album_art: wantSoj ? String(soj_spotify_album_art || "").trim() || null : null,
-      soj_spotify_url: wantSoj ? String(soj_spotify_url || "").trim() : null,
-      soj_note: wantSoj ? String(soj_note || "").trim().slice(0, 250) : null,
+      soj_spotify_track_id: wantSoj && cleanTrackId ? cleanTrackId : null,
+      soj_spotify_title:
+        wantSoj && cleanTrackId ? String(soj_spotify_title || "").trim() || null : null,
+      soj_spotify_artist:
+        wantSoj && cleanTrackId ? String(soj_spotify_artist || "").trim() || null : null,
+      soj_spotify_album_art:
+        wantSoj && cleanTrackId
+          ? String(soj_spotify_album_art || "").trim() || null
+          : null,
+      soj_spotify_url:
+        wantSoj && cleanTrackId ? String(soj_spotify_url || "").trim() || null : null,
+      soj_note: wantSoj && cleanNote ? cleanNote : null,
+      soj_photo_path: wantSoj && cleanPhotoPath ? cleanPhotoPath : null,
+      soj_audio_path: wantSoj && cleanAudioPath ? cleanAudioPath : null,
     });
 
     if (!result.ok || !result.order) {
