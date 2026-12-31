@@ -72,19 +72,35 @@ export default function RecipientSojPage() {
       if (isSupabaseClientConfigured) {
         const sb = getSupabaseBrowserClient();
         if (sb) {
-          const { data: sub } = sb.auth.onAuthStateChange(
-            async (_event, session) => {
-              if (!active) return;
-              if (session?.access_token && session.user?.email) {
-                const email = session.user.email.toLowerCase();
-                setUserEmail(email);
-                setAccessToken(session.access_token);
-                await fetchSoj({ token: session.access_token });
-              } else {
+          const handleSession = async (
+            session: { access_token?: string; user?: { email?: string | null } } | null
+          ) => {
+            if (!active) return;
+            if (session?.access_token && session.user?.email) {
+              const email = session.user.email.trim().toLowerCase();
+              if (!isValidBitsEmail(email)) {
                 setUserEmail("");
                 setAccessToken("");
                 setSojItems([]);
+                setError(
+                  `Only ${ALLOWED_DOMAIN} accounts can access Scan of Joy. Please sign in with your BITS Goa email.`
+                );
+                await sb.auth.signOut();
+                return;
               }
+              setUserEmail(email);
+              setAccessToken(session.access_token);
+              await fetchSoj({ token: session.access_token });
+            } else {
+              setUserEmail("");
+              setAccessToken("");
+              setSojItems([]);
+            }
+          };
+
+          const { data: sub } = sb.auth.onAuthStateChange(
+            async (_event, session) => {
+              await handleSession(session);
             }
           );
           unsubscribe = () => sub.subscription.unsubscribe();
@@ -92,14 +108,7 @@ export default function RecipientSojPage() {
           const {
             data: { session },
           } = await sb.auth.getSession();
-          if (session?.access_token && session.user?.email) {
-            const email = session.user.email.toLowerCase();
-            if (active) {
-              setUserEmail(email);
-              setAccessToken(session.access_token);
-              await fetchSoj({ token: session.access_token });
-            }
-          }
+          await handleSession(session);
         }
       } else {
         const saved = sessionStorage.getItem("coj_soj_demo_email");
@@ -135,6 +144,7 @@ export default function RecipientSojPage() {
           redirectTo,
           queryParams: {
             prompt: "select_account",
+            hd: ALLOWED_DOMAIN.replace(/^@/, ""),
           },
         },
       });
@@ -193,8 +203,8 @@ export default function RecipientSojPage() {
             <p className="mt-2 text-sm text-earth-600 leading-relaxed">
               Someone gifted you a handmade Craft of Joy with a{" "}
               <strong>personalized Scan of Joy</strong> — a song, photo, voice
-              note, or anonymous message! Sign in with your Google account to
-              unlock gifts sent to you.
+              note, or anonymous message! Sign in with your{" "}
+              <strong>BITS Google email</strong> to unlock gifts sent to you.
             </p>
 
             {error && (
@@ -211,7 +221,9 @@ export default function RecipientSojPage() {
                   disabled={loggingIn}
                   className="btn-primary w-full py-3"
                 >
-                  {loggingIn ? "Redirecting to Google..." : "Sign in with Google"}
+                  {loggingIn
+                    ? "Redirecting to Google..."
+                    : "Login with BITS Google"}
                   <ArrowRight className="h-4 w-4" />
                 </button>
               ) : (
@@ -237,7 +249,11 @@ export default function RecipientSojPage() {
 
             <p className="mt-4 flex items-center justify-center gap-1.5 text-[11px] text-earth-600">
               <ShieldCheck className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
-              Only your verified email can view gifts addressed to you.
+              Restricted to{" "}
+              <code className="rounded bg-earth-100 px-1.5 py-0.5 font-mono text-earth-800">
+                {ALLOWED_DOMAIN}
+              </code>{" "}
+              accounts.
             </p>
           </div>
         ) : (

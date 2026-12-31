@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { ALLOWED_DOMAIN } from "@/lib/constants";
 import { getApprovedSojForRecipient } from "@/lib/store";
 import {
   getSupabaseAdminClient,
@@ -41,6 +42,12 @@ export async function GET(req: NextRequest) {
     }
 
     verifiedEmail = data.user.email.trim().toLowerCase();
+    if (!isValidBitsEmail(verifiedEmail)) {
+      return NextResponse.json(
+        { error: `Only ${ALLOWED_DOMAIN} accounts can access Scan of Joy.` },
+        { status: 403 }
+      );
+    }
   } else {
     // Demo Mode fallback when Supabase is not configured
     const demoEmail = (req.headers.get("x-demo-email") || "")
@@ -48,7 +55,7 @@ export async function GET(req: NextRequest) {
       .toLowerCase();
     if (!demoEmail || !isValidBitsEmail(demoEmail)) {
       return NextResponse.json(
-        { error: "Please sign in with your campus email." },
+        { error: `Only ${ALLOWED_DOMAIN} accounts can access Scan of Joy.` },
         { status: 401 }
       );
     }

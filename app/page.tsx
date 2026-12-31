@@ -248,7 +248,7 @@ export default function LandingPage() {
                     </p>
                     <Link
                       href="/soj"
-                      className="btn-secondary shrink-0 text-xs py-2 px-3.5"
+                      className="btn-primary shrink-0 text-xs py-2 px-3.5"
                     >
                       <QrCode className="h-3.5 w-3.5" />
                       Open SoJ
