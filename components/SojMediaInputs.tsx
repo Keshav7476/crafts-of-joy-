@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ImagePlus, Mic, RotateCcw, Square, Trash2 } from "lucide-react";
+import { ImagePlus, Mic, RotateCcw, Square, Trash2, Upload } from "lucide-react";
 
 const MAX_IMAGE_DIMENSION = 1200;
 const MAX_RECORD_SECONDS = 60;
+const MAX_AUDIO_BYTES = 2 * 1024 * 1024;
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -131,6 +132,7 @@ export function SojMediaInputs({
   const [recordSeconds, setRecordSeconds] = useState(0);
   const [audioBusy, setAudioBusy] = useState(false);
   const [audioError, setAudioError] = useState("");
+  const audioFileInputRef = useRef<HTMLInputElement | null>(null);
 
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -209,18 +211,27 @@ export function SojMediaInputs({
     onPhotoChange({ path: "", previewUrl: "", sizeInfo: "" });
   }
 
-  async function uploadAudioBlob(blob: Blob, mimeType: string) {
+  async function uploadAudioBlob(
+    blob: Blob,
+    mimeType: string,
+    originalName?: string
+  ) {
     setAudioBusy(true);
     setAudioError("");
     try {
-      const ext = mimeType.includes("mp4")
-        ? "m4a"
-        : mimeType.includes("ogg")
-        ? "ogg"
-        : "webm";
-      const file = new File([blob], `soj-voice.${ext}`, {
-        type: mimeType || "audio/webm",
-      });
+      const file =
+        blob instanceof File
+          ? blob
+          : (() => {
+              const ext = mimeType.includes("mp4")
+                ? "m4a"
+                : mimeType.includes("ogg")
+                ? "ogg"
+                : "webm";
+              return new File([blob], originalName || `soj-voice.${ext}`, {
+                type: mimeType || "audio/webm",
+              });
+            })();
       const formData = new FormData();
       formData.append("kind", "audio");
       formData.append("file", file);
@@ -249,6 +260,24 @@ export function SojMediaInputs({
     } finally {
       setAudioBusy(false);
     }
+  }
+
+  async function handleAudioFileSelected(
+    e: React.ChangeEvent<HTMLInputElement>
+  ) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    setAudioError("");
+    if (file.size > MAX_AUDIO_BYTES) {
+      setAudioError(
+        "Audio file exceeds 2 MB. Please upload a shorter clip (MP3/M4A/WAV/OGG) or record a voice note."
+      );
+      return;
+    }
+
+    await uploadAudioBlob(file, file.type || "", file.name);
   }
 
   async function startRecording() {
@@ -427,7 +456,7 @@ export function SojMediaInputs({
               Voice Note (optional)
             </p>
             <p className="text-[11px] text-earth-600 mt-0.5">
-              Up to {MAX_RECORD_SECONDS} seconds (~250 KB)
+              Record (max {MAX_RECORD_SECONDS}s) or upload audio (max 2 MB)
             </p>
           </div>
           {audioSizeInfo && (
@@ -436,6 +465,14 @@ export function SojMediaInputs({
             </span>
           )}
         </div>
+
+        <input
+          ref={audioFileInputRef}
+          type="file"
+          accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac,.webm"
+          onChange={handleAudioFileSelected}
+          className="hidden"
+        />
 
         {recording ? (
           <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-red-200 bg-red-50/70 px-4 py-4">
@@ -460,14 +497,22 @@ export function SojMediaInputs({
         ) : audioPath && audioPreviewUrl ? (
           <div className="space-y-2.5">
             <audio controls src={audioPreviewUrl} className="w-full h-10" />
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={startRecording}
-                className="btn-secondary flex-1 text-xs py-1.5"
+                className="btn-secondary flex-1 text-xs py-1.5 px-2.5"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 Re-record
+              </button>
+              <button
+                type="button"
+                onClick={() => audioFileInputRef.current?.click()}
+                className="btn-secondary flex-1 text-xs py-1.5 px-2.5"
+              >
+                <Upload className="h-3.5 w-3.5" />
+                Upload
               </button>
               <button
                 type="button"
@@ -480,14 +525,24 @@ export function SojMediaInputs({
             </div>
           </div>
         ) : (
-          <button
-            type="button"
-            onClick={startRecording}
-            className="flex w-full flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-earth-300 bg-white px-4 py-6 text-xs font-semibold text-earth-700 hover:border-terracotta-400 hover:bg-terracotta-50/40 transition"
-          >
-            <Mic className="h-5 w-5 text-terracotta-600" />
-            <span>Record Voice Message</span>
-          </button>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={startRecording}
+              className="flex w-full flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-earth-300 bg-white px-3 py-5 text-xs font-semibold text-earth-700 hover:border-terracotta-400 hover:bg-terracotta-50/40 transition"
+            >
+              <Mic className="h-5 w-5 text-terracotta-600" />
+              <span>Record</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => audioFileInputRef.current?.click()}
+              className="flex w-full flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-earth-300 bg-white px-3 py-5 text-xs font-semibold text-earth-700 hover:border-terracotta-400 hover:bg-terracotta-50/40 transition"
+            >
+              <Upload className="h-5 w-5 text-terracotta-600" />
+              <span>Upload Audio</span>
+            </button>
+          </div>
         )}
 
         {audioError && (

@@ -2,18 +2,24 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import {
   ArrowRight,
-  CalendarDays,
   HeartHandshake,
+  Image as ImageIcon,
   Instagram,
   MapPin,
+  MessageSquare,
+  Mic,
+  Music,
   Play,
+  QrCode,
   ShieldCheck,
+  Sparkles,
   X,
 } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
-import { ALLOWED_DOMAIN, EVENT_SCHEDULE, MESSES } from "@/lib/constants";
+import { ALLOWED_DOMAIN, MESSES } from "@/lib/constants";
 import { getSupabaseBrowserClient, isSupabaseClientConfigured } from "@/lib/supabase";
 import { isValidBitsEmail } from "@/lib/id-validator";
 
@@ -180,34 +186,74 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Schedule & Stalls */}
+        {/* Scan of Joy & Stalls */}
         <section className="bg-earth-100/60">
           <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
             <div className="grid gap-6 md:grid-cols-2">
-              <div className="rounded-2xl border border-earth-200 bg-white p-5 sm:p-6">
-                <div className="flex items-center gap-2 text-terracotta-700 font-semibold text-sm mb-3.5">
-                  <CalendarDays className="h-4 w-4" />
-                  8-Day Schedule
+              <div className="flex flex-col rounded-2xl border border-earth-200 bg-white p-5 sm:p-6">
+                <div className="flex items-center gap-2 text-terracotta-700 font-semibold text-sm mb-2">
+                  <Sparkles className="h-4 w-4" />
+                  Scan of Joy (SoJ)
                 </div>
-                <div className="space-y-3">
-                  {EVENT_SCHEDULE.map((row) => (
-                    <div
-                      key={row.days}
-                      className="rounded-xl bg-cream p-3.5 sm:p-4 border border-earth-200/70"
+                <p className="text-xs text-earth-600 leading-relaxed mb-4">
+                  Add a personal touch to your anonymous gift. When your
+                  recipient scans the gift QR code and signs in with their BITS
+                  Google email, they unlock your surprise — your identity stays
+                  hidden.
+                </p>
+
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div className="rounded-xl bg-cream p-3 border border-earth-200/70">
+                    <Music className="h-4 w-4 text-terracotta-600 mb-1.5" />
+                    <p className="font-semibold text-earth-900 text-xs">
+                      Spotify Song
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-earth-600 leading-snug">
+                      Dedicate a track by search or link
+                    </p>
+                  </div>
+                  <div className="rounded-xl bg-cream p-3 border border-earth-200/70">
+                    <ImageIcon className="h-4 w-4 text-terracotta-600 mb-1.5" />
+                    <p className="font-semibold text-earth-900 text-xs">
+                      Photo
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-earth-600 leading-snug">
+                      Share a memory, safely compressed
+                    </p>
+                  </div>
+                  <div className="rounded-xl bg-cream p-3 border border-earth-200/70">
+                    <Mic className="h-4 w-4 text-terracotta-600 mb-1.5" />
+                    <p className="font-semibold text-earth-900 text-xs">
+                      Voice Note
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-earth-600 leading-snug">
+                      Record live or upload an audio clip
+                    </p>
+                  </div>
+                  <div className="rounded-xl bg-cream p-3 border border-earth-200/70">
+                    <MessageSquare className="h-4 w-4 text-terracotta-600 mb-1.5" />
+                    <p className="font-semibold text-earth-900 text-xs">
+                      Short Note
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-earth-600 leading-snug">
+                      Write a kind anonymous message
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-auto pt-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-earth-100 pt-3.5">
+                    <p className="text-xs font-medium text-earth-700">
+                      Lost your QR? Access it here.
+                    </p>
+                    <Link
+                      href="/soj"
+                      className="btn-secondary shrink-0 text-xs py-2 px-3.5"
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-semibold text-earth-900 text-sm">
-                          {row.label}
-                        </span>
-                        <span className="shrink-0 rounded-full bg-terracotta-100 px-2.5 py-0.5 text-xs font-semibold text-terracotta-800">
-                          {row.days}
-                        </span>
-                      </div>
-                      <p className="mt-1.5 text-xs text-earth-600 leading-relaxed">
-                        {row.detail}
-                      </p>
-                    </div>
-                  ))}
+                      <QrCode className="h-3.5 w-3.5" />
+                      Open SoJ
+                    </Link>
+                  </div>
                 </div>
               </div>
 

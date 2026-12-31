@@ -21,10 +21,22 @@ const ALLOWED_AUDIO_EXTENSIONS: Record<string, string> = {
   "audio/webm": "webm",
   "audio/mp4": "m4a",
   "audio/x-m4a": "m4a",
+  "audio/m4a": "m4a",
   "audio/aac": "aac",
   "audio/ogg": "ogg",
   "audio/mpeg": "mp3",
+  "audio/mp3": "mp3",
   "audio/wav": "wav",
+  "audio/x-wav": "wav",
+};
+
+const AUDIO_EXT_TO_MIME: Record<string, string> = {
+  webm: "audio/webm",
+  m4a: "audio/mp4",
+  aac: "audio/aac",
+  ogg: "audio/ogg",
+  mp3: "audio/mpeg",
+  wav: "audio/wav",
 };
 
 function normalizeMime(raw: string): string {
@@ -59,7 +71,7 @@ export async function POST(req: NextRequest) {
           error:
             kind === "photo"
               ? "Compressed photo exceeds 2 MB limit. Please pick a smaller image."
-              : "Voice recording exceeds 2 MB limit. Please record under 60 seconds.",
+              : "Audio file exceeds 2 MB limit. Please upload a smaller clip or record under 60 seconds.",
         },
         { status: 400 }
       );
@@ -78,16 +90,20 @@ export async function POST(req: NextRequest) {
     } else {
       ext = ALLOWED_AUDIO_EXTENSIONS[baseMime] || "";
       if (!ext) {
-        if (baseMime.startsWith("audio/")) {
+        const nameExt = (file.name.split(".").pop() || "").toLowerCase();
+        if (AUDIO_EXT_TO_MIME[nameExt]) {
+          ext = nameExt;
+          contentType = AUDIO_EXT_TO_MIME[nameExt];
+        } else if (baseMime.startsWith("audio/")) {
           ext = "webm";
         } else {
           return NextResponse.json(
-            { error: "Unsupported audio recording format." },
+            { error: "Unsupported audio format. Please use MP3, M4A, WAV, OGG, AAC, or WebM." },
             { status: 400 }
           );
         }
       }
-      if (!contentType) contentType = "audio/webm";
+      if (!contentType) contentType = AUDIO_EXT_TO_MIME[ext] || "audio/webm";
     }
 
     const arrayBuffer = await file.arrayBuffer();
