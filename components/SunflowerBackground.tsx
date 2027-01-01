@@ -338,7 +338,7 @@ export function SunflowerBackground() {
   return (
     <div
       aria-hidden="true"
-      className="no-print pointer-events-none fixed inset-0 z-0 overflow-hidden"
+      className="no-print pointer-events-none fixed inset-x-0 top-0 z-0 h-[100lvh] overflow-hidden"
     >
       {/* Seamless warm sunlit wash */}
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_62%_48%_at_92%_6%,_rgba(251,191,36,0.22),_transparent_68%),radial-gradient(ellipse_52%_42%_at_4%_94%,_rgba(245,158,11,0.12),_transparent_70%),radial-gradient(ellipse_48%_36%_at_18%_18%,_rgba(212,90,47,0.06),_transparent_72%)]" />
@@ -346,7 +346,7 @@ export function SunflowerBackground() {
       {/* Upper-right primary botanical sunflower spray (bloom + companion + delicate bud) */}
       <svg
         viewBox="0 0 420 380"
-        className="sunflower-sway-branch absolute -right-14 -top-10 w-72 opacity-90 sm:-right-8 sm:-top-8 sm:w-[24rem] lg:-right-6 lg:-top-6 lg:w-[30rem]"
+        className="sunflower-sway-branch transform-gpu absolute -right-14 -top-10 w-72 opacity-90 sm:-right-8 sm:-top-8 sm:w-[24rem] lg:-right-6 lg:-top-6 lg:w-[30rem]"
       >
         <SunflowerDefs />
 
@@ -401,7 +401,7 @@ export function SunflowerBackground() {
       {/* Bottom-left waving sunflower cluster (original 2-flower layout, improved botanical leaves, softly faded) */}
       <svg
         viewBox="0 0 320 460"
-        className="absolute -bottom-8 -left-10 w-60 opacity-40 blur-[0.8px] sm:-left-6 sm:w-80 lg:-bottom-8 lg:-left-2 lg:w-[23rem] [mask-image:linear-gradient(to_top_right,_black_35%,_transparent_92%)]"
+        className="transform-gpu absolute -bottom-8 -left-10 w-60 opacity-30 sm:-left-6 sm:w-80 sm:opacity-40 sm:blur-[0.8px] sm:[mask-image:linear-gradient(to_top_right,_black_35%,_transparent_92%)] lg:-bottom-8 lg:-left-2 lg:w-[23rem]"
       >
         {/* Back tall sunflower */}
         <g className="sunflower-sway-b" style={{ animationDelay: "-2s" }}>
