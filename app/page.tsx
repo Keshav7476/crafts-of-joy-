@@ -36,6 +36,15 @@ export default function LandingPage() {
       setLoading(true);
       const sb = getSupabaseBrowserClient();
       if (sb) {
+        // Reuse existing valid BITS session so returning students skip Google sign-in
+        const {
+          data: { session },
+        } = await sb.auth.getSession();
+        if (session?.user?.email && isValidBitsEmail(session.user.email)) {
+          router.push("/order");
+          return;
+        }
+
         const redirectTo = `${window.location.origin}/order`;
         const { error } = await sb.auth.signInWithOAuth({
           provider: "google",
@@ -43,6 +52,7 @@ export default function LandingPage() {
             redirectTo,
             queryParams: {
               prompt: "select_account",
+              hd: ALLOWED_DOMAIN.replace(/^@/, ""),
             },
           },
         });

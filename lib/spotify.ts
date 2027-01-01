@@ -8,6 +8,30 @@ export const isSpotifyApiConfigured = Boolean(
 );
 
 let cachedToken: { accessToken: string; expiresAt: number } | null = null;
+const SEARCH_CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes
+const SEARCH_CACHE_MAX = 150;
+const searchCache = new Map<
+  string,
+  { tracks: SpotifyTrackSummary[]; expiresAt: number }
+>();
+
+function getCachedSearch(key: string): SpotifyTrackSummary[] | null {
+  const entry = searchCache.get(key);
+  if (!entry) return null;
+  if (Date.now() > entry.expiresAt) {
+    searchCache.delete(key);
+    return null;
+  }
+  return entry.tracks;
+}
+
+function setCachedSearch(key: string, tracks: SpotifyTrackSummary[]) {
+  if (searchCache.size >= SEARCH_CACHE_MAX) {
+    const oldestKey = searchCache.keys().next().value;
+    if (oldestKey) searchCache.delete(oldestKey);
+  }
+  searchCache.set(key, { tracks, expiresAt: Date.now() + SEARCH_CACHE_TTL_MS });
+}
 
 async function getSpotifyAccessToken(): Promise<string | null> {
   if (!isSpotifyApiConfigured) return null;
@@ -28,6 +52,7 @@ async function getSpotifyAccessToken(): Promise<string | null> {
     },
     body: "grant_type=client_credentials",
     cache: "no-store",
+    signal: AbortSignal.timeout(6000),
   });
 
   if (!res.ok) {
@@ -125,6 +150,12 @@ export async function searchSpotifyTracks(query: string): Promise<{
     };
   }
 
+  const cacheKey = q.toLowerCase();
+  const cached = getCachedSearch(cacheKey);
+  if (cached) {
+    return { configured: true, tracks: cached };
+  }
+
   const token = await getSpotifyAccessToken();
   if (!token) {
     return {
@@ -148,6 +179,7 @@ export async function searchSpotifyTracks(query: string): Promise<{
     {
       headers: { Authorization: `Bearer ${token}` },
       cache: "no-store",
+      signal: AbortSignal.timeout(6000),
     }
   );
 
@@ -167,6 +199,10 @@ export async function searchSpotifyTracks(query: string): Promise<{
   const tracks = (data.tracks?.items || [])
     .filter((t) => Boolean(t?.id && t?.name))
     .map(mapSpotifyTrack);
+
+  if (tracks.length > 0) {
+    setCachedSearch(cacheKey, tracks);
+  }
 
   return { configured: true, tracks };
 }
@@ -197,6 +233,7 @@ export async function resolveSpotifyTrackLink(input: string): Promise<{
           {
             headers: { Authorization: `Bearer ${token}` },
             cache: "no-store",
+            signal: AbortSignal.timeout(6000),
           }
         );
         if (apiRes.ok) {
@@ -216,7 +253,10 @@ export async function resolveSpotifyTrackLink(input: string): Promise<{
     const oembedUrl = `https://open.spotify.com/oembed?url=${encodeURIComponent(
       canonicalUrl
     )}`;
-    const oembedRes = await fetch(oembedUrl, { cache: "no-store" });
+    const oembedRes = await fetch(oembedUrl, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(6000),
+    });
     if (oembedRes.ok) {
       const info = (await oembedRes.json()) as {
         title?: string;

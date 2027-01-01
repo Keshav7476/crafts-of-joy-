@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { searchSpotifyTracks } from "@/lib/spotify";
 
 export const dynamic = "force-dynamic";
+export const preferredRegion = "bom1";
 
 export async function GET(req: NextRequest) {
   const q = req.nextUrl.searchParams.get("q") || "";
@@ -14,7 +15,12 @@ export async function GET(req: NextRequest) {
 
   try {
     const result = await searchSpotifyTracks(q);
-    return NextResponse.json(result);
+    const headers: HeadersInit = {};
+    if (result.configured && !result.error) {
+      headers["Cache-Control"] =
+        "public, s-maxage=300, stale-while-revalidate=600";
+    }
+    return NextResponse.json(result, { headers });
   } catch (err) {
     console.error("[GET /api/spotify/search]", err);
     return NextResponse.json(

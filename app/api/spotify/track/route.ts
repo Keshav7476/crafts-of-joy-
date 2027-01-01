@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { resolveSpotifyTrackLink } from "@/lib/spotify";
 
 export const dynamic = "force-dynamic";
+export const preferredRegion = "bom1";
 
 export async function POST(req: NextRequest) {
   try {

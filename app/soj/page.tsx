@@ -8,6 +8,7 @@ import {
   Gift,
   Image as ImageIcon,
   LogOut,
+  MessageSquare,
   Mic,
   Music,
   RefreshCw,
@@ -22,6 +23,30 @@ import {
   isSupabaseClientConfigured,
 } from "@/lib/supabase";
 import { isValidBitsEmail } from "@/lib/id-validator";
+
+const GIFT_ACCENTS = [
+  {
+    stripe: "border-t-terracotta-500 border-l-terracotta-500",
+    headerBg: "bg-terracotta-50/80",
+    chip: "border-terracotta-200 bg-terracotta-50 text-terracotta-900 hover:bg-terracotta-100",
+    numBadge: "bg-terracotta-600 text-white",
+    dividerBadge: "border-terracotta-200 bg-terracotta-50 text-terracotta-800",
+  },
+  {
+    stripe: "border-t-amber-500 border-l-amber-500",
+    headerBg: "bg-amber-50/80",
+    chip: "border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100",
+    numBadge: "bg-amber-600 text-white",
+    dividerBadge: "border-amber-200 bg-amber-50 text-amber-800",
+  },
+  {
+    stripe: "border-t-emerald-600 border-l-emerald-600",
+    headerBg: "bg-emerald-50/80",
+    chip: "border-emerald-200 bg-emerald-50 text-emerald-900 hover:bg-emerald-100",
+    numBadge: "bg-emerald-600 text-white",
+    dividerBadge: "border-emerald-200 bg-emerald-50 text-emerald-800",
+  },
+];
 
 export default function RecipientSojPage() {
   const [checked, setChecked] = useState(false);
@@ -325,144 +350,226 @@ export default function RecipientSojPage() {
                 </Link>
               </div>
             ) : (
-              <div className="space-y-5">
-                <p className="text-xs font-semibold uppercase tracking-wider text-earth-600 px-1">
-                  {sojItems.length} Dedicated Gift
-                  {sojItems.length === 1 ? "" : "s"} Found
-                </p>
-
-                {sojItems.map((item, idx) => (
-                  <article
-                    key={item.id}
-                    className="overflow-hidden rounded-3xl border border-earth-200 bg-white shadow-sm"
-                  >
-                    {/* Gift Product Attribution Banner (identifies which gift this SoJ came with) */}
-                    <div className="border-b border-earth-200 bg-saffron-50/70 px-5 py-3.5 flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <Gift className="h-4 w-4 shrink-0 text-terracotta-600" />
-                        <p className="text-xs font-semibold text-earth-900">
-                          {sojItems.length > 1 ? `Gift #${idx + 1} · ` : ""}
-                          Came with:{" "}
-                          <span className="text-terracotta-800">
-                            {item.items
-                              .map((p) => `${p.quantity}× ${p.name}`)
-                              .join(", ")}
-                          </span>
-                        </p>
-                      </div>
-                      <span className="shrink-0 rounded-full border border-earth-200 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-earth-700">
-                        {item.mess} · {formatDateTime(item.created_at)}
-                      </span>
+              <div className="space-y-6">
+                {/* Quick Jump Overview (when 2+ gifts exist) */}
+                {sojItems.length > 1 && (
+                  <div className="rounded-2xl border border-earth-200 bg-white p-4 shadow-sm space-y-2.5">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-earth-600">
+                      {sojItems.length} Dedicated Gifts Found — Tap to jump to a gift
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {sojItems.map((item, idx) => {
+                        const accent = GIFT_ACCENTS[idx % GIFT_ACCENTS.length];
+                        const shortItems = item.items
+                          .map((p) => `${p.quantity}× ${p.name}`)
+                          .join(", ");
+                        return (
+                          <a
+                            key={item.id}
+                            href={`#soj-gift-${idx + 1}`}
+                            className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${accent.chip}`}
+                          >
+                            <span
+                              className={`inline-flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold ${accent.numBadge}`}
+                            >
+                              {idx + 1}
+                            </span>
+                            <span className="max-w-[200px] truncate">{shortItems}</span>
+                          </a>
+                        );
+                      })}
                     </div>
+                  </div>
+                )}
 
-                    <div className="p-5 sm:p-6 space-y-5">
-                      {/* Spotify Player */}
-                      {item.soj_spotify_track_id && (
-                        <div className="space-y-3">
-                          <div className="flex items-center justify-between gap-3">
-                            <div className="flex items-center gap-2 min-w-0">
-                              <Music className="h-4 w-4 shrink-0 text-emerald-600" />
-                              <div className="min-w-0">
-                                <p className="truncate text-sm font-bold text-earth-900">
-                                  {item.soj_spotify_title}
+                {/* All Gifts Rendered Together with Clear Color-Coded Separation */}
+                <div className="space-y-8">
+                  {sojItems.map((item, idx) => {
+                    const accent = GIFT_ACCENTS[idx % GIFT_ACCENTS.length];
+                    return (
+                      <div key={item.id} id={`soj-gift-${idx + 1}`} className="scroll-mt-24 space-y-4">
+                        {idx > 0 && (
+                          <div className="flex items-center gap-3 py-1" aria-hidden="true">
+                            <div className="h-px flex-1 bg-earth-200" />
+                            <span
+                              className={`rounded-full border px-3 py-0.5 text-[10px] font-bold uppercase tracking-widest ${accent.dividerBadge}`}
+                            >
+                              Gift {idx + 1} of {sojItems.length}
+                            </span>
+                            <div className="h-px flex-1 bg-earth-200" />
+                          </div>
+                        )}
+
+                        <article
+                          className={`overflow-hidden rounded-3xl border border-earth-200 border-t-4 border-l-4 ${accent.stripe} bg-white shadow-md`}
+                        >
+                          {/* Distinct Product Attribution Header */}
+                          <div
+                            className={`border-b border-earth-200 ${accent.headerBg} px-5 py-4 sm:px-6 space-y-2`}
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span
+                                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wide ${accent.numBadge}`}
+                              >
+                                <Gift className="h-3.5 w-3.5" />
+                                Gift {idx + 1} of {sojItems.length}
+                              </span>
+                              <span className="rounded-full border border-earth-200 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-earth-700">
+                                {item.mess} · {formatDateTime(item.created_at)}
+                              </span>
+                            </div>
+
+                            <div>
+                              <p className="text-[11px] font-semibold uppercase tracking-wider text-earth-600">
+                                This Scan of Joy came with
+                              </p>
+                              <h2 className="font-display text-xl sm:text-2xl font-bold text-earth-900 leading-snug">
+                                {item.items
+                                  .map((p) => `${p.quantity}× ${p.name}`)
+                                  .join(", ")}
+                              </h2>
+                            </div>
+
+                            {/* Included Content Pills */}
+                            <div className="flex flex-wrap gap-1.5 pt-0.5">
+                              {item.soj_spotify_track_id && (
+                                <span className="inline-flex items-center gap-1 rounded-full border border-earth-200 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-earth-800">
+                                  <Music className="h-3 w-3 text-emerald-600" />
+                                  Song
+                                </span>
+                              )}
+                              {item.soj_photo_url && (
+                                <span className="inline-flex items-center gap-1 rounded-full border border-earth-200 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-earth-800">
+                                  <ImageIcon className="h-3 w-3 text-terracotta-600" />
+                                  Photo
+                                </span>
+                              )}
+                              {item.soj_audio_url && (
+                                <span className="inline-flex items-center gap-1 rounded-full border border-earth-200 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-earth-800">
+                                  <Mic className="h-3 w-3 text-terracotta-600" />
+                                  Voice Message
+                                </span>
+                              )}
+                              {item.soj_note && (
+                                <span className="inline-flex items-center gap-1 rounded-full border border-earth-200 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-earth-800">
+                                  <MessageSquare className="h-3 w-3 text-amber-600" />
+                                  Note
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="p-5 sm:p-6 space-y-5">
+                            {/* Spotify Player */}
+                            {item.soj_spotify_track_id && (
+                              <div className="rounded-2xl border border-earth-200 bg-cream/30 p-4 space-y-3">
+                                <div className="flex items-center justify-between gap-3">
+                                  <div className="flex items-center gap-2 min-w-0">
+                                    <Music className="h-4 w-4 shrink-0 text-emerald-600" />
+                                    <div className="min-w-0">
+                                      <p className="truncate text-sm font-bold text-earth-900">
+                                        {item.soj_spotify_title}
+                                      </p>
+                                      <p className="truncate text-xs text-earth-600">
+                                        {item.soj_spotify_artist}
+                                      </p>
+                                    </div>
+                                  </div>
+                                  {item.soj_spotify_url && (
+                                    <a
+                                      href={item.soj_spotify_url}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="shrink-0 inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 transition"
+                                    >
+                                      Open in Spotify
+                                      <ExternalLink className="h-3 w-3" />
+                                    </a>
+                                  )}
+                                </div>
+
+                                <iframe
+                                  title={`Spotify song: ${item.soj_spotify_title || "Dedicated song"}`}
+                                  src={`https://open.spotify.com/embed/track/${item.soj_spotify_track_id}?utm_source=generator`}
+                                  width="100%"
+                                  height="152"
+                                  allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+                                  loading="lazy"
+                                  className="rounded-2xl border-0"
+                                />
+                              </div>
+                            )}
+
+                            {/* Photo Dedication */}
+                            {item.soj_photo_url && (
+                              <div className="rounded-2xl border border-earth-200 bg-cream/30 p-4 space-y-2.5">
+                                <div className="flex items-center justify-between gap-2">
+                                  <p className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-terracotta-700">
+                                    <ImageIcon className="h-3.5 w-3.5" />
+                                    A Photo For You
+                                  </p>
+                                  <a
+                                    href={item.soj_photo_url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-terracotta-700 hover:underline"
+                                  >
+                                    View full size
+                                    <ExternalLink className="h-3 w-3" />
+                                  </a>
+                                </div>
+                                <a
+                                  href={item.soj_photo_url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="block"
+                                >
+                                  <img
+                                    src={item.soj_photo_url}
+                                    alt="Dedicated Scan of Joy photo"
+                                    className="max-h-[460px] w-full rounded-xl border border-earth-200 bg-white object-contain"
+                                  />
+                                </a>
+                              </div>
+                            )}
+
+                            {/* Voice Message */}
+                            {item.soj_audio_url && (
+                              <div className="rounded-2xl border border-earth-200 bg-cream/50 p-4 space-y-2">
+                                <p className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-terracotta-700">
+                                  <Mic className="h-3.5 w-3.5" />
+                                  Voice Message
                                 </p>
-                                <p className="truncate text-xs text-earth-600">
-                                  {item.soj_spotify_artist}
+                                <audio
+                                  controls
+                                  preload="metadata"
+                                  src={item.soj_audio_url}
+                                  className="w-full"
+                                />
+                              </div>
+                            )}
+
+                            {/* Anonymous Note */}
+                            {item.soj_note && (
+                              <div className="rounded-2xl border border-terracotta-200/70 bg-cream/70 p-4 sm:p-5">
+                                <p className="text-[10px] font-bold uppercase tracking-widest text-terracotta-700 mb-1.5">
+                                  Anonymous Note For You
+                                </p>
+                                <p className="text-sm sm:text-base text-earth-900 leading-relaxed whitespace-pre-wrap">
+                                  &ldquo;{item.soj_note}&rdquo;
                                 </p>
                               </div>
-                            </div>
-                            {item.soj_spotify_url && (
-                              <a
-                                href={item.soj_spotify_url}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="shrink-0 inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 transition"
-                              >
-                                Open in Spotify
-                                <ExternalLink className="h-3 w-3" />
-                              </a>
                             )}
-                          </div>
 
-                          <iframe
-                            title={`Spotify song: ${item.soj_spotify_title || "Dedicated song"}`}
-                            src={`https://open.spotify.com/embed/track/${item.soj_spotify_track_id}?utm_source=generator`}
-                            width="100%"
-                            height="152"
-                            allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-                            loading="lazy"
-                            className="rounded-2xl border-0"
-                          />
-                        </div>
-                      )}
-
-                      {/* Photo Dedication */}
-                      {item.soj_photo_url && (
-                        <div className="space-y-2">
-                          <div className="flex items-center justify-between gap-2">
-                            <p className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-terracotta-700">
-                              <ImageIcon className="h-3.5 w-3.5" />
-                              A Photo For You
+                            <p className="text-[11px] text-earth-600 text-right pt-1 border-t border-earth-100">
+                              Sent anonymously with love via Crafts of Joy (JOGW)
                             </p>
-                            <a
-                              href={item.soj_photo_url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-terracotta-700 hover:underline"
-                            >
-                              View full size
-                              <ExternalLink className="h-3 w-3" />
-                            </a>
                           </div>
-                          <a
-                            href={item.soj_photo_url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="block"
-                          >
-                            <img
-                              src={item.soj_photo_url}
-                              alt="Dedicated Scan of Joy photo"
-                              className="max-h-[460px] w-full rounded-2xl border border-earth-200 bg-cream/40 object-contain"
-                            />
-                          </a>
-                        </div>
-                      )}
-
-                      {/* Voice Message */}
-                      {item.soj_audio_url && (
-                        <div className="rounded-2xl border border-earth-200 bg-cream/50 p-4 space-y-2">
-                          <p className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-terracotta-700">
-                            <Mic className="h-3.5 w-3.5" />
-                            Voice Message
-                          </p>
-                          <audio
-                            controls
-                            preload="metadata"
-                            src={item.soj_audio_url}
-                            className="w-full"
-                          />
-                        </div>
-                      )}
-
-                      {/* Anonymous Note */}
-                      {item.soj_note && (
-                        <div className="rounded-2xl border border-terracotta-200/70 bg-cream/70 p-4 sm:p-5">
-                          <p className="text-[10px] font-bold uppercase tracking-widest text-terracotta-700 mb-1.5">
-                            Anonymous Note For You
-                          </p>
-                          <p className="text-sm sm:text-base text-earth-900 leading-relaxed whitespace-pre-wrap">
-                            &ldquo;{item.soj_note}&rdquo;
-                          </p>
-                        </div>
-                      )}
-
-                      <p className="text-[11px] text-earth-600 text-right">
-                        Sent anonymously with love via Crafts of Joy (JOGW)
-                      </p>
-                    </div>
-                  </article>
-                ))}
+                        </article>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             )}
           </div>

@@ -1085,7 +1085,7 @@ export default function OrderPage() {
                         </div>
                       </div>
 
-                      {selectedTrack && (
+                      {selectedTrack ? (
                         <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50/60 p-3.5 space-y-3">
                           <div className="flex items-center justify-between gap-3">
                             <div className="flex items-center gap-3 min-w-0">
@@ -1130,9 +1130,7 @@ export default function OrderPage() {
                             className="rounded-lg border-0"
                           />
                         </div>
-                      )}
-
-                      {spotifyMode === "search" ? (
+                      ) : spotifyMode === "search" ? (
                         <div className="space-y-3">
                           <form
                             onSubmit={handleSpotifySearch}
@@ -1183,17 +1181,12 @@ export default function OrderPage() {
                           {spotifyResults.length > 0 && (
                             <div className="max-h-64 overflow-y-auto divide-y divide-earth-100 rounded-xl border border-earth-200 bg-cream/40">
                               {spotifyResults.map((track) => {
-                                const isPicked = selectedTrack?.id === track.id;
                                 return (
                                   <button
                                     key={track.id}
                                     type="button"
                                     onClick={() => setSelectedTrack(track)}
-                                    className={`flex w-full items-center justify-between gap-3 p-3 text-left transition ${
-                                      isPicked
-                                        ? "bg-terracotta-50"
-                                        : "hover:bg-white"
-                                    }`}
+                                    className="flex w-full items-center justify-between gap-3 p-3 text-left transition hover:bg-white"
                                   >
                                     <div className="flex items-center gap-3 min-w-0">
                                       {track.albumArt ? (
@@ -1216,14 +1209,8 @@ export default function OrderPage() {
                                         </p>
                                       </div>
                                     </div>
-                                    <span
-                                      className={`shrink-0 rounded-lg px-2.5 py-1 text-xs font-semibold ${
-                                        isPicked
-                                          ? "bg-terracotta-600 text-white"
-                                          : "border border-earth-200 bg-white text-earth-800"
-                                      }`}
-                                    >
-                                      {isPicked ? "Selected" : "Select"}
+                                    <span className="shrink-0 rounded-lg border border-earth-200 bg-white px-2.5 py-1 text-xs font-semibold text-earth-800">
+                                      Select
                                     </span>
                                   </button>
                                 );
