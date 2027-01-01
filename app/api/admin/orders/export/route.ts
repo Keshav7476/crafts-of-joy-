@@ -59,7 +59,7 @@ export async function GET() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const orders = await getAllOrders();
+  const orders = (await getAllOrders()).filter((o) => o.status !== "Cancelled");
 
   const allDetailsHeaders = [
     "Order Code",

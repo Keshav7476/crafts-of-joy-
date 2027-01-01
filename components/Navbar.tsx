@@ -52,7 +52,7 @@ export function Navbar({
                 href="/admin"
                 aria-label="Admin"
                 title="Admin"
-                className="inline-flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-lg border border-earth-200 bg-white text-earth-700 hover:border-terracotta-300 hover:text-terracotta-700 transition"
+                className="inline-flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full border border-earth-200 bg-white text-earth-700 hover:border-terracotta-300 hover:text-terracotta-700 transition"
               >
                 <ShieldCheck className="h-4 w-4" />
               </Link>

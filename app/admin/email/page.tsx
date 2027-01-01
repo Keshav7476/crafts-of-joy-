@@ -13,6 +13,7 @@ import {
   Users,
 } from "lucide-react";
 import { AdminShell } from "@/components/AdminShell";
+import { JogwSpinner } from "@/components/JogwLoader";
 import {
   DEFAULT_EMAIL_TEMPLATE,
   MESSES,
@@ -272,7 +273,11 @@ function EmailContent() {
             onClick={loadData}
             className="btn-secondary text-xs py-2"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+            {loading ? (
+              <JogwSpinner size="xs" />
+            ) : (
+              <RefreshCw className="h-3.5 w-3.5" />
+            )}
             Refresh
           </button>
         </div>
@@ -412,13 +417,17 @@ function EmailContent() {
                   type="button"
                   onClick={handleMarkPacketSent}
                   disabled={sendingBatch || uniqueBccEmails.length === 0}
-                  className={`inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold border transition disabled:opacity-50 ${
+                  className={`inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-full px-4 py-2.5 text-xs font-semibold border transition disabled:opacity-50 ${
                     gmailOpenedForFilter === messFilter
                       ? "bg-emerald-600 border-emerald-600 text-white hover:bg-emerald-700 shadow-sm"
                       : "bg-emerald-50 border-emerald-300 text-emerald-800 hover:bg-emerald-100"
                   }`}
                 >
-                  <CheckCircle2 className="h-4 w-4" />
+                  {sendingBatch ? (
+                    <JogwSpinner size="xs" />
+                  ) : (
+                    <CheckCircle2 className="h-4 w-4" />
+                  )}
                   {sendingBatch ? "Saving..." : "Mark Packet as Sent"}
                 </button>
               </div>

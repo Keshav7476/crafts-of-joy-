@@ -18,6 +18,7 @@ import {
   getSupabaseBrowserClient,
   isSupabaseClientConfigured,
 } from "@/lib/supabase";
+import { JogwLoader, JogwSpinner } from "@/components/JogwLoader";
 
 const ADMIN_TABS = [
   { href: "/admin/inventory", label: "Inventory", icon: Boxes },
@@ -202,8 +203,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
   if (!checked) {
     return (
-      <div className="min-h-screen flex items-center justify-center text-sm text-earth-600">
-        Checking admin session...
+      <div className="min-h-screen flex items-center justify-center bg-cream">
+        <JogwLoader label="Checking admin session..." />
       </div>
     );
   }
@@ -248,8 +249,17 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               disabled={loggingIn}
               className="btn-primary w-full py-3"
             >
-              {loggingIn ? "Redirecting to Google..." : "Login with Google"}
-              <ArrowRight className="h-4 w-4" />
+              {loggingIn ? (
+                <>
+                  <JogwSpinner size="xs" />
+                  Redirecting to Google...
+                </>
+              ) : (
+                <>
+                  Login with Google
+                  <ArrowRight className="h-4 w-4" />
+                </>
+              )}
             </button>
           ) : (
             <form onSubmit={handleDemoEmailLogin} className="space-y-4">
@@ -271,7 +281,14 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                 disabled={loggingIn}
                 className="btn-primary w-full py-2.5"
               >
-                {loggingIn ? "Verifying..." : "Sign In as Admin"}
+                {loggingIn ? (
+                  <>
+                    <JogwSpinner size="xs" />
+                    Verifying...
+                  </>
+                ) : (
+                  "Sign In as Admin"
+                )}
               </button>
             </form>
           )}
@@ -309,7 +326,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                     <Link
                       key={tab.href}
                       href={tab.href}
-                      className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition whitespace-nowrap ${
+                      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition whitespace-nowrap ${
                         active
                           ? "bg-terracotta-600 text-white"
                           : "text-earth-700 hover:bg-earth-100"
@@ -348,7 +365,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={handleLogout}
-                className="inline-flex items-center gap-1 rounded-lg border border-earth-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-earth-700 hover:bg-earth-100 whitespace-nowrap"
+                className="inline-flex items-center gap-1 rounded-full border border-earth-200 bg-white px-3 py-1.5 text-xs font-semibold text-earth-700 hover:bg-earth-100 whitespace-nowrap"
                 aria-label="Logout"
               >
                 <LogOut className="h-3.5 w-3.5 shrink-0" />

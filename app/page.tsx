@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   ArrowRight,
+  Gift,
   HeartHandshake,
   Image as ImageIcon,
   Instagram,
@@ -19,6 +20,8 @@ import {
   X,
 } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
+import { JogwSpinner } from "@/components/JogwLoader";
+import { SunflowerBackground } from "@/components/SunflowerBackground";
 import { ALLOWED_DOMAIN, MESSES } from "@/lib/constants";
 import { getSupabaseBrowserClient, isSupabaseClientConfigured } from "@/lib/supabase";
 import { isValidBitsEmail } from "@/lib/id-validator";
@@ -91,116 +94,211 @@ export default function LandingPage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <Navbar />
+    <div className="relative isolate min-h-screen flex flex-col bg-cream">
+      <SunflowerBackground />
 
-      <main className="flex-1">
-        {/* Hero Section */}
-        <section className="relative overflow-hidden border-b border-earth-200/70">
-          <div className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_top_right,_rgba(212,90,47,0.12),_transparent_45%),radial-gradient(circle_at_bottom_left,_rgba(245,158,11,0.10),_transparent_45%)]" />
-          <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14 lg:py-16">
-            <div className="grid gap-y-7 lg:grid-cols-12 lg:gap-x-10 lg:gap-y-7">
-              <div className="lg:col-span-7 lg:row-start-1 lg:self-end">
-                <h1 className="font-display text-4xl font-bold tracking-tight text-earth-900 sm:text-5xl lg:text-6xl leading-[1.08]">
-                  Gift handmade{" "}
-                  <span className="text-terracotta-600">Crafts of Joy</span>{" "}
-                  anonymously
-                </h1>
-                <p className="mt-4 sm:mt-5 max-w-xl text-base text-earth-700 sm:text-lg leading-relaxed">
-                  Every gift is handcrafted by{" "}
-                  <img
-                    src="/logos/samruddhi-logo-inline.png"
-                    alt="Samruddhi"
-                    className="mx-0.5 inline-block h-[1.15em] w-auto align-[-0.14em]"
-                  />{" "}
-                  Self Help Group (SHG) women from Lamani and Birla. Surprise a
-                  friend with an anonymous gift, or treat yourself at our A, C,
-                  and D Mess stalls.
-                </p>
+      <div className="relative z-10 flex min-h-screen flex-col">
+        <Navbar />
 
-                <div className="mt-6 sm:mt-7 flex flex-wrap items-center gap-3.5">
-                  <button
-                    type="button"
-                    onClick={handleLoginClick}
-                    disabled={loading}
-                    className="btn-primary px-6 py-3 text-base"
-                  >
-                    {loading ? "Redirecting..." : `Login with BITS Google`}
-                    <ArrowRight className="h-4 w-4" />
-                  </button>
-                  <p className="text-xs text-earth-600 flex items-center gap-1.5">
-                    <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600" />
-                    Restricted to{" "}
-                    <code className="rounded bg-earth-100 px-1.5 py-0.5 font-mono text-earth-800">
-                      {ALLOWED_DOMAIN}
-                    </code>
+        <main className="relative flex-1 overflow-x-clip">
+          {/* Hero Section */}
+          <section className="relative">
+            <div className="mx-auto max-w-6xl px-4 pb-6 pt-5 sm:px-6 sm:py-10 lg:py-14">
+              {/* Mobile above-the-fold layout: Headline + Description + CTA + Video + separate compact stats panel */}
+              <div className="space-y-4 lg:hidden">
+                <div className="glass-panel rounded-3xl p-4 sm:p-6">
+                  <h1 className="font-display text-[1.7rem] sm:text-4xl font-bold tracking-tight text-earth-900 leading-[1.12] text-center">
+                    Gift handmade{" "}
+                    <span className="text-terracotta-600">Crafts of Joy</span>{" "}
+                    anonymously
+                  </h1>
+
+                  {/* Description below headline */}
+                  <p className="mt-3 text-[13px] text-earth-700 leading-relaxed text-center">
+                    Every gift is handcrafted by{" "}
+                    <img
+                      src="/logos/samruddhi-logo-inline.png"
+                      alt="Samruddhi"
+                      className="mx-0.5 inline-block h-[1.15em] w-auto align-[-0.14em]"
+                    />{" "}
+                    Self Help Group (SHG) women from Lamani and Birla. Surprise a
+                    friend with an anonymous gift, or treat yourself at our A, C,
+                    and D Mess stalls.
                   </p>
-                </div>
-              </div>
 
-              {/* Making-Of Video Showcase */}
-              <div className="lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:row-span-2 lg:self-center">
-                <div className="overflow-hidden rounded-3xl border border-earth-200 bg-white p-3 shadow-lg">
-                  <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-gradient-to-br from-terracotta-800 via-terracotta-700 to-earth-900 flex flex-col items-center justify-center p-6 text-center text-white">
-                    <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-white/15 backdrop-blur-sm border border-white/30">
-                      <Play className="h-7 w-7 fill-white text-white ml-1" />
+                  {/* Sign-in CTA directly above the video */}
+                  <div className="mt-4 space-y-1.5">
+                    <button
+                      type="button"
+                      onClick={handleLoginClick}
+                      disabled={loading}
+                      className="btn-primary w-full rounded-full py-3 font-display text-[16px] tracking-[0.01em] shadow-md"
+                    >
+                      {loading ? (
+                        <JogwSpinner size="xs" />
+                      ) : (
+                        <Gift className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                      )}
+                      {loading ? "Redirecting..." : "Send a Craft of Joy"}
+                    </button>
+                    <p className="text-[11px] text-earth-600 flex items-center justify-center gap-1.5">
+                      <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                      Sign in with{" "}
+                      <code className="rounded bg-earth-100 px-1.5 py-0.5 font-mono text-earth-800">
+                        {ALLOWED_DOMAIN}
+                      </code>
+                    </p>
+                  </div>
+
+                  {/* Balanced 16:9 video preview */}
+                  <div className="mt-4 overflow-hidden rounded-2xl border border-white/70 bg-white/60 p-2 shadow-sm">
+                    <div className="relative aspect-[16/9] overflow-hidden rounded-xl bg-gradient-to-br from-terracotta-800 via-terracotta-700 to-earth-900 flex flex-col items-center justify-center px-4 py-3 text-center text-white">
+                      <div className="mb-2 flex h-11 w-11 items-center justify-center rounded-full bg-white/15 backdrop-blur-sm border border-white/30">
+                        <Play className="h-5 w-5 fill-white text-white ml-0.5" />
+                      </div>
+                      <p className="font-display text-base font-bold leading-tight">
+                        Behind the Crafts
+                      </p>
                     </div>
-                    <p className="font-display text-xl font-bold">
-                      Behind the Crafts
-                    </p>
-                    <p className="mt-2 max-w-xs text-xs text-terracotta-100 leading-relaxed">
-                      Watch how our SHG women artisans shape, paint, weave, and
-                      pack every Crafts of Joy gift by hand.
-                    </p>
                   </div>
-                  <div className="flex items-center justify-between px-2 pt-3 pb-1 text-xs text-earth-600">
-                    <span className="flex items-center gap-1.5 font-medium text-earth-800">
-                      <HeartHandshake className="h-4 w-4 shrink-0 text-terracotta-600" />
-                      <span>
-                        Supporting{" "}
-                        <img
-                          src="/logos/samruddhi-logo-inline.png"
-                          alt="Samruddhi"
-                          className="mx-0.5 inline-block h-[1.15em] w-auto align-[-0.14em]"
-                        />{" "}
-                        SHG Women
-                      </span>
-                    </span>
-                    <span>2026 Edition</span>
+                </div>
+
+                {/* Separate compact mobile stats panel */}
+                <div className="glass-panel rounded-2xl px-3 py-3 sm:p-4">
+                  <div className="grid grid-cols-3 gap-2 divide-x divide-earth-200/70 text-center">
+                    <div>
+                      <p className="font-display text-base font-bold text-earth-900 leading-tight">
+                        8 Days
+                      </p>
+                      <p className="mt-0.5 text-[10px] leading-tight text-earth-600">
+                        Sales & distribution
+                      </p>
+                    </div>
+                    <div>
+                      <p className="font-display text-base font-bold text-earth-900 leading-tight">
+                        3 Stalls
+                      </p>
+                      <p className="mt-0.5 text-[10px] leading-tight text-earth-600">
+                        A, C & D Mess
+                      </p>
+                    </div>
+                    <div>
+                      <p className="font-display text-base font-bold text-earth-900 leading-tight">
+                        100%
+                      </p>
+                      <p className="mt-0.5 text-[10px] leading-tight text-earth-600">
+                        SHG women made
+                      </p>
+                    </div>
                   </div>
                 </div>
               </div>
 
-              {/* Quick Stats (below video on mobile, below CTA on desktop) */}
-              <div className="lg:col-span-7 lg:row-start-2 lg:self-start grid grid-cols-3 gap-4 border-t border-earth-200/80 pt-5 max-w-lg w-full">
-                <div>
-                  <p className="font-display text-2xl font-bold text-earth-900">
-                    8 Days
+              {/* Desktop two-column layout */}
+              <div className="hidden lg:grid lg:grid-cols-12 lg:items-center lg:gap-8">
+                {/* Frosted Glass Hero Panel */}
+                <div className="glass-panel lg:col-span-7 rounded-3xl p-9">
+                  <h1 className="font-display text-[3.4rem] font-bold tracking-tight text-earth-900 leading-[1.08]">
+                    Gift handmade{" "}
+                    <span className="text-terracotta-600">Crafts of Joy</span>{" "}
+                    anonymously
+                  </h1>
+                  <p className="mt-5 max-w-xl text-lg text-earth-700 leading-relaxed">
+                    Every gift is handcrafted by{" "}
+                    <img
+                      src="/logos/samruddhi-logo-inline.png"
+                      alt="Samruddhi"
+                      className="mx-0.5 inline-block h-[1.15em] w-auto align-[-0.14em]"
+                    />{" "}
+                    Self Help Group (SHG) women from Lamani and Birla. Surprise a
+                    friend with an anonymous gift, or treat yourself at our A, C,
+                    and D Mess stalls.
                   </p>
-                  <p className="text-xs text-earth-600">Sales & distribution</p>
+
+                  <div className="mt-7 flex flex-col items-start gap-2">
+                    <button
+                      type="button"
+                      onClick={handleLoginClick}
+                      disabled={loading}
+                      className="btn-primary rounded-full px-7 py-3 font-display text-[17px] tracking-[0.01em]"
+                    >
+                      {loading ? (
+                        <JogwSpinner size="xs" />
+                      ) : (
+                        <Gift className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                      )}
+                      {loading ? "Redirecting..." : "Send a Craft of Joy"}
+                    </button>
+                    <p className="text-xs text-earth-600 flex items-center gap-1.5">
+                      <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600" />
+                      Sign in with{" "}
+                      <code className="rounded bg-earth-100 px-1.5 py-0.5 font-mono text-earth-800">
+                        {ALLOWED_DOMAIN}
+                      </code>{" "}
+                      to continue
+                    </p>
+                  </div>
+
+                  {/* Quick Stats */}
+                  <div className="mt-7 grid grid-cols-3 gap-4 border-t border-earth-200/80 pt-5 max-w-lg w-full">
+                    <div>
+                      <p className="font-display text-2xl font-bold text-earth-900">
+                        8 Days
+                      </p>
+                      <p className="text-xs text-earth-600">Sales & distribution</p>
+                    </div>
+                    <div>
+                      <p className="font-display text-2xl font-bold text-earth-900">
+                        3 Stalls
+                      </p>
+                      <p className="text-xs text-earth-600">A, C & D Mess</p>
+                    </div>
+                    <div>
+                      <p className="font-display text-2xl font-bold text-earth-900">
+                        100%
+                      </p>
+                      <p className="text-xs text-earth-600">SHG women made</p>
+                    </div>
+                  </div>
                 </div>
-                <div>
-                  <p className="font-display text-2xl font-bold text-earth-900">
-                    3 Stalls
-                  </p>
-                  <p className="text-xs text-earth-600">A, C & D Mess</p>
-                </div>
-                <div>
-                  <p className="font-display text-2xl font-bold text-earth-900">
-                    100%
-                  </p>
-                  <p className="text-xs text-earth-600">SHG women made</p>
+
+                {/* Making-Of Video Showcase (Frosted Glass Panel) */}
+                <div className="lg:col-span-5">
+                  <div className="glass-panel overflow-hidden rounded-3xl p-3">
+                    <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-gradient-to-br from-terracotta-800 via-terracotta-700 to-earth-900 flex flex-col items-center justify-center p-6 text-center text-white">
+                      <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-white/15 backdrop-blur-sm border border-white/30">
+                        <Play className="h-7 w-7 fill-white text-white ml-1" />
+                      </div>
+                      <p className="font-display text-xl font-bold">
+                        Behind the Crafts
+                      </p>
+                    </div>
+                    <div className="flex items-center justify-between px-2 pt-3 pb-1 text-xs text-earth-600">
+                      <span className="flex items-center gap-1.5 font-medium text-earth-800">
+                        <HeartHandshake className="h-4 w-4 shrink-0 text-terracotta-600" />
+                        <span>
+                          Supporting{" "}
+                          <img
+                            src="/logos/samruddhi-logo-inline.png"
+                            alt="Samruddhi"
+                            className="mx-0.5 inline-block h-[1.15em] w-auto align-[-0.14em]"
+                          />{" "}
+                          SHG Women
+                        </span>
+                      </span>
+                      <span>2026 Edition</span>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        </section>
+          </section>
 
-        {/* Scan of Joy & Stalls */}
-        <section className="bg-earth-100/60">
-          <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
-            <div className="grid gap-6 md:grid-cols-2">
-              <div className="flex flex-col rounded-2xl border border-earth-200 bg-white p-5 sm:p-6">
+          {/* Scan of Joy & Stalls */}
+          <section className="relative">
+            <div className="mx-auto max-w-6xl px-4 pb-12 pt-2 sm:px-6 sm:pb-14 sm:pt-4">
+              <div className="grid gap-6 md:grid-cols-2">
+                <div className="glass-panel flex flex-col rounded-3xl p-5 sm:p-6">
                 <div className="flex items-center gap-2 text-terracotta-700 font-semibold text-sm mb-2">
                   <Sparkles className="h-4 w-4" />
                   Scan of Joy (SoJ)
@@ -213,7 +311,7 @@ export default function LandingPage() {
                 </p>
 
                 <div className="grid grid-cols-2 gap-2.5">
-                  <div className="rounded-xl bg-cream p-3 border border-earth-200/70">
+                  <div className="rounded-xl bg-white/75 p-3 border border-earth-200/70">
                     <Music className="h-4 w-4 text-terracotta-600 mb-1.5" />
                     <p className="font-semibold text-earth-900 text-xs">
                       Spotify Song
@@ -222,7 +320,7 @@ export default function LandingPage() {
                       Dedicate a track by search or link
                     </p>
                   </div>
-                  <div className="rounded-xl bg-cream p-3 border border-earth-200/70">
+                  <div className="rounded-xl bg-white/75 p-3 border border-earth-200/70">
                     <ImageIcon className="h-4 w-4 text-terracotta-600 mb-1.5" />
                     <p className="font-semibold text-earth-900 text-xs">
                       Photo
@@ -231,7 +329,7 @@ export default function LandingPage() {
                       Share a memory, safely compressed
                     </p>
                   </div>
-                  <div className="rounded-xl bg-cream p-3 border border-earth-200/70">
+                  <div className="rounded-xl bg-white/75 p-3 border border-earth-200/70">
                     <Mic className="h-4 w-4 text-terracotta-600 mb-1.5" />
                     <p className="font-semibold text-earth-900 text-xs">
                       Voice Note
@@ -240,7 +338,7 @@ export default function LandingPage() {
                       Record live or upload an audio clip
                     </p>
                   </div>
-                  <div className="rounded-xl bg-cream p-3 border border-earth-200/70">
+                  <div className="rounded-xl bg-white/75 p-3 border border-earth-200/70">
                     <MessageSquare className="h-4 w-4 text-terracotta-600 mb-1.5" />
                     <p className="font-semibold text-earth-900 text-xs">
                       Short Note
@@ -267,7 +365,7 @@ export default function LandingPage() {
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-earth-200 bg-white p-5 sm:p-6">
+              <div className="glass-panel rounded-3xl p-5 sm:p-6">
                 <div className="flex items-center gap-2 text-terracotta-700 font-semibold text-sm mb-3.5">
                   <MapPin className="h-4 w-4" />
                   How Stall-Only Buying Works
@@ -317,7 +415,7 @@ export default function LandingPage() {
         </section>
       </main>
 
-      <footer className="border-t border-earth-200 bg-white px-4 py-6 sm:px-6">
+      <footer className="border-t border-white/70 bg-cream/70 backdrop-blur-md px-4 py-6 sm:px-6">
         <div className="mx-auto max-w-6xl">
           <div className="flex flex-col items-center justify-between gap-4 sm:flex-row sm:items-center">
             <div className="text-center sm:text-left">
@@ -456,6 +554,7 @@ export default function LandingPage() {
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }

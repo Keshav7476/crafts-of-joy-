@@ -17,6 +17,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { AdminShell } from "@/components/AdminShell";
+import { JogwSpinner } from "@/components/JogwLoader";
 import { formatDateTime } from "@/lib/constants";
 import { Order, SojStatus } from "@/lib/types";
 
@@ -185,7 +186,11 @@ function AdminSojContent() {
           onClick={loadSoj}
           className="btn-secondary text-xs py-2"
         >
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+          {loading ? (
+            <JogwSpinner size="xs" />
+          ) : (
+            <RefreshCw className="h-3.5 w-3.5" />
+          )}
           Refresh
         </button>
       </div>
@@ -271,7 +276,7 @@ function AdminSojContent() {
               key={tab.key}
               type="button"
               onClick={() => setFilter(tab.key)}
-              className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold border transition ${
+              className={`inline-flex items-center justify-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold border transition ${
                 active
                   ? "bg-terracotta-600 border-terracotta-600 text-white shadow-sm"
                   : "bg-cream border-earth-200 text-earth-700 hover:bg-earth-100"
@@ -524,7 +529,7 @@ function AdminSojContent() {
                       busyId === order.id || order.soj_status === "disapproved"
                     }
                     onClick={() => handleReview(order.id, "disapproved")}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-4 py-2 text-xs font-bold text-red-700 hover:bg-red-100 transition disabled:opacity-40"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-4 py-2 text-xs font-bold text-red-700 hover:bg-red-100 transition disabled:opacity-40"
                   >
                     <XCircle className="h-4 w-4" />
                     Disapprove
@@ -535,7 +540,7 @@ function AdminSojContent() {
                       busyId === order.id || order.soj_status === "approved"
                     }
                     onClick={() => handleReview(order.id, "approved")}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-5 py-2 text-xs font-bold text-white shadow-sm hover:bg-emerald-700 transition disabled:opacity-40"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-full bg-emerald-600 px-5 py-2 text-xs font-bold text-white shadow-sm hover:bg-emerald-700 transition disabled:opacity-40"
                   >
                     <CheckCircle2 className="h-4 w-4" />
                     Approve

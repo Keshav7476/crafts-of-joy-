@@ -20,11 +20,26 @@
   }
 
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-terracotta-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-terracotta-700 active:scale-[0.99] transition disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-terracotta-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-terracotta-700 active:scale-[0.99] transition disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-earth-200 bg-white px-5 py-2.5 text-sm font-semibold text-earth-800 hover:bg-earth-100 transition disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-earth-200 bg-white px-5 py-2.5 text-sm font-semibold text-earth-800 hover:bg-earth-100 transition disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .glass-panel {
+    background-color: rgba(251, 247, 240, 0.94);
+    border: 1px solid rgba(255, 255, 255, 0.72);
+    box-shadow: 0 12px 34px -10px rgba(66, 46, 34, 0.14),
+      0 2px 8px -2px rgba(66, 46, 34, 0.06);
+  }
+
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .glass-panel {
+      background-color: rgba(251, 247, 240, 0.58);
+      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(14px);
+    }
   }
 }
 
@@ -58,5 +73,169 @@
     max-width: 100% !important;
     break-inside: avoid !important;
     page-break-inside: avoid !important;
+  }
+}
+
+/* Waving sunflower homepage animations */
+@keyframes sunflower-sway-a {
+  0% {
+    transform: rotate(-3.2deg);
+  }
+  50% {
+    transform: rotate(2.6deg);
+  }
+  100% {
+    transform: rotate(-3.2deg);
+  }
+}
+
+@keyframes sunflower-sway-b {
+  0% {
+    transform: rotate(2.8deg);
+  }
+  50% {
+    transform: rotate(-3.4deg);
+  }
+  100% {
+    transform: rotate(2.8deg);
+  }
+}
+
+@keyframes sunflower-sway-branch {
+  0% {
+    transform: rotate(-2deg) translateY(0);
+  }
+  50% {
+    transform: rotate(2.2deg) translateY(4px);
+  }
+  100% {
+    transform: rotate(-2deg) translateY(0);
+  }
+}
+
+@keyframes sunflower-nod {
+  0% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(4deg);
+  }
+  100% {
+    transform: rotate(-4deg);
+  }
+}
+
+@keyframes sunflower-petal-drift-a {
+  0% {
+    transform: translate3d(0, -10vh, 0) rotate(0deg);
+    opacity: 0;
+  }
+  8% {
+    opacity: 0.94;
+  }
+  88% {
+    opacity: 0.84;
+  }
+  100% {
+    transform: translate3d(-120px, 110vh, 0) rotate(290deg);
+    opacity: 0;
+  }
+}
+
+@keyframes sunflower-petal-drift-b {
+  0% {
+    transform: translate3d(0, -10vh, 0) rotate(40deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.88;
+  }
+  88% {
+    opacity: 0.78;
+  }
+  100% {
+    transform: translate3d(95px, 110vh, 0) rotate(-250deg);
+    opacity: 0;
+  }
+}
+
+.sunflower-sway-a {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: sunflower-sway-a 7.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+.sunflower-sway-b {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: sunflower-sway-b 8.6s ease-in-out infinite;
+  will-change: transform;
+}
+
+.sunflower-sway-branch {
+  transform-origin: top right;
+  animation: sunflower-sway-branch 9.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+.sunflower-nod {
+  transform-box: fill-box;
+  transform-origin: center center;
+  animation: sunflower-nod 5.8s ease-in-out infinite;
+  will-change: transform;
+}
+
+.sunflower-petal-a {
+  animation: sunflower-petal-drift-a var(--petal-dur, 18s) linear var(--petal-delay, 0s) infinite;
+  will-change: transform, opacity;
+}
+
+.sunflower-petal-b {
+  animation: sunflower-petal-drift-b var(--petal-dur, 21s) linear var(--petal-delay, 0s) infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes jogw-spin-ring {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes jogw-float-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(0.94);
+    opacity: 0.85;
+  }
+}
+
+.jogw-spin-ring {
+  animation: jogw-spin-ring 1.15s linear infinite;
+}
+
+.jogw-float-pulse {
+  animation: jogw-float-pulse 1.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sunflower-sway-a,
+  .sunflower-sway-b,
+  .sunflower-sway-branch,
+  .sunflower-nod,
+  .sunflower-petal-a,
+  .sunflower-petal-b,
+  .jogw-spin-ring,
+  .jogw-float-pulse {
+    animation: none !important;
+  }
+
+  .sunflower-petal-a,
+  .sunflower-petal-b {
+    display: none !important;
   }
 }

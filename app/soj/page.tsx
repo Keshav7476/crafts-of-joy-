@@ -16,6 +16,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
+import { JogwLoader, JogwSpinner } from "@/components/JogwLoader";
 import { ALLOWED_DOMAIN, formatDateTime } from "@/lib/constants";
 import { SafeRecipientSoj } from "@/lib/types";
 import {
@@ -26,22 +27,22 @@ import { isValidBitsEmail } from "@/lib/id-validator";
 
 const GIFT_ACCENTS = [
   {
-    stripe: "border-t-terracotta-500 border-l-terracotta-500",
-    headerBg: "bg-terracotta-50/80",
+    stripe: "border-2 border-terracotta-400",
+    headerBg: "bg-terracotta-50/80 border-b-terracotta-200",
     chip: "border-terracotta-200 bg-terracotta-50 text-terracotta-900 hover:bg-terracotta-100",
     numBadge: "bg-terracotta-600 text-white",
     dividerBadge: "border-terracotta-200 bg-terracotta-50 text-terracotta-800",
   },
   {
-    stripe: "border-t-amber-500 border-l-amber-500",
-    headerBg: "bg-amber-50/80",
+    stripe: "border-2 border-amber-400",
+    headerBg: "bg-amber-50/80 border-b-amber-200",
     chip: "border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100",
     numBadge: "bg-amber-600 text-white",
     dividerBadge: "border-amber-200 bg-amber-50 text-amber-800",
   },
   {
-    stripe: "border-t-emerald-600 border-l-emerald-600",
-    headerBg: "bg-emerald-50/80",
+    stripe: "border-2 border-emerald-500",
+    headerBg: "bg-emerald-50/80 border-b-emerald-200",
     chip: "border-emerald-200 bg-emerald-50 text-emerald-900 hover:bg-emerald-100",
     numBadge: "bg-emerald-600 text-white",
     dividerBadge: "border-emerald-200 bg-emerald-50 text-emerald-800",
@@ -214,8 +215,8 @@ export default function RecipientSojPage() {
 
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
         {!checked ? (
-          <div className="rounded-2xl border border-earth-200 bg-white p-10 text-center text-sm text-earth-600 shadow-sm">
-            Loading Scan of Joy...
+          <div className="rounded-2xl border border-earth-200 bg-white p-10 shadow-sm">
+            <JogwLoader label="Loading Scan of Joy..." />
           </div>
         ) : !userEmail ? (
           <div className="mx-auto max-w-md rounded-3xl border border-earth-200 bg-white p-6 sm:p-8 text-center shadow-sm">
@@ -246,10 +247,17 @@ export default function RecipientSojPage() {
                   disabled={loggingIn}
                   className="btn-primary w-full py-3"
                 >
-                  {loggingIn
-                    ? "Redirecting to Google..."
-                    : "Login with BITS Google"}
-                  <ArrowRight className="h-4 w-4" />
+                  {loggingIn ? (
+                    <>
+                      <JogwSpinner size="xs" />
+                      Redirecting to Google...
+                    </>
+                  ) : (
+                    <>
+                      Login with BITS Google
+                      <ArrowRight className="h-4 w-4" />
+                    </>
+                  )}
                 </button>
               ) : (
                 <form onSubmit={handleDemoLogin} className="space-y-3 text-left">
@@ -308,15 +316,17 @@ export default function RecipientSojPage() {
                   }
                   className="btn-secondary text-xs py-2 px-3"
                 >
-                  <RefreshCw
-                    className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`}
-                  />
+                  {loading ? (
+                    <JogwSpinner size="xs" />
+                  ) : (
+                    <RefreshCw className="h-3.5 w-3.5" />
+                  )}
                   Refresh
                 </button>
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="inline-flex items-center gap-1 rounded-xl border border-earth-200 bg-white px-3 py-2 text-xs font-semibold text-earth-700 hover:bg-earth-100"
+                  className="inline-flex items-center gap-1 rounded-full border border-earth-200 bg-white px-3 py-2 text-xs font-semibold text-earth-700 hover:bg-earth-100"
                 >
                   <LogOut className="h-3.5 w-3.5" />
                   Switch
@@ -331,8 +341,8 @@ export default function RecipientSojPage() {
             )}
 
             {loading ? (
-              <div className="rounded-2xl border border-earth-200 bg-white p-10 text-center text-sm text-earth-600 shadow-sm">
-                Unlocking your Scan of Joy messages...
+              <div className="rounded-2xl border border-earth-200 bg-white p-10 shadow-sm">
+                <JogwLoader label="Unlocking your Scan of Joy messages..." />
               </div>
             ) : sojItems.length === 0 ? (
               <div className="rounded-2xl border border-earth-200 bg-white p-8 sm:p-10 text-center shadow-sm">
@@ -401,11 +411,11 @@ export default function RecipientSojPage() {
                         )}
 
                         <article
-                          className={`overflow-hidden rounded-3xl border border-earth-200 border-t-4 border-l-4 ${accent.stripe} bg-white shadow-md`}
+                          className={`overflow-hidden rounded-3xl ${accent.stripe} bg-white shadow-md`}
                         >
                           {/* Distinct Product Attribution Header */}
                           <div
-                            className={`border-b border-earth-200 ${accent.headerBg} px-5 py-4 sm:px-6 space-y-2`}
+                            className={`border-b ${accent.headerBg} px-5 py-4 sm:px-6 space-y-2`}
                           >
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <span

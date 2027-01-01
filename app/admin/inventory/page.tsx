@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { AdminShell } from "@/components/AdminShell";
+import { JogwSpinner } from "@/components/JogwLoader";
 import { MESSES, formatDateTime } from "@/lib/constants";
 import {
   InventoryHistoryEntry,
@@ -291,7 +292,7 @@ function InventoryContent() {
             type="button"
             onClick={handleResetAllToZero}
             disabled={resetting}
-            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-red-300 bg-red-50 px-3.5 text-xs font-semibold text-red-700 hover:bg-red-100 transition disabled:opacity-50"
+            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-red-300 bg-red-50 px-3.5 text-xs font-semibold text-red-700 hover:bg-red-100 transition disabled:opacity-50"
           >
             {resetting ? "Resetting..." : "Reset All to 0"}
           </button>
@@ -300,7 +301,11 @@ function InventoryContent() {
             onClick={loadData}
             className="btn-secondary h-9 text-xs py-0 px-3.5"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+            {loading ? (
+              <JogwSpinner size="xs" />
+            ) : (
+              <RefreshCw className="h-3.5 w-3.5" />
+            )}
             Refresh
           </button>
         </div>
@@ -311,7 +316,7 @@ function InventoryContent() {
         <button
           type="button"
           onClick={() => setActiveSubTab("stock")}
-          className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-xl px-3 sm:px-4 text-xs font-semibold border transition ${
+          className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-full px-3 sm:px-4 text-xs font-semibold border transition ${
             activeSubTab === "stock"
               ? "bg-terracotta-600 border-terracotta-600 text-white shadow-sm"
               : "bg-cream border-earth-200 text-earth-700 hover:bg-earth-100"
@@ -323,7 +328,7 @@ function InventoryContent() {
         <button
           type="button"
           onClick={() => setActiveSubTab("sales")}
-          className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-xl px-3 sm:px-4 text-xs font-semibold border transition ${
+          className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-full px-3 sm:px-4 text-xs font-semibold border transition ${
             activeSubTab === "sales"
               ? "bg-terracotta-600 border-terracotta-600 text-white shadow-sm"
               : "bg-cream border-earth-200 text-earth-700 hover:bg-earth-100"

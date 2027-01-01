@@ -22,6 +22,7 @@ import {
   UserCheck,
 } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
+import { JogwLoader, JogwSpinner } from "@/components/JogwLoader";
 import { ReceiptView } from "@/components/ReceiptView";
 import { SojMediaInputs } from "@/components/SojMediaInputs";
 import {
@@ -464,8 +465,8 @@ export default function OrderPage() {
     return (
       <div className="min-h-screen flex flex-col">
         <Navbar />
-        <div className="flex-1 flex items-center justify-center p-8 text-sm text-earth-600">
-          Loading Crafts of Joy stall catalog...
+        <div className="flex-1 flex items-center justify-center p-8">
+          <JogwLoader label="Loading Crafts of Joy stall catalog..." />
         </div>
       </div>
     );
@@ -648,7 +649,7 @@ export default function OrderPage() {
               <label className="mb-2 block text-xs font-semibold text-earth-700">
                 Select Stall / Mess Where You Are Standing
               </label>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-3 gap-2 sm:gap-3">
                 {MESSES.map((m) => (
                   <button
                     key={m}
@@ -657,32 +658,35 @@ export default function OrderPage() {
                       setMess(m);
                       setCart({}); // reset cart when switching stall stock
                     }}
-                    className={`flex flex-col items-center gap-1 rounded-xl border p-3.5 text-sm font-semibold transition ${
+                    className={`flex flex-col items-center gap-1 rounded-xl border px-2 py-3 sm:p-3.5 text-xs sm:text-sm font-semibold whitespace-nowrap transition ${
                       mess === m
                         ? "border-terracotta-600 bg-terracotta-50 text-terracotta-800 ring-2 ring-terracotta-500/20"
                         : "border-earth-200 bg-white text-earth-700 hover:bg-earth-100/60"
                     }`}
                   >
-                    <Store className="h-4 w-4" />
-                    {m}
+                    <Store className="h-4 w-4 shrink-0" />
+                    <span>{m}</span>
                   </button>
                 ))}
               </div>
             </div>
 
-            <div className="mt-8 flex justify-between items-center">
-              <Link href="/" className="btn-secondary">
-                <ArrowLeft className="h-4 w-4" />
+            <div className="mt-8 flex items-center justify-between gap-2.5 sm:gap-3">
+              <Link
+                href="/"
+                className="btn-secondary h-11 shrink-0 whitespace-nowrap px-3.5 sm:px-5"
+              >
+                <ArrowLeft className="h-4 w-4 shrink-0" />
                 Back
               </Link>
               <button
                 type="button"
                 onClick={handleNextFromStep1}
                 disabled={!salesOpen}
-                className="btn-primary"
+                className="btn-primary h-11 flex-1 sm:flex-initial whitespace-nowrap px-3.5 text-[13px] sm:text-sm sm:px-6"
               >
                 Select Products
-                <ArrowRight className="h-4 w-4" />
+                <ArrowRight className="h-4 w-4 shrink-0" />
               </button>
             </div>
           </div>
@@ -770,12 +774,12 @@ export default function OrderPage() {
                             Unavailable
                           </span>
                         ) : (
-                          <div className="flex items-center gap-2 rounded-xl border border-earth-200 bg-white p-1">
+                          <div className="flex items-center gap-2 rounded-full border border-earth-200 bg-white p-1">
                             <button
                               type="button"
                               onClick={() => updateQty(product.id, -1, available)}
                               disabled={qty === 0}
-                              className="flex h-7 w-7 items-center justify-center rounded-lg hover:bg-earth-100 disabled:opacity-30"
+                              className="flex h-7 w-7 items-center justify-center rounded-full hover:bg-earth-100 disabled:opacity-30 transition"
                             >
                               <Minus className="h-3.5 w-3.5" />
                             </button>
@@ -786,7 +790,7 @@ export default function OrderPage() {
                               type="button"
                               onClick={() => updateQty(product.id, 1, available)}
                               disabled={qty >= available}
-                              className="flex h-7 w-7 items-center justify-center rounded-lg hover:bg-earth-100 disabled:opacity-30"
+                              className="flex h-7 w-7 items-center justify-center rounded-full hover:bg-earth-100 disabled:opacity-30 transition"
                             >
                               <Plus className="h-3.5 w-3.5" />
                             </button>
@@ -812,23 +816,23 @@ export default function OrderPage() {
                 </span>
               </label>
 
-              <div className="mt-6 flex items-center justify-between">
+              <div className="mt-6 flex flex-col-reverse gap-2.5 sm:flex-row sm:items-center sm:justify-between">
                 <button
                   type="button"
                   onClick={() => setStep(1)}
-                  className="btn-secondary"
+                  className="btn-secondary h-11 w-full sm:w-auto whitespace-nowrap px-5"
                 >
-                  <ArrowLeft className="h-4 w-4" />
+                  <ArrowLeft className="h-4 w-4 shrink-0" />
                   Buyer Details
                 </button>
                 <button
                   type="button"
                   onClick={handleNextFromStep2}
                   disabled={selectedItems.length === 0 || !swdConsent}
-                  className="btn-primary"
+                  className="btn-primary h-11 w-full sm:w-auto whitespace-nowrap px-5"
                 >
                   Recipient Details ({formatINR(subtotal)})
-                  <ArrowRight className="h-4 w-4" />
+                  <ArrowRight className="h-4 w-4 shrink-0" />
                 </button>
               </div>
             </div>
@@ -922,22 +926,22 @@ export default function OrderPage() {
               </div>
             )}
 
-            <div className="mt-8 flex items-center justify-between">
+            <div className="mt-8 flex items-center justify-between gap-2.5 sm:gap-3">
               <button
                 type="button"
                 onClick={() => setStep(2)}
-                className="btn-secondary"
+                className="btn-secondary h-11 shrink-0 whitespace-nowrap px-3.5 sm:px-5"
               >
-                <ArrowLeft className="h-4 w-4" />
+                <ArrowLeft className="h-4 w-4 shrink-0" />
                 Products
               </button>
               <button
                 type="button"
                 onClick={handleNextFromStep3}
-                className="btn-primary px-6 py-3"
+                className="btn-primary h-11 flex-1 sm:flex-initial whitespace-nowrap px-3.5 text-[13px] sm:text-sm sm:px-6"
               >
                 Scan of Joy (SoJ)
-                <ArrowRight className="h-4 w-4" />
+                <ArrowRight className="h-4 w-4 shrink-0" />
               </button>
             </div>
           </div>
@@ -1051,14 +1055,14 @@ export default function OrderPage() {
                         <label className="text-xs font-bold uppercase tracking-wider text-earth-700">
                           1. Spotify Song (optional)
                         </label>
-                        <div className="inline-flex rounded-lg border border-earth-200 bg-cream p-0.5 text-xs">
+                        <div className="inline-flex rounded-full border border-earth-200 bg-cream p-0.5 text-xs">
                           <button
                             type="button"
                             onClick={() => {
                               setSpotifyMode("search");
                               setSpotifySearchMsg("");
                             }}
-                            className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-semibold transition ${
+                            className={`inline-flex items-center gap-1 rounded-full px-3 py-1 font-semibold transition ${
                               spotifyMode === "search"
                                 ? "bg-white text-terracotta-700 shadow-sm"
                                 : "text-earth-600 hover:text-earth-900"
@@ -1073,7 +1077,7 @@ export default function OrderPage() {
                               setSpotifyMode("link");
                               setSpotifySearchMsg("");
                             }}
-                            className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-semibold transition ${
+                            className={`inline-flex items-center gap-1 rounded-full px-3 py-1 font-semibold transition ${
                               spotifyMode === "link"
                                 ? "bg-white text-terracotta-700 shadow-sm"
                                 : "text-earth-600 hover:text-earth-900"
@@ -1115,7 +1119,7 @@ export default function OrderPage() {
                             <button
                               type="button"
                               onClick={() => setSelectedTrack(null)}
-                              className="shrink-0 rounded-lg border border-earth-200 bg-white px-2.5 py-1 text-xs font-semibold text-earth-700 hover:bg-earth-100"
+                              className="shrink-0 rounded-full border border-earth-200 bg-white px-3 py-1 text-xs font-semibold text-earth-700 hover:bg-earth-100"
                             >
                               Change
                             </button>
@@ -1152,7 +1156,14 @@ export default function OrderPage() {
                               disabled={spotifySearching}
                               className="btn-secondary shrink-0"
                             >
-                              {spotifySearching ? "Searching..." : "Search"}
+                              {spotifySearching ? (
+                                <>
+                                  <JogwSpinner size="xs" />
+                                  Searching...
+                                </>
+                              ) : (
+                                "Search"
+                              )}
                             </button>
                           </form>
 
@@ -1209,7 +1220,7 @@ export default function OrderPage() {
                                         </p>
                                       </div>
                                     </div>
-                                    <span className="shrink-0 rounded-lg border border-earth-200 bg-white px-2.5 py-1 text-xs font-semibold text-earth-800">
+                                    <span className="shrink-0 rounded-full border border-earth-200 bg-white px-3 py-1 text-xs font-semibold text-earth-800">
                                       Select
                                     </span>
                                   </button>
@@ -1236,7 +1247,14 @@ export default function OrderPage() {
                               disabled={resolvingLink}
                               className="btn-secondary shrink-0"
                             >
-                              {resolvingLink ? "Loading..." : "Load Song"}
+                              {resolvingLink ? (
+                                <>
+                                  <JogwSpinner size="xs" />
+                                  Loading...
+                                </>
+                              ) : (
+                                "Load Song"
+                              )}
                             </button>
                           </div>
                           {spotifySearchMsg && (
@@ -1325,13 +1343,13 @@ export default function OrderPage() {
               </>
             )}
 
-            <div className="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-earth-100">
+            <div className="pt-4 flex flex-col-reverse gap-2.5 sm:flex-row sm:items-center sm:justify-between border-t border-earth-100">
               <button
                 type="button"
                 onClick={() => setStep(3)}
-                className="btn-secondary"
+                className="btn-secondary h-11 w-full sm:w-auto whitespace-nowrap px-5"
               >
-                <ArrowLeft className="h-4 w-4" />
+                <ArrowLeft className="h-4 w-4 shrink-0" />
                 Recipient
               </button>
               <button
@@ -1350,10 +1368,10 @@ export default function OrderPage() {
                             !sojAudioPath &&
                             !sojNote.trim())))))
                 }
-                className="btn-primary px-6 py-3"
+                className="btn-primary h-11 w-full sm:w-auto whitespace-nowrap px-6"
               >
                 {submitting ? "Placing Order..." : "Confirm and Place Order"}
-                <ArrowRight className="h-4 w-4" />
+                <ArrowRight className="h-4 w-4 shrink-0" />
               </button>
             </div>
           </div>
@@ -1398,7 +1416,14 @@ export default function OrderPage() {
                 disabled={submitting || otpInput.length !== 6 || secondsLeft === 0}
                 className="btn-primary w-full py-3"
               >
-                {submitting ? "Verifying..." : "Verify OTP & Confirm Order"}
+                {submitting ? (
+                  <>
+                    <JogwSpinner size="xs" />
+                    Verifying...
+                  </>
+                ) : (
+                  "Verify OTP & Confirm Order"
+                )}
               </button>
             </form>
 

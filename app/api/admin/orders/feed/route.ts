@@ -29,7 +29,7 @@ export async function GET(req: NextRequest) {
   }
 
   const sheet = req.nextUrl.searchParams.get("sheet") === "buyer" ? "buyer" : "all";
-  const orders = await getAllOrders();
+  const orders = (await getAllOrders()).filter((o) => o.status !== "Cancelled");
 
   const lines: string[] = [];
 

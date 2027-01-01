@@ -128,8 +128,8 @@ async function upsertSheetRow(params: {
 export async function syncOrderToGoogleSheet(
   order: Order
 ): Promise<{ ok: boolean; error?: string; simulated?: boolean }> {
-  if (!isSheetsConfigured) {
-    return { ok: true, simulated: true };
+  if (!isSheetsConfigured || order.status === "Cancelled") {
+    return { ok: true, simulated: !isSheetsConfigured };
   }
 
   try {
@@ -138,11 +138,7 @@ export async function syncOrderToGoogleSheet(
       .map((i) => `${i.name} x${i.quantity}`)
       .join(", ");
     const deliveryStatus =
-      order.status === "Delivered"
-        ? "Delivered"
-        : order.status === "Cancelled"
-        ? "Cancelled"
-        : "Undelivered";
+      order.status === "Delivered" ? "Delivered" : "Undelivered";
 
     // Ensure both tabs exist
     await ensureTabExists(sheets, allDetailsTab);
@@ -217,8 +213,10 @@ export async function syncAllOrdersToGoogleSheet(
   }
 
   let synced = 0;
-  // Sync oldest to newest so rows appear in chronological order
-  const chronological = [...orders].reverse();
+  // Sync oldest to newest so rows appear in chronological order (skip cancelled)
+  const chronological = [...orders]
+    .filter((o) => o.status !== "Cancelled")
+    .reverse();
   for (const order of chronological) {
     const res = await syncOrderToGoogleSheet(order);
     if (!res.ok) {

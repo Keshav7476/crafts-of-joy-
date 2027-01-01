@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ImagePlus, Mic, RotateCcw, Square, Trash2, Upload } from "lucide-react";
+import { JogwLoader, JogwSpinner } from "@/components/JogwLoader";
 
 const MAX_IMAGE_DIMENSION = 1200;
 const MAX_RECORD_SECONDS = 60;
@@ -422,7 +423,7 @@ export function SojMediaInputs({
                 type="button"
                 onClick={handleRemovePhoto}
                 disabled={photoBusy}
-                className="inline-flex items-center justify-center gap-1 rounded-xl border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100"
+                className="inline-flex items-center justify-center gap-1 rounded-full border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 Remove
@@ -436,7 +437,11 @@ export function SojMediaInputs({
             disabled={photoBusy}
             className="flex w-full flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-earth-200 bg-white px-4 py-6 text-xs font-semibold text-earth-700 hover:border-terracotta-400 hover:bg-terracotta-50/40 transition disabled:opacity-60"
           >
-            <ImagePlus className="h-5 w-5 text-terracotta-600" />
+            {photoBusy ? (
+              <JogwSpinner size="sm" />
+            ) : (
+              <ImagePlus className="h-5 w-5 text-terracotta-600" />
+            )}
             <span>
               {photoBusy ? "Compressing & Uploading..." : "Choose or Take Photo"}
             </span>
@@ -483,16 +488,15 @@ export function SojMediaInputs({
             <button
               type="button"
               onClick={stopRecording}
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-red-600 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-red-700"
+              className="inline-flex items-center justify-center gap-1.5 rounded-full bg-red-600 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-red-700"
             >
               <Square className="h-3.5 w-3.5 fill-white" />
               Stop &amp; Save
             </button>
           </div>
         ) : audioBusy ? (
-          <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-earth-200 bg-white px-4 py-6 text-xs font-semibold text-earth-700">
-            <Mic className="h-5 w-5 text-terracotta-600 animate-pulse" />
-            Uploading voice note...
+          <div className="flex flex-col items-center justify-center rounded-xl border border-earth-200 bg-white px-4 py-5">
+            <JogwLoader size="sm" label="Uploading voice note..." />
           </div>
         ) : audioPath && audioPreviewUrl ? (
           <div className="space-y-2.5">
@@ -517,7 +521,7 @@ export function SojMediaInputs({
               <button
                 type="button"
                 onClick={handleRemoveAudio}
-                className="inline-flex items-center justify-center gap-1 rounded-xl border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100"
+                className="inline-flex items-center justify-center gap-1 rounded-full border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 Remove

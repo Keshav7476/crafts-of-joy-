@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { AdminShell } from "@/components/AdminShell";
+import { JogwSpinner } from "@/components/JogwLoader";
 import { ReceiptView } from "@/components/ReceiptView";
 import { formatDateTime, formatINR, getMessFromHostel } from "@/lib/constants";
 import { MessName, Order } from "@/lib/types";
@@ -187,7 +188,11 @@ function OrdersContent() {
             onClick={loadOrders}
             className="btn-secondary text-xs py-2"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+            {loading ? (
+              <JogwSpinner size="xs" />
+            ) : (
+              <RefreshCw className="h-3.5 w-3.5" />
+            )}
             Refresh
           </button>
         </div>
@@ -229,7 +234,7 @@ function OrdersContent() {
                 key={tab.key}
                 type="button"
                 onClick={() => setActiveTab(tab.key)}
-                className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-2.5 sm:px-3.5 py-2 text-xs font-semibold border transition ${
+                className={`inline-flex items-center justify-center gap-1.5 rounded-full px-2.5 sm:px-3.5 py-2 text-xs font-semibold border transition ${
                   active
                     ? "bg-terracotta-600 border-terracotta-600 text-white shadow-sm"
                     : "bg-cream border-earth-200 text-earth-700 hover:bg-earth-100"
