@@ -103,10 +103,10 @@ export default function LandingPage() {
         <main className="relative flex-1 overflow-x-clip">
           {/* Hero Section */}
           <section className="relative">
-            <div className="mx-auto max-w-6xl px-4 pb-6 pt-5 sm:px-6 sm:py-10 lg:py-14">
-              {/* Mobile above-the-fold layout: Headline + Description + CTA + Video + separate compact stats panel */}
-              <div className="space-y-4 lg:hidden">
-                <div className="glass-panel rounded-3xl p-4 sm:p-6">
+            <div className="mx-auto max-w-6xl px-4 pb-8 pt-7 sm:px-6 sm:py-10 lg:py-14">
+              {/* Mobile above-the-fold layout: Headline + Description + CTA + Video + separate stats panel */}
+              <div className="space-y-5 lg:hidden">
+                <div className="glass-panel rounded-3xl p-5 sm:p-6">
                   <h1 className="font-display text-[1.7rem] sm:text-4xl font-bold tracking-tight text-earth-900 leading-[1.12] text-center">
                     Gift handmade{" "}
                     <span className="text-terracotta-600">Crafts of Joy</span>{" "}
@@ -114,7 +114,7 @@ export default function LandingPage() {
                   </h1>
 
                   {/* Description below headline */}
-                  <p className="mt-3 text-[13px] text-earth-700 leading-relaxed text-center">
+                  <p className="mt-4 text-[13px] text-earth-700 leading-relaxed text-center">
                     Every gift is handcrafted by{" "}
                     <img
                       src="/logos/samruddhi-logo-inline.png"
@@ -127,7 +127,7 @@ export default function LandingPage() {
                   </p>
 
                   {/* Sign-in CTA directly above the video */}
-                  <div className="mt-4 space-y-1.5">
+                  <div className="mt-5 space-y-2">
                     <button
                       type="button"
                       onClick={handleLoginClick}
@@ -151,7 +151,7 @@ export default function LandingPage() {
                   </div>
 
                   {/* Balanced 16:9 video preview */}
-                  <div className="mt-4 overflow-hidden rounded-2xl border border-white/70 bg-white/60 p-2 shadow-sm">
+                  <div className="mt-5 overflow-hidden rounded-2xl border border-white/70 bg-white/60 p-2 shadow-sm">
                     <div className="relative aspect-[16/9] overflow-hidden rounded-xl bg-gradient-to-br from-terracotta-800 via-terracotta-700 to-earth-900 flex flex-col items-center justify-center px-4 py-3 text-center text-white">
                       <div className="mb-2 flex h-11 w-11 items-center justify-center rounded-full bg-white/15 backdrop-blur-sm border border-white/30">
                         <Play className="h-5 w-5 fill-white text-white ml-0.5" />
@@ -164,7 +164,7 @@ export default function LandingPage() {
                 </div>
 
                 {/* Separate compact mobile stats panel */}
-                <div className="glass-panel rounded-2xl px-3 py-3 sm:p-4">
+                <div className="glass-panel rounded-2xl px-4 py-3.5 sm:p-4">
                   <div className="grid grid-cols-3 gap-2 divide-x divide-earth-200/70 text-center">
                     <div>
                       <p className="font-display text-base font-bold text-earth-900 leading-tight">
