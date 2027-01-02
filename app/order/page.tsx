@@ -12,6 +12,7 @@ import {
   Gift,
   KeyRound,
   Link2,
+  MessageSquare,
   Minus,
   Music,
   Plus,
@@ -949,58 +950,51 @@ export default function OrderPage() {
 
         {/* STEP 4: Scan of Joy (SoJ) */}
         {step === 4 && (
-          <div className="rounded-2xl border border-earth-200 bg-white p-6 shadow-sm sm:p-8 space-y-6">
+          <div className="rounded-2xl border border-earth-200 bg-white p-5 shadow-sm sm:p-8 space-y-5">
+            {/* Clean header + single concise explanation (no bulky duplicate callout box) */}
             <div>
-              <div className="flex items-center gap-2.5 mb-1">
-                <Sparkles className="h-5 w-5 text-terracotta-600" />
+              <div className="flex items-center gap-2 mb-2">
+                <Sparkles className="h-5 w-5 text-terracotta-600 shrink-0" />
                 <h1 className="font-display text-2xl font-bold text-earth-900">
                   Scan of Joy (SoJ)
                 </h1>
               </div>
-              <p className="text-sm text-earth-600">
-                Optional song, photo, voice message &amp; anonymous note attached
-                to your gift.
-              </p>
-            </div>
-
-            {/* Explanation Box */}
-            <div className="rounded-xl border border-saffron-200 bg-saffron-50/70 p-4 text-xs sm:text-sm text-earth-800 space-y-1.5">
-              <p className="font-semibold text-earth-900">
-                What is Scan of Joy (SoJ)?
-              </p>
-              <p className="leading-relaxed">
-                Want to make your gift unforgettable? Attach any combination of a{" "}
-                <strong>Spotify song</strong>, a <strong>photo</strong>, a{" "}
-                <strong>voice note</strong>, and a{" "}
-                <strong>short anonymous note</strong> (one SoJ per order). Your
-                gift will carry a QR code — when your recipient scans it and
-                signs in with their BITS Google email, they&apos;ll unlock your
-                surprise (your identity always stays{" "}
-                <strong>100% anonymous</strong>!).
-              </p>
+              <div className="rounded-xl border border-saffron-200/80 bg-saffron-50/60 px-4 py-3 text-xs sm:text-sm text-earth-800 space-y-1">
+                <p className="font-semibold text-earth-900">
+                  What is Scan of Joy (SoJ)?
+                </p>
+                <p className="leading-relaxed">
+                  Want to make your gift unforgettable? Attach any combination of
+                  a <strong>Spotify song</strong>, a <strong>photo</strong>, a{" "}
+                  <strong>voice note</strong>, and a{" "}
+                  <strong>short anonymous note</strong>. Your gift will carry a
+                  QR code , when your recipient scans it and signs in with their
+                  BITS email, they&apos;ll unlock your surprise (your identity
+                  always stays <strong>100% anonymous!</strong>).
+                </p>
+              </div>
             </div>
 
             {isSelfGift ? (
-              <div className="rounded-xl border border-earth-200 bg-cream p-4 text-sm text-earth-700">
+              <div className="rounded-xl border border-earth-200 bg-cream px-4 py-3.5 text-sm text-earth-700">
                 You selected <strong>Gift to myself</strong>, so Scan of Joy is
-                skipped. Click <strong>Confirm and Place Order</strong> below to
-                generate your stall OTP!
+                skipped. Continue below to generate your stall OTP.
               </div>
             ) : (
               <>
-                {/* Yes / No Choice */}
-                <div className="grid gap-3 sm:grid-cols-2">
+                {/* Clean Yes / No Toggle Cards */}
+                <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
                   <button
                     type="button"
                     onClick={() => setSojChoice("yes")}
-                    className={`flex items-start gap-3 rounded-xl border p-4 text-left transition ${
+                    className={`flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 rounded-2xl border p-3.5 sm:p-4 text-left transition ${
                       sojChoice === "yes"
-                        ? "border-terracotta-600 bg-terracotta-50/70 ring-2 ring-terracotta-600/20"
-                        : "border-earth-200 bg-white hover:bg-cream"
+                        ? "border-terracotta-600 bg-terracotta-50/70 ring-2 ring-terracotta-600/15"
+                        : "border-earth-200 bg-white hover:bg-cream/70"
                     }`}
                   >
                     <div
-                      className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
+                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${
                         sojChoice === "yes"
                           ? "bg-terracotta-600 text-white"
                           : "bg-earth-100 text-earth-600"
@@ -1008,12 +1002,12 @@ export default function OrderPage() {
                     >
                       <Music className="h-4 w-4" />
                     </div>
-                    <div>
-                      <p className="text-sm font-bold text-earth-900">
-                        Yes, add a Scan of Joy
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-earth-900 leading-tight">
+                        Add SoJ
                       </p>
-                      <p className="mt-0.5 text-xs text-earth-600">
-                        Add a Spotify song, photo, voice note, or message
+                      <p className="mt-0.5 text-[11px] sm:text-xs text-earth-600 leading-snug">
+                        Song, photo, voice or note
                       </p>
                     </div>
                   </button>
@@ -1021,14 +1015,14 @@ export default function OrderPage() {
                   <button
                     type="button"
                     onClick={() => setSojChoice("no")}
-                    className={`flex items-start gap-3 rounded-xl border p-4 text-left transition ${
+                    className={`flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 rounded-2xl border p-3.5 sm:p-4 text-left transition ${
                       sojChoice === "no"
-                        ? "border-terracotta-600 bg-terracotta-50/70 ring-2 ring-terracotta-600/20"
-                        : "border-earth-200 bg-white hover:bg-cream"
+                        ? "border-terracotta-600 bg-terracotta-50/70 ring-2 ring-terracotta-600/15"
+                        : "border-earth-200 bg-white hover:bg-cream/70"
                     }`}
                   >
                     <div
-                      className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
+                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${
                         sojChoice === "no"
                           ? "bg-terracotta-600 text-white"
                           : "bg-earth-100 text-earth-600"
@@ -1036,40 +1030,49 @@ export default function OrderPage() {
                     >
                       <ArrowRight className="h-4 w-4" />
                     </div>
-                    <div>
-                      <p className="text-sm font-bold text-earth-900">
-                        No thanks, skip SoJ
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-earth-900 leading-tight">
+                        Skip SoJ
                       </p>
-                      <p className="mt-0.5 text-xs text-earth-600">
-                        Place the gift order without a song or note
+                      <p className="mt-0.5 text-[11px] sm:text-xs text-earth-600 leading-snug">
+                        Gift only, no extras
                       </p>
                     </div>
                   </button>
                 </div>
 
-                {/* Song Picker & Short Note */}
+                {/* Clean distinct single-level slots for each option */}
                 {sojChoice === "yes" && (
-                  <div className="space-y-5 border-t border-earth-200 pt-5">
-                    <div>
-                      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                        <label className="text-xs font-bold uppercase tracking-wider text-earth-700">
-                          1. Spotify Song (optional)
+                  <div className="space-y-3.5 border-t border-earth-200/80 pt-5">
+                    {/* Slot 1: Spotify Song */}
+                    <div className="rounded-2xl border border-emerald-200/90 bg-emerald-50/30 p-4 space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <label className="flex items-center gap-2 text-sm font-semibold text-earth-900">
+                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+                            <Music className="h-3.5 w-3.5" />
+                          </span>
+                          <span>
+                            Spotify Song{" "}
+                            <span className="font-normal text-xs text-earth-600">
+                              (optional)
+                            </span>
+                          </span>
                         </label>
-                        <div className="inline-flex rounded-full border border-earth-200 bg-cream p-0.5 text-xs">
+                        <div className="inline-flex rounded-full border border-earth-200 bg-white p-0.5 text-[11px]">
                           <button
                             type="button"
                             onClick={() => {
                               setSpotifyMode("search");
                               setSpotifySearchMsg("");
                             }}
-                            className={`inline-flex items-center gap-1 rounded-full px-3 py-1 font-semibold transition ${
+                            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-semibold transition ${
                               spotifyMode === "search"
                                 ? "bg-white text-terracotta-700 shadow-sm"
                                 : "text-earth-600 hover:text-earth-900"
                             }`}
                           >
                             <Search className="h-3 w-3" />
-                            Search Spotify
+                            Search
                           </button>
                           <button
                             type="button"
@@ -1077,37 +1080,34 @@ export default function OrderPage() {
                               setSpotifyMode("link");
                               setSpotifySearchMsg("");
                             }}
-                            className={`inline-flex items-center gap-1 rounded-full px-3 py-1 font-semibold transition ${
+                            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-semibold transition ${
                               spotifyMode === "link"
                                 ? "bg-white text-terracotta-700 shadow-sm"
                                 : "text-earth-600 hover:text-earth-900"
                             }`}
                           >
                             <Link2 className="h-3 w-3" />
-                            Paste Song Link
+                            Paste Link
                           </button>
                         </div>
                       </div>
 
                       {selectedTrack ? (
-                        <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50/60 p-3.5 space-y-3">
+                        <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3 space-y-2.5">
                           <div className="flex items-center justify-between gap-3">
-                            <div className="flex items-center gap-3 min-w-0">
+                            <div className="flex items-center gap-2.5 min-w-0">
                               {selectedTrack.albumArt ? (
                                 <img
                                   src={selectedTrack.albumArt}
                                   alt={selectedTrack.title}
-                                  className="h-11 w-11 shrink-0 rounded-lg object-cover border border-emerald-200"
+                                  className="h-10 w-10 shrink-0 rounded-lg object-cover border border-emerald-200"
                                 />
                               ) : (
-                                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700">
-                                  <Music className="h-5 w-5" />
+                                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700">
+                                  <Music className="h-4 w-4" />
                                 </div>
                               )}
                               <div className="min-w-0">
-                                <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-800">
-                                  Selected Song
-                                </p>
                                 <p className="truncate text-sm font-bold text-earth-900">
                                   {selectedTrack.title}
                                 </p>
@@ -1135,7 +1135,7 @@ export default function OrderPage() {
                           />
                         </div>
                       ) : spotifyMode === "search" ? (
-                        <div className="space-y-3">
+                        <div className="space-y-2.5">
                           <form
                             onSubmit={handleSpotifySearch}
                             className="flex flex-col gap-2 sm:flex-row"
@@ -1146,7 +1146,7 @@ export default function OrderPage() {
                                 type="text"
                                 value={spotifyQuery}
                                 onChange={(e) => setSpotifyQuery(e.target.value)}
-                                placeholder="Search song or artist on Spotify..."
+                                placeholder="Search song or artist..."
                                 className="input-field pl-10"
                               />
                             </div>
@@ -1154,7 +1154,7 @@ export default function OrderPage() {
                               type="button"
                               onClick={() => handleSpotifySearch()}
                               disabled={spotifySearching}
-                              className="btn-secondary shrink-0"
+                              className="btn-secondary shrink-0 h-[42px] px-5"
                             >
                               {spotifySearching ? (
                                 <>
@@ -1168,19 +1168,16 @@ export default function OrderPage() {
                           </form>
 
                           {!spotifyApiReady && (
-                            <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 flex flex-wrap items-center justify-between gap-2">
-                              <span>
-                                Spotify API keys aren&apos;t set yet — paste a
-                                Spotify song link instead.
-                              </span>
+                            <p className="text-xs text-amber-800">
+                              Search unavailable right now.{" "}
                               <button
                                 type="button"
                                 onClick={() => setSpotifyMode("link")}
                                 className="font-semibold underline"
                               >
-                                Switch to Paste Link
+                                Paste a Spotify link
                               </button>
-                            </div>
+                            </p>
                           )}
 
                           {spotifySearchMsg && (
@@ -1190,24 +1187,24 @@ export default function OrderPage() {
                           )}
 
                           {spotifyResults.length > 0 && (
-                            <div className="max-h-64 overflow-y-auto divide-y divide-earth-100 rounded-xl border border-earth-200 bg-cream/40">
+                            <div className="max-h-60 overflow-y-auto divide-y divide-earth-100 rounded-xl border border-earth-200 bg-cream/30">
                               {spotifyResults.map((track) => {
                                 return (
                                   <button
                                     key={track.id}
                                     type="button"
                                     onClick={() => setSelectedTrack(track)}
-                                    className="flex w-full items-center justify-between gap-3 p-3 text-left transition hover:bg-white"
+                                    className="flex w-full items-center justify-between gap-3 p-2.5 text-left transition hover:bg-white"
                                   >
-                                    <div className="flex items-center gap-3 min-w-0">
+                                    <div className="flex items-center gap-2.5 min-w-0">
                                       {track.albumArt ? (
                                         <img
                                           src={track.albumArt}
                                           alt={track.title}
-                                          className="h-10 w-10 shrink-0 rounded-md object-cover"
+                                          className="h-9 w-9 shrink-0 rounded-md object-cover"
                                         />
                                       ) : (
-                                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-earth-100 text-earth-600">
+                                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-earth-100 text-earth-600">
                                           <Music className="h-4 w-4" />
                                         </div>
                                       )}
@@ -1245,7 +1242,7 @@ export default function OrderPage() {
                               type="button"
                               onClick={handleResolveSpotifyLink}
                               disabled={resolvingLink}
-                              className="btn-secondary shrink-0"
+                              className="btn-secondary shrink-0 h-[42px] px-5"
                             >
                               {resolvingLink ? (
                                 <>
@@ -1262,14 +1259,13 @@ export default function OrderPage() {
                               {spotifySearchMsg}
                             </p>
                           )}
-                          <p className="text-[11px] text-earth-600 flex items-center gap-1">
-                            In Spotify app: tap <strong>Share → Copy link</strong>{" "}
-                            on any song and paste it here.{" "}
+                          <p className="text-[11px] text-earth-600">
+                            Share → Copy link in Spotify.{" "}
                             <a
                               href="https://open.spotify.com/search"
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-0.5 font-semibold text-terracotta-700 underline ml-1"
+                              className="inline-flex items-center gap-0.5 font-semibold text-terracotta-700 underline ml-0.5"
                             >
                               Open Spotify
                               <ExternalLink className="h-3 w-3" />
@@ -1279,11 +1275,8 @@ export default function OrderPage() {
                       )}
                     </div>
 
-                    {/* Photo & Voice Note */}
-                    <div className="space-y-2.5">
-                      <label className="block text-xs font-bold uppercase tracking-wider text-earth-700">
-                        2. Photo &amp; Voice Note (optional)
-                      </label>
+                    {/* Slots 2 & 3: Photo & Voice Note */}
+                    <div>
                       <SojMediaInputs
                         photoPath={sojPhotoPath}
                         photoPreviewUrl={sojPhotoPreview}
@@ -1305,11 +1298,19 @@ export default function OrderPage() {
                       />
                     </div>
 
-                    {/* Short Anonymous Note */}
-                    <div>
-                      <div className="mb-1 flex items-center justify-between">
-                        <label className="text-xs font-bold uppercase tracking-wider text-earth-700">
-                          3. Short Anonymous Note (optional)
+                    {/* Slot 4: Anonymous Note */}
+                    <div className="rounded-2xl border border-earth-200 bg-cream/55 p-4 space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <label className="flex items-center gap-2 text-sm font-semibold text-earth-900">
+                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-earth-200/80 text-earth-800">
+                            <MessageSquare className="h-3.5 w-3.5" />
+                          </span>
+                          <span>
+                            Anonymous Note{" "}
+                            <span className="font-normal text-xs text-earth-600">
+                              (optional)
+                            </span>
+                          </span>
                         </label>
                         <span className="text-[11px] font-mono text-earth-600">
                           {sojNote.length}/250
@@ -1320,24 +1321,20 @@ export default function OrderPage() {
                         maxLength={250}
                         value={sojNote}
                         onChange={(e) => setSojNote(e.target.value)}
-                        placeholder="Write a warm, kind, or fun message (your identity stays anonymous)..."
-                        className="input-field resize-none"
+                        placeholder="Write a kind or fun note..."
+                        className="input-field resize-none bg-white"
                       />
-                      <p className="mt-1 text-[11px] text-earth-600">
-                        Add any combination of song, photo, voice note, or note
-                        (at least one). Everything is reviewed by our team before
-                        it appears on the recipient&apos;s Scan of Joy page.
-                      </p>
-                      {!selectedTrack &&
-                        !sojPhotoPath &&
-                        !sojAudioPath &&
-                        !sojNote.trim() && (
-                          <p className="mt-2 text-xs font-medium text-amber-800">
-                            Please attach at least one item above (song, photo,
-                            voice note, or message) to place your order.
-                          </p>
-                        )}
                     </div>
+
+                    {!selectedTrack &&
+                      !sojPhotoPath &&
+                      !sojAudioPath &&
+                      !sojNote.trim() && (
+                        <p className="text-[11px] text-earth-600 px-1">
+                          Add at least one slot (song, photo, voice note, or
+                          note).
+                        </p>
+                      )}
                   </div>
                 )}
               </>
@@ -1370,8 +1367,17 @@ export default function OrderPage() {
                 }
                 className="btn-primary h-11 w-full sm:w-auto whitespace-nowrap px-6"
               >
-                {submitting ? "Placing Order..." : "Confirm and Place Order"}
-                <ArrowRight className="h-4 w-4 shrink-0" />
+                {submitting ? (
+                  <>
+                    <JogwSpinner size="xs" />
+                    Placing Order...
+                  </>
+                ) : (
+                  <>
+                    Confirm and Place Order
+                    <ArrowRight className="h-4 w-4 shrink-0" />
+                  </>
+                )}
               </button>
             </div>
           </div>
